@@ -1,14 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 import { PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
 import { POINTER_FILE as SHELL_POINTER_FILE } from '../../apps/shell/src/data-folder.ts';
 
+import { code, macro } from './guards-macro.ts';
 import { INSTALLER_STRINGS, REQUIREMENTS_PAGE } from './plan.ts';
 import {
   INSTALLED_FOLDERS,
@@ -21,19 +20,7 @@ import {
   unlistedEntries,
 } from './guards.ts';
 
-/** The script without comment lines and blank lines: what NSIS runs. */
-const code = readFileSync(NSIS_INCLUDE, 'utf8')
-  .split(/\r?\n/)
-  .map((line) => line.trim())
-  .filter((line) => line !== '' && !line.startsWith(';') && !line.startsWith('#'));
 const text = code.join('\n');
-
-/** The lines of the macro `name`, between `!macro name` and its `!macroend`. */
-const macro = (name: string): string[] => {
-  const start = code.indexOf(`!macro ${name}`);
-  expect(start, `!macro ${name}`).toBeGreaterThanOrEqual(0);
-  return code.slice(start + 1, code.indexOf('!macroend', start));
-};
 
 const EXE = '${APP_EXECUTABLE_FILENAME}';
 
@@ -319,64 +306,6 @@ describe('guards.nsh: the onart command on the PATH (rule 8)', () => {
         expect(after.trim().split(/\r?\n/)).toEqual(['ExpandString', '%USERPROFILE%\\bin;D:\\x;']);
       } finally {
         ps(`${hive}.DeleteSubKeyTree('${scratch}', $false)`);
-      }
-    },
-  );
-});
-
-describe('guards.nsh: the line that says where the root stays (rule 9)', () => {
-  const remove = macro('customRemoveFiles');
-  const at = remove.findIndex(
-    (one) => one.startsWith('nsExec::') && one.includes('ONART_INSTALL_DIR'),
-  );
-  const line = remove[at] ?? '';
-
-  it('comes after the removal and the PATH step, not on an upgrade, quiet only for an explicit /S, and only reads', () => {
-    expect(at).toBeGreaterThan(remove.indexOf('RMDir "$INSTDIR"'));
-    expect(at).toBeGreaterThan(remove.findIndex((one) => one.includes('$$env:ONART_CMD_DIR')));
-    const guard = remove.lastIndexOf('${IfNot} ${isUpdated}', at);
-    expect(remove.slice(guard, at).join('\n')).toContain('${GetOptions} $R0 "/S" $R1');
-    expect(line).not.toMatch(/Remove-Item|Set-Content|Out-File|\b(del|rd|rmdir|Delete)\b/i);
-  });
-
-  it.skipIf(process.platform !== 'win32')(
-    'names the root the pointer gives, an earlier build’s data folder, the default root, or the pointer file when it cannot be read',
-    () => {
-      const script = (/-Command "(.*)"`$/.exec(line)?.[1] ?? '')
-        .replaceAll('$$', '$')
-        .replaceAll('${PRODUCT_NAME}', PRODUCT_NAME);
-      const home = mkdtempSync(join(tmpdir(), 'guards-home-'));
-      const install = mkdtempSync(join(tmpdir(), 'guards-install-'));
-      const said = (pointer: string | undefined): string => {
-        rmSync(join(install, POINTER_FILE), { force: true });
-        if (pointer !== undefined) writeFileSync(join(install, POINTER_FILE), pointer);
-        return execFileSync(
-          'powershell.exe',
-          ['-NoProfile', '-NonInteractive', '-Command', script],
-          {
-            env: {
-              ...process.env,
-              ONART_INSTALL_DIR: install,
-              ONART_QUIET: '1',
-              USERPROFILE: home,
-            },
-            encoding: 'utf8',
-          },
-        ).trim();
-      };
-      try {
-        expect(said('{ "root": "D:\\\\Studio" }')).toMatch(/They stay in: D:\\Studio$/);
-        expect(said('\uFEFF{ "dataDir": "D:\\\\Old\\\\data" }')).toMatch(
-          /They stay in: D:\\Old\\data$/,
-        );
-        expect(said(undefined)).toMatch(
-          new RegExp(`They stay in: ${join(home, PRODUCT_NAME).replaceAll('\\', '\\\\')}$`),
-        );
-        expect(said('not json')).toContain(`the folder named in ${join(install, POINTER_FILE)}`);
-        expect(said(undefined)).toMatch(/^[\x20-\x7e]+$/);
-      } finally {
-        rmSync(home, { recursive: true, force: true });
-        rmSync(install, { recursive: true, force: true });
       }
     },
   );

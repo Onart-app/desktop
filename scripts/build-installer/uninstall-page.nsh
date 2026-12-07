@@ -23,6 +23,8 @@
   !define ONART_LVN_ITEMCHANGED -101
   !define ONART_LV_STYLE 0x5081400D
   !define ONART_ROW_FIELDS 7
+  ; The longest the uninstaller waits for the removal script: five minutes, ample for the engine's tens of thousands of files.
+  !define ONART_REMOVE_TIMEOUT_MS 300000
 
   Var onartList
   Var onartSum
@@ -370,8 +372,12 @@
       Return
     ${EndIf}
     DetailPrint "$(onartUnRemoving)"
-    nsExec::ExecToLog `"$INSTDIR\resources\node\node.exe" "$INSTDIR\resources\uninstall\offer.ts" apply --install "$INSTDIR" --keys-file "$PLUGINSDIR\ticked.txt"`
+    ; A bounded wait: whatever the script does, the uninstall goes on with the app's own files after ONART_REMOVE_TIMEOUT_MS.
+    nsExec::ExecToLog /TIMEOUT=${ONART_REMOVE_TIMEOUT_MS} `"$INSTDIR\resources\node\node.exe" "$INSTDIR\resources\uninstall\offer.ts" apply --install "$INSTDIR" --keys-file "$PLUGINSDIR\ticked.txt"`
     Pop $0
+    ${If} $0 == "timeout"
+      DetailPrint "$(onartUnRemovalTimedOut)"
+    ${EndIf}
     Delete "$PLUGINSDIR\ticked.txt"
   FunctionEnd
 !macroend

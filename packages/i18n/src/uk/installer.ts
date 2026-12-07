@@ -47,5 +47,16 @@ export const installer = {
     decimal: ',',
     lessThanMb: 'менше 1MB',
     removing: 'Прибираю позначене…',
+    /** Shown in the details when the removal outlasted its time: the uninstall goes on with the app's own files. */
+    removalTimedOut: 'Прибирання позначеного забрало надто довго; видаляю файли програми далі.',
+    /** Shown in the details before the name of an autostart entry of this Onart that could not be removed. */
+    runValueKept: 'Не вдалося прибрати запис автозапуску:',
+    /** Shown in the details when taking the onart command off the PATH outlasted its time: the uninstall goes on. */
+    pathTimedOut: 'Прибирання команди onart зі змінної PATH забрало надто довго; видалення триває.',
+    /** Shown in the details when finding where the data stays outlasted its time: no note about it is shown. */
+    rootLineTimedOut: 'Не вдалося вчасно знайти, де лишаються ваші дані; видалення триває.',
+    /** The uninstaller's last notice; the data folder's path follows its last word, after a space. */
+    rootLine:
+      'Onart видалено. Ваші картинки, налаштування й моделі, які ви додали, не зачеплено, так само як і все, що ви не позначили. Вони лишаються в:',
   },
 };

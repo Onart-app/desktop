@@ -12,9 +12,10 @@
  * origin tables of the studio's database (matched by the sha256 the hash caches keep for a file that has not changed) and the
  * catalog's pinned hashes for the image models. A file with no such record, the gallery, the data folder and a folder another copy
  * of Onart still uses are never offered, so no tick can reach them.
- * Exit codes: 0 done, 1 refused or failed (the message on stderr).
+ * Exit codes: 0 done, 1 refused or failed (the message on stderr). The process always ends by an explicit exit, never by waiting
+ * for its event loop to drain.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -319,8 +320,8 @@ export const applyOffer = async (
   return removed;
 };
 
-/** The command line: `list` or `apply`. */
-const main = async (): Promise<void> => {
+/** The command line: `list` or `apply`; returns what the run says on stdout. */
+const main = async (): Promise<string> => {
   const [command, ...rest] = process.argv.slice(2);
   const flag = (name: string): string | undefined => {
     const at = rest.indexOf(`--${name}`);
@@ -336,21 +337,34 @@ const main = async (): Promise<void> => {
     const offer = await offerOf(install, process.env);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, rowsText(offer?.items ?? []));
-  } else if (command === 'apply') {
+    return '';
+  }
+  if (command === 'apply') {
     const keysFile = flag('keys-file');
     const keys = keysFile === undefined ? [] : keysOf(readFileSync(keysFile));
     const removed = await applyOffer(install, process.env, keys);
-    process.stdout.write(`${removed.join('\n')}\n`);
-  } else {
-    throw new Error('usage: offer.ts list|apply --install <folder> …');
+    return `${removed.join('\n')}\n`;
   }
+  throw new Error('usage: offer.ts list|apply --install <folder> …');
+};
+
+/**
+ * Says `text` on the stream `fd` and ends the process with `code`. The write is a plain synchronous one, so no stream object is
+ * left holding the pipe the installer reads, and the exit is explicit: the uninstaller never waits on a handle this script forgot.
+ */
+const finish = (code: number, fd: 1 | 2, text: string): never => {
+  try {
+    if (text !== '') writeSync(fd, text);
+  } catch {
+    // a closed or full pipe loses only the log line; the work is done and the exit code says how it went
+  }
+  process.exit(code);
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    await main();
+    finish(0, 1, await main());
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = 1;
+    finish(1, 2, `${error instanceof Error ? error.message : String(error)}\n`);
   }
 }

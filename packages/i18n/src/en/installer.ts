@@ -42,5 +42,11 @@ export const installer = {
     decimal: '.',
     lessThanMb: 'under 1MB',
     removing: 'Removing what you ticked...',
+    removalTimedOut: 'Removing what you ticked took too long; going on with the app files.',
+    runValueKept: 'Could not remove the autostart entry:',
+    pathTimedOut: 'Taking the onart command off the PATH took too long; the uninstall goes on.',
+    rootLineTimedOut: 'Finding where your data stays took too long; the uninstall goes on.',
+    rootLine:
+      'Onart is removed. Your pictures, settings and the models you added are not touched, and neither is anything you did not tick. They stay in:',
   },
 } satisfies Words<typeof ukSibling>;

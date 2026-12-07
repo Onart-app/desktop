@@ -22,11 +22,15 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      # The build scripts refuse a temp folder or a tool cache on the system drive: the runner's own work drive holds them here.
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
       COREPACK_HOME: ${{ github.workspace }}\.cache\corepack
     steps:
+      # The build scripts refuse a temp folder or a tool cache on the system drive: the runner's own work drive holds them here.
+      # A job's env has no runner context, so the steps take the runner's temp folder through the job's environment file.
+      - name: Temp folder on the work drive
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

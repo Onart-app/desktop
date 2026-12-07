@@ -95,6 +95,11 @@ const UNINSTALLER_STRINGS: readonly {
   { name: 'onartUnDecimal', word: (words) => words.uninstall.decimal },
   { name: 'onartUnLessThanMb', word: (words) => words.uninstall.lessThanMb },
   { name: 'onartUnRemoving', word: (words) => words.uninstall.removing },
+  { name: 'onartUnRemovalTimedOut', word: (words) => words.uninstall.removalTimedOut },
+  { name: 'onartUnRunValueKept', word: (words) => words.uninstall.runValueKept },
+  { name: 'onartUnPathTimedOut', word: (words) => words.uninstall.pathTimedOut },
+  { name: 'onartUnRootLineTimedOut', word: (words) => words.uninstall.rootLineTimedOut },
+  { name: 'onartUnRootLine', word: (words) => words.uninstall.rootLine },
 ];
 
 /** The byte order mark (U+FEFF) a Unicode NSIS reads a UTF-8 script by. */

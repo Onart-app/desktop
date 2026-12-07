@@ -39,9 +39,10 @@
 ;      step: NSIS has no string split, and `setx` would truncate the PATH.
 ;
 ;   9. After the removal, customRemoveFiles says where the root stays, in one line: PowerShell reads the pointer
-;      onart-data.json (the root, or an earlier build's data folder) or takes the default root, and shows the line in a box
-;      unless the uninstaller was started with /S (the stock uninstaller runs its section silent even when a user started
-;      it, so the explicit /S is read from the command line). It only reads; it deletes nothing. Not on an upgrade.
+;      onart-data.json (the root, or an earlier build's data folder) or takes the default root and writes the line to a file;
+;      the uninstaller shows it in a box of its own unless it was started with /S (the explicit /S is read from the command
+;      line). No program the uninstaller starts opens a window: nsExec waits on it with no bound, and a box of another process
+;      is not the uninstaller's to answer. It only reads; it deletes nothing. Not on an upgrade.
 ;
 ;  10. The uninstaller also deletes the files the stock installer script writes into the install folder (INSTALLER_WRITTEN_FILES in
 ;      guards.ts: uninstallerIcon.ico), by name: any file left there made a reinstall into the folder refuse it as "full".
@@ -68,6 +69,10 @@
 ; does the same before it looks. Messages are ASCII on purpose (this file is read as ANSI).
 
 !include LogicLib.nsh
+
+; The longest the uninstaller waits for one of its PowerShell steps (the PATH, the line where the root stays): a minute, ample for
+; a cold PowerShell; after it the uninstall goes on and the details say which step ran out.
+!define ONART_STEP_TIMEOUT_MS 60000
 
 ; The text above the folder field of the directory page and the label of the field: LangStrings of the generated include (the translation trees' words).
 !ifndef BUILD_UNINSTALLER
@@ -311,7 +316,13 @@
         ${EndIf}
       ${EndIf}
       ${If} $R7 == 1
+        ClearErrors
         DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" $R2
+        ; A value that will not go is stepped past and named: the same index would otherwise come back for ever.
+        ${If} ${Errors}
+          DetailPrint "$(onartUnRunValueKept) $R2"
+          IntOp $R0 $R0 + 1
+        ${EndIf}
       ${Else}
         IntOp $R0 $R0 + 1
       ${EndIf}
@@ -324,8 +335,11 @@
     ; SetEnvironmentVariable is the .NET call that broadcasts WM_SETTINGCHANGE. A failure leaves the PATH as it was.
     ; The folder reaches PowerShell through the environment: a quote or a `$` in the install path is then no part of the script.
     System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_CMD_DIR", t "$INSTDIR\resources\cmd")i'
-    nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = $$env:ONART_CMD_DIR.TrimEnd('\'); $$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $$true); if ($$k) { $$p = $$k.GetValue('Path', $$null, 'DoNotExpandEnvironmentNames'); if ($$p) { $$n = ($$p -split ';' | Where-Object { $$_.Trim().Trim([char]34).TrimEnd('\') -ine $$d }) -join ';'; if ($$n -cne $$p) { $$k.SetValue('Path', $$n, 'ExpandString'); [Environment]::SetEnvironmentVariable('ONART_PATH_REFRESH', $$null, 'User') } } }"`
+    nsExec::ExecToLog /TIMEOUT=${ONART_STEP_TIMEOUT_MS} `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = $$env:ONART_CMD_DIR.TrimEnd('\'); $$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $$true); if ($$k) { $$p = $$k.GetValue('Path', $$null, 'DoNotExpandEnvironmentNames'); if ($$p) { $$n = ($$p -split ';' | Where-Object { $$_.Trim().Trim([char]34).TrimEnd('\') -ine $$d }) -join ';'; if ($$n -cne $$p) { $$k.SetValue('Path', $$n, 'ExpandString'); [Environment]::SetEnvironmentVariable('ONART_PATH_REFRESH', $$null, 'User') } } }"`
     Pop $R0
+    ${If} $R0 == "timeout"
+      DetailPrint "$(onartUnPathTimedOut)"
+    ${EndIf}
   ${EndIf}
   ${IfNot} ${isUpdated}
     ; Rule 10: the folder this install made in AppData goes again, but only when it is empty (a plain RMDir).
@@ -336,7 +350,11 @@
     ${EndIf}
   ${EndIf}
   ${IfNot} ${isUpdated}
-    ; Rule 9: one line saying where the root stays. The folder and the quiet flag reach PowerShell through the environment.
+    ; Rule 9: one line saying where the root stays. PowerShell only finds the folder and writes its path (the folder and the file
+    ; reach it through the environment); the words come from the uninstaller's LangString, in its language, with the path after
+    ; them. The box is the uninstaller's own, owned by its window. A box PowerShell opened would be a window of another
+    ; process, which nsExec waits on with no bound: the progress page would stand still until someone found that box.
+    ; A pointer that cannot be read leaves the file empty: no line is better than a wrong one.
     ClearErrors
     ${GetParameters} $R0
     ${GetOptions} $R0 "/S" $R1
@@ -345,10 +363,26 @@
     ${Else}
       StrCpy $R1 "1"
     ${EndIf}
+    InitPluginsDir
     System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_INSTALL_DIR", t "$INSTDIR")i'
-    System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_QUIET", t "$R1")i'
-    nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$f = Join-Path $$env:ONART_INSTALL_DIR 'onart-data.json'; $$r = Join-Path $$env:USERPROFILE '${PRODUCT_NAME}'; if (Test-Path -LiteralPath $$f) { $$r = $$null; try { $$j = Get-Content -LiteralPath $$f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($$j.root) { $$r = [string]$$j.root } elseif ($$j.dataDir) { $$r = [string]$$j.dataDir } } catch { } }; if (-not $$r) { $$r = 'the folder named in ' + $$f }; $$m = '${PRODUCT_NAME} is removed. Your pictures, settings and the models you added are not touched, and neither is anything you did not tick. They stay in: ' + $$r; Write-Output $$m; if (-not $$env:ONART_QUIET) { Add-Type -AssemblyName System.Windows.Forms; $$o = New-Object Windows.Forms.Form; $$o.TopMost = $$true; [void][Windows.Forms.MessageBox]::Show($$o, $$m, '${PRODUCT_NAME}', 'OK', 'Information') }"`
+    System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_LINE_FILE", t "$PLUGINSDIR\root-line.txt")i'
+    nsExec::ExecToLog /TIMEOUT=${ONART_STEP_TIMEOUT_MS} `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$f = Join-Path $$env:ONART_INSTALL_DIR 'onart-data.json'; $$r = Join-Path $$env:USERPROFILE '${PRODUCT_NAME}'; if (Test-Path -LiteralPath $$f) { $$r = $$null; try { $$j = Get-Content -LiteralPath $$f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($$j.root) { $$r = [string]$$j.root } elseif ($$j.dataDir) { $$r = [string]$$j.dataDir } } catch { } }; if (-not $$r) { $$r = '' }; [IO.File]::WriteAllText($$env:ONART_LINE_FILE, $$r, [Text.Encoding]::Unicode)"`
     Pop $R0
+    ${If} $R0 == "timeout"
+      DetailPrint "$(onartUnRootLineTimedOut)"
+    ${EndIf}
+    ; The folder is read from the file in UTF-16 (past its BOM): a root outside ASCII would come through the console mangled.
+    ${If} $R1 != "1"
+      FileOpen $R2 "$PLUGINSDIR\root-line.txt" r
+      ${If} $R2 != ""
+        FileSeek $R2 2 SET
+        FileReadUTF16LE $R2 $R3
+        FileClose $R2
+        ${If} $R3 != ""
+          MessageBox MB_OK|MB_ICONINFORMATION "$(onartUnRootLine) $R3" /SD IDOK
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
   Pop $R7
   Pop $R6
