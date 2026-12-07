@@ -1,0 +1,223 @@
+{
+  "scenario": "cached",
+  "promptId": "b66af831-fb05-43fb-a089-04d19ec170ed",
+  "clientId": "a953fdebd39243b3b8586d6e9e1dbe31",
+  "graph": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "rec-small.png"
+      }
+    },
+    "2": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["1", 0],
+        "filename_prefix": "onart-rec"
+      }
+    }
+  },
+  "prompt": {
+    "status": 200,
+    "body": {
+      "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+      "number": 1,
+      "node_errors": {}
+    }
+  },
+  "connect": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        },
+        "sid": "a953fdebd39243b3b8586d6e9e1dbe31"
+      }
+    }
+  ],
+  "run": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "execution_start",
+      "data": {
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+        "timestamp": 1794646142601
+      }
+    },
+    {
+      "type": "execution_cached",
+      "data": {
+        "nodes": ["1", "2"],
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+        "timestamp": 1794646142603
+      }
+    },
+    {
+      "type": "executed",
+      "data": {
+        "node": "2",
+        "display_node": "2",
+        "output": {
+          "images": [
+            {
+              "filename": "onart-rec_00001_.png",
+              "subfolder": "",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 48,
+                "height": 32
+              }
+            }
+          ]
+        },
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+        "nodes": {
+          "2": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "2",
+            "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          }
+        }
+      }
+    },
+    {
+      "type": "execution_success",
+      "data": {
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+        "timestamp": 1794646142603
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": null,
+        "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed"
+      }
+    }
+  ],
+  "interruptAfter": null,
+  "history": {
+    "b66af831-fb05-43fb-a089-04d19ec170ed": {
+      "prompt": [
+        1,
+        "b66af831-fb05-43fb-a089-04d19ec170ed",
+        {
+          "1": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "rec-small.png"
+            }
+          },
+          "2": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": ["1", 0],
+              "filename_prefix": "onart-rec"
+            }
+          }
+        },
+        {
+          "client_id": "a953fdebd39243b3b8586d6e9e1dbe31",
+          "create_time": 1794646142598
+        },
+        ["2"]
+      ],
+      "outputs": {
+        "2": {
+          "images": [
+            {
+              "filename": "onart-rec_00001_.png",
+              "subfolder": "",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 48,
+                "height": 32
+              }
+            }
+          ]
+        }
+      },
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+              "timestamp": 1794646142601
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": ["1", "2"],
+              "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+              "timestamp": 1794646142603
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "b66af831-fb05-43fb-a089-04d19ec170ed",
+              "timestamp": 1794646142603
+            }
+          ]
+        ]
+      },
+      "meta": {
+        "2": {
+          "node_id": "2",
+          "display_node": "2",
+          "parent_node": null,
+          "real_node_id": "2"
+        }
+      }
+    }
+  }
+}

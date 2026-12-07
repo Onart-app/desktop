@@ -1,0 +1,24 @@
+{
+  "id": "flux1-schnell",
+  "label": "FLUX.1 schnell",
+  "short": "flux1s",
+  "template": "flux_schnell",
+  "maker": "Black Forest Labs",
+  "params": "12B",
+  "card": "Comfy-Org/flux1-schnell",
+  "rank": 30,
+  "date": "2024-08-01",
+  "license": {
+    "name": "Apache License 2.0",
+    "commercial": "yes",
+    "note": "Read from the front matter of the model cards of black-forest-labs/FLUX.1-schnell and its ComfyUI repack Comfy-Org/flux1-schnell (license: apache-2.0), 2026-10-20. The card opened in the studio is the repack's (the original is gated).",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taef1_decoder",
+  "limits": { "minSide": 256, "maxSide": 1536, "multipleOf": 16 },
+  "advanced": { "steps": [4, 4], "cfg": [1, 1, 0.1] },
+  "variants": {
+    "flux1-schnell-fp8.safetensors": { "id": "fp8", "label": "FP8" }
+  }
+}

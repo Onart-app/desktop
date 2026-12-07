@@ -1,0 +1,20 @@
+21416, C:\Windows\System32\ShellHost.exe
+21364, C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe
+13104, C:\Windows\explorer.exe
+2564, C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe
+2400, C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe
+13420, C:\Program Files (x86)\Microsoft\EdgeWebView\Application\155.0.4283.45\msedgewebview2.exe
+15548, C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\TextInputHost.exe
+22380, C:\Program Files\WindowsApps\OpenAI.Codex_26.1013.3656.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe
+9808, C:\Users\user\AppData\Local\OpenAI\Codex\runtimes\cua_node\a5a02988362ca169\bin\node_modules\@oai\sky\bin\windows\swift\x64\codex-computer-use-swift.exe
+2228, C:\Program Files\LogiOptionsPlus\logioptionsplus_agent.exe
+9128, C:\Program Files\Google\Chrome\Application\chrome.exe
+6528, C:\Program Files\Google\Chrome\Application\chrome.exe
+9520, C:\Windows\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe
+10004, C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.24.12741.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe
+20964, C:\Users\user\AppData\Local\Figma\app-126.9.13\Figma.exe
+24172, C:\Windows\System32\ApplicationFrameHost.exe
+26096, C:\Windows\ImmersiveControlPanel\SystemSettings.exe
+11212, C:\Program Files\SuperDisplay\SuperDisplay.exe
+11572, C:\Program Files\Adobe\Adobe Photoshop 2023\Photoshop.exe
+15180, C:\Program Files (x86)\Microsoft\EdgeWebView\Application\155.0.4283.45\msedgewebview2.exe

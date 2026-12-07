@@ -1,0 +1,23 @@
+// The colour of every theme, as the custom properties of the page's root. `variables.sass` holds one column of the base table per theme and `functions.sass`
+// computes every role of a column (`theme-colours()`); this file writes each theme's roles under the selector that picks it, and the role functions
+// (`surface(panel)`, `text-ink(1)`, ...) answer `var(--color-...)`, so a component never knows the theme. Loaded once, by `general.sass`.
+//
+// The dark theme is the page's own: it stands on `:root`, so a page that sets nothing is dark, and `data-theme="dark"` pins it against a light system.
+// `data-theme="light"` pins a theme whatever the system is. A page whose `<html>` has no `data-theme` follows the system
+// («Як у системі»): `general.sass` writes the light theme under `prefers-color-scheme: light` for it (stylelint's Sass parser reads a rule inside a media query
+// only where the file turns the type and universal selector rules off). `color-scheme` follows the theme, so the browser's own controls and canvas do.
+@use 'functions' as *
+
+// the custom properties of a theme's column of the base table, to write in the rule that picks it
+@mixin theme-properties($theme)
+  color-scheme: theme-scheme($theme)
+  @each $key, $value in theme-colours($theme)
+    --color-#{$key}: #{$value}
+
+:root,
+:root[data-theme='dark']
+  +theme-properties(dark)
+
+:root[data-theme='light']
+  +theme-properties(light)
+

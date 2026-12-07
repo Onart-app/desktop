@@ -1,0 +1,159 @@
+{
+  "comfyui": "v0.44.2",
+  "commit": "e6515b16",
+  "how": "The classes the post-processing graphs use, written from nodes.py and comfy_extras/nodes_upscale_model.py of the pinned commit and from engines/comfy/custom_nodes/onart_ops (OnartDegrid); not recorded from a running engine (no engine is started for tests). The upscale model's and the background-removal model's choices are the machine's file list, so only their type is checked.",
+  "nodes": {
+    "LoadImage": {
+      "input": { "required": { "image": [["smoke.png"], { "image_upload": true }] } },
+      "output": ["IMAGE", "MASK"],
+      "runtimeChoices": ["image"]
+    },
+    "JoinImageWithAlpha": {
+      "input": { "required": { "image": ["IMAGE"], "alpha": ["MASK"] } },
+      "output": ["IMAGE"]
+    },
+    "InvertMask": {
+      "input": { "required": { "mask": ["MASK"] } },
+      "output": ["MASK"]
+    },
+    "LoadBackgroundRemovalModel": {
+      "input": { "required": { "bg_removal_name": [["birefnet.safetensors"]] } },
+      "output": ["BACKGROUND_REMOVAL"],
+      "runtimeChoices": ["bg_removal_name"]
+    },
+    "RemoveBackground": {
+      "input": { "required": { "bg_removal_model": ["BACKGROUND_REMOVAL"], "image": ["IMAGE"] } },
+      "output": ["MASK"]
+    },
+    "OnartDegrid": {
+      "input": {
+        "required": {
+          "image": ["IMAGE"],
+          "period": ["INT", { "default": 8, "min": 2, "max": 64 }],
+          "radius": ["FLOAT", { "default": 2.5, "min": 0.5, "max": 16.0, "step": 0.1 }]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "UpscaleModelLoader": {
+      "input": { "required": { "model_name": [["4x_foolhardy_Remacri.pth"]] } },
+      "output": ["UPSCALE_MODEL"],
+      "runtimeChoices": ["model_name"]
+    },
+    "ImageUpscaleWithModel": {
+      "input": { "required": { "upscale_model": ["UPSCALE_MODEL"], "image": ["IMAGE"] } },
+      "output": ["IMAGE"]
+    },
+    "ImageScale": {
+      "input": {
+        "required": {
+          "image": ["IMAGE"],
+          "upscale_method": [["nearest-exact", "bilinear", "area", "bicubic", "lanczos"]],
+          "width": ["INT", { "default": 512, "min": 0, "max": 16384, "step": 1 }],
+          "height": ["INT", { "default": 512, "min": 0, "max": 16384, "step": 1 }],
+          "crop": [["disabled", "center"]]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "OnartCutout": {
+      "input": {
+        "required": {
+          "image": ["IMAGE"],
+          "mode": [["base", "fast", "base-nightly"], { "default": "base" }]
+        }
+      },
+      "output": ["IMAGE", "MASK"]
+    },
+    "OnartNobgCutout": {
+      "input": {
+        "required": {
+          "image": ["IMAGE"],
+          "model_name": [["hf\\feyninc\\FeyNobg\\model.safetensors"]]
+        }
+      },
+      "output": ["IMAGE", "MASK"],
+      "runtimeChoices": ["model_name"]
+    },
+    "SeedVR2Preprocess": {
+      "input": { "required": { "resized_images": ["IMAGE"] } },
+      "output": ["IMAGE"]
+    },
+    "VAELoader": {
+      "input": { "required": { "vae_name": [["seedvr2_ema_vae_fp16.safetensors"]] } },
+      "output": ["VAE"],
+      "runtimeChoices": ["vae_name"]
+    },
+    "VAEEncodeTiled": {
+      "input": {
+        "required": {
+          "pixels": ["IMAGE"],
+          "vae": ["VAE"],
+          "tile_size": ["INT", { "default": 512, "min": 64, "max": 4096, "step": 64 }],
+          "overlap": ["INT", { "default": 64, "min": 0, "max": 4096, "step": 32 }],
+          "temporal_size": ["INT", { "default": 64, "min": 8, "max": 4096, "step": 4 }],
+          "temporal_overlap": ["INT", { "default": 8, "min": 4, "max": 4096, "step": 4 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "UNETLoader": {
+      "input": {
+        "required": {
+          "unet_name": [["seedvr2_3b_int8_convrot.safetensors"]],
+          "weight_dtype": [["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"]]
+        }
+      },
+      "output": ["MODEL"],
+      "runtimeChoices": ["unet_name"]
+    },
+    "SeedVR2Conditioning": {
+      "input": { "required": { "model": ["MODEL"], "vae_conditioning": ["LATENT"] } },
+      "output": ["CONDITIONING", "CONDITIONING"]
+    },
+    "KSampler": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "seed": ["INT", { "default": 0, "min": 0, "max": 18446744073709552000 }],
+          "steps": ["INT", { "default": 20, "min": 1, "max": 10000 }],
+          "cfg": ["FLOAT", { "default": 8, "min": 0, "max": 100, "step": 0.1 }],
+          "sampler_name": [["euler", "euler_ancestral", "heun", "dpmpp_2m", "uni_pc"]],
+          "scheduler": [["simple", "sgm_uniform", "karras", "normal"]],
+          "positive": ["CONDITIONING"],
+          "negative": ["CONDITIONING"],
+          "latent_image": ["LATENT"],
+          "denoise": ["FLOAT", { "default": 1, "min": 0, "max": 1, "step": 0.01 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "VAEDecodeTiled": {
+      "input": {
+        "required": {
+          "samples": ["LATENT"],
+          "vae": ["VAE"],
+          "tile_size": ["INT", { "default": 512, "min": 64, "max": 4096, "step": 32 }],
+          "overlap": ["INT", { "default": 64, "min": 0, "max": 4096, "step": 32 }],
+          "temporal_size": ["INT", { "default": 64, "min": 8, "max": 4096, "step": 4 }],
+          "temporal_overlap": ["INT", { "default": 8, "min": 4, "max": 4096, "step": 4 }]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "SeedVR2PostProcessing": {
+      "input": {
+        "required": {
+          "images": ["IMAGE"],
+          "original_resized_images": ["IMAGE"],
+          "color_correction_method": [["lab", "wavelet", "adain", "none"]]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "SaveImage": {
+      "input": { "required": { "images": ["IMAGE"], "filename_prefix": ["STRING", {}] } },
+      "output": ["IMAGE"]
+    }
+  }
+}

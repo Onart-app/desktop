@@ -1,0 +1,25 @@
+# Prettier also reads .gitignore.
+# Workflow files copied verbatim from the templates package (the golden test reads them as they are)
+scripts/import-template/fixtures/templates/
+pnpm-lock.yaml
+# Toolchain caches, runtime data, the trash
+.cache/
+data/
+trash/
+coverage/
+.vitest/
+# What the engine install unpacks or generates
+engines/comfy/ComfyUI/
+engines/comfy/.venv/
+engines/comfy/python/
+engines/comfy/cache/
+engines/comfy/.uv-cache/
+engines/comfy/hf/
+engines/comfy/install.json
+engines/comfy/extra_model_paths.yaml
+# The motion studio: plain browser files
+.claude/skills/add-motion/studio/
+# The built-in negatives, a note a test reads as it is
+packages/infra/src/sqlite/negative-presets.md
+# The captured node list of the pinned engine: committed minified, read as it is
+adapters/comfy-template/node-lists/

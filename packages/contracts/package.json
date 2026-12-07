@@ -1,0 +1,16 @@
+{
+  "name": "@onart/contracts",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./light": "./src/light.ts",
+    "./fixtures/qwen-image-2-1": "./src/fixtures/qwen-image-2-1.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "zod": "catalog:"
+  }
+}

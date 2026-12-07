@@ -1,0 +1,10 @@
+{
+  "name": "@onart/i18n",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./en": "./src/en/index.ts"
+  }
+}

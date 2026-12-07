@@ -1,0 +1,33 @@
+{
+  "id": "qwen-image-2.1",
+  "label": "Qwen-Image 2.1",
+  "short": "qwen21",
+  "template": "image_qwen_image_2_1_t2i",
+  "maker": "Qwen",
+  "params": "7B",
+  "card": "Qwen/Qwen-Image-2.1",
+  "rank": 0,
+  "date": "2026-09-14",
+  "description": "Text to image, transparent (RGBA) images and editing with up to 10 references, in one compact model: 7B parameters in the visual generation component.",
+  "license": {
+    "name": "Qwen Research License",
+    "commercial": "no",
+    "note": "Non-commercial (research or evaluation) use only; commercial use needs a licence from Qwen.",
+    "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE"
+  },
+  "defaultsSource": "card",
+  "previewDecoder": "taeqi2_1_decoder",
+  "limits": { "minSide": 256, "maxSide": 2752, "multipleOf": 16, "maxPixels": 4300800 },
+  "maxPixelsSource": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+  "aspects": ["3:2", "2:3"],
+  "advanced": {
+    "steps": [1, 60],
+    "cfg": [0, 6, 0.1],
+    "sampler": ["euler"],
+    "scheduler": ["simple"]
+  },
+  "variants": {
+    "qwen_image_2.1_int8_convrot.safetensors": { "id": "int8_convrot", "label": "INT8" },
+    "qwen3vl_8b_int8_convrot.safetensors": { "id": "int8_convrot", "label": "INT8", "cpu": true }
+  }
+}

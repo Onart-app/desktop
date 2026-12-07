@@ -1,0 +1,1937 @@
+{
+  "comfyui": "0.44.2",
+  "classes": [
+    "APG",
+    "ARVideoI2V",
+    "AddLayer",
+    "AddNoise",
+    "AddTextPrefix",
+    "AddTextSuffix",
+    "AdjustBrightness",
+    "AdjustContrast",
+    "AlignYourStepsScheduler",
+    "AnimaLLLiteApply",
+    "ApplyTextureToMesh",
+    "AudioAdjustVolume",
+    "AudioConcat",
+    "AudioEncoderEncode",
+    "AudioEncoderLoader",
+    "AudioEqualizer3Band",
+    "AudioMerge",
+    "BakeAmbientOcclusion",
+    "BakeNormalMapFromMesh",
+    "BakeTextureFromVoxel",
+    "BasicGuider",
+    "BasicScheduler",
+    "BatchImagesNode",
+    "BatchLatentsNode",
+    "BatchMasksNode",
+    "BerniniConditioning",
+    "BetaSamplingScheduler",
+    "BlockSparseAttention",
+    "BranchNode",
+    "BuildJsonPromptIdeogram",
+    "BuildPoseFile",
+    "CFGGuider",
+    "CFGNorm",
+    "CFGOverride",
+    "CFGZeroStar",
+    "CLIPAttentionMultiply",
+    "CLIPLoader",
+    "CLIPMergeAdd",
+    "CLIPMergeSimple",
+    "CLIPMergeSubtract",
+    "CLIPSave",
+    "CLIPSetLastLayer",
+    "CLIPTextEncode",
+    "CLIPTextEncodeControlnet",
+    "CLIPTextEncodeFlux",
+    "CLIPTextEncodeHiDream",
+    "CLIPTextEncodeHunyuanDiT",
+    "CLIPTextEncodeKandinsky5",
+    "CLIPTextEncodeLumina2",
+    "CLIPTextEncodePixArtAlpha",
+    "CLIPTextEncodeSD3",
+    "CLIPTextEncodeSDXL",
+    "CLIPTextEncodeSDXLRefiner",
+    "CLIPVisionEncode",
+    "CLIPVisionLoader",
+    "CameraAngle",
+    "Canny",
+    "CaseConverter",
+    "CenterCropImages",
+    "CheckpointLoader",
+    "CheckpointLoaderSimple",
+    "CheckpointSave",
+    "ChromaRadianceOptions",
+    "ColorToRGBInt",
+    "ColorTransfer",
+    "CombineHooks2",
+    "CombineHooks4",
+    "CombineHooks8",
+    "ComfyAndNode",
+    "ComfyMathExpression",
+    "ComfyNotNode",
+    "ComfyNumberConvert",
+    "ComfyOrNode",
+    "ComfySwitchNode",
+    "ConcatenateVideo",
+    "ConditioningAverage",
+    "ConditioningCombine",
+    "ConditioningConcat",
+    "ConditioningLoader",
+    "ConditioningMultiply",
+    "ConditioningSetArea",
+    "ConditioningSetAreaPercentage",
+    "ConditioningSetAreaPercentageVideo",
+    "ConditioningSetAreaStrength",
+    "ConditioningSetDefaultCombine",
+    "ConditioningSetMask",
+    "ConditioningSetProperties",
+    "ConditioningSetPropertiesAndCombine",
+    "ConditioningSetTimestepRange",
+    "ConditioningStableAudio",
+    "ConditioningTimestepsRange",
+    "ConditioningZeroOut",
+    "ContextWindowsManual",
+    "ControlNetApply",
+    "ControlNetApplyAdvanced",
+    "ControlNetApplySD3",
+    "ControlNetInpaintingAliMamaApply",
+    "ControlNetLoader",
+    "ConvertArrayToString",
+    "ConvertDictionaryToString",
+    "CosmosImageToVideoLatent",
+    "CosmosPredict2ImageToVideoLatent",
+    "CreateBoundingBoxes",
+    "CreateCameraInfo",
+    "CreateHookKeyframe",
+    "CreateHookKeyframesFromFloats",
+    "CreateHookKeyframesInterpolated",
+    "CreateHookLora",
+    "CreateHookLoraModelOnly",
+    "CreateHookModelAsLora",
+    "CreateHookModelAsLoraModelOnly",
+    "CreateList",
+    "CreateVideo",
+    "CropByBBoxes",
+    "CropMask",
+    "CurveEditor",
+    "CustomCombo",
+    "DA3GeometryToMesh",
+    "DA3Inference",
+    "DA3Render",
+    "DecimateMesh",
+    "DiffControlNetLoader",
+    "DifferentialDiffusion",
+    "DiffusersLoader",
+    "DisableNoise",
+    "DrawBBoxes",
+    "DualCFGGuider",
+    "DualCLIPLoader",
+    "DualModelGuider",
+    "EasyCache",
+    "EmptyARVideoLatent",
+    "EmptyAceStep1.5LatentAudio",
+    "EmptyAceStepLatentAudio",
+    "EmptyAudio",
+    "EmptyChromaRadianceLatentImage",
+    "EmptyCosmosLatentVideo",
+    "EmptyFlux2LatentImage",
+    "EmptyHiDreamO1LatentImage",
+    "EmptyHunyuanImageLatent",
+    "EmptyHunyuanLatentVideo",
+    "EmptyHunyuanVideo15Latent",
+    "EmptyImage",
+    "EmptyLTXVLatentVideo",
+    "EmptyLatentAudio",
+    "EmptyLatentHunyuan3Dv2",
+    "EmptyLatentImage",
+    "EmptyMiniMaxH3LatentAV",
+    "EmptyMiniMaxMusic3LatentAudio",
+    "EmptyMochiLatentVideo",
+    "EmptyQwenImageLayeredLatentImage",
+    "EmptySD3LatentImage",
+    "EmptyTrellis2LatentStructure",
+    "EmptyYuE2LatentAudio",
+    "EndLoop",
+    "Epsilon Scaling",
+    "ExponentialScheduler",
+    "ExtendIntermediateSigmas",
+    "FeatherMask",
+    "File3DToSplat",
+    "FillHoles",
+    "FlipSigmas",
+    "Flux2Scheduler",
+    "Flux3LayoutPrompt",
+    "FluxDisableGuidance",
+    "FluxGuidance",
+    "FluxKVCache",
+    "FluxKontextImageScale",
+    "FluxKontextMultiReferenceLatentMethod",
+    "FrameInterpolate",
+    "FrameInterpolationModelLoader",
+    "FreSca",
+    "FreeU",
+    "FreeU_V2",
+    "GITSScheduler",
+    "GLIGENLoader",
+    "GLIGENTextBoxApply",
+    "GLSLShader",
+    "GenerateTracks",
+    "Get3DComponents",
+    "GetAudioLatentSize",
+    "GetICLoRAParameters",
+    "GetImageSize",
+    "GetItemFromList",
+    "GetLatentSize",
+    "GetMeshInfo",
+    "GetSplatCount",
+    "GetVideoComponents",
+    "GrowMask",
+    "HiDreamO1PatchSeamSmoothing",
+    "HiDreamO1ReferenceImages",
+    "Hunyuan3Dv2Conditioning",
+    "Hunyuan3Dv2ConditioningMultiView",
+    "HunyuanImageToVideo",
+    "HunyuanRefinerLatent",
+    "HunyuanVideo15ImageToVideo",
+    "HunyuanVideo15LatentUpscaleWithModel",
+    "HunyuanVideo15SuperResolution",
+    "HyperTile",
+    "HypernetworkLoader",
+    "Ideogram4Scheduler",
+    "ImageAddNoise",
+    "ImageBatch",
+    "ImageBlend",
+    "ImageBlur",
+    "ImageColorSpace",
+    "ImageColorToMask",
+    "ImageCompare",
+    "ImageCompositeMasked",
+    "ImageCompositor",
+    "ImageCrop",
+    "ImageCropToMask",
+    "ImageCropV2",
+    "ImageDeduplication",
+    "ImageFlip",
+    "ImageFromBatch",
+    "ImageGrid",
+    "ImageHistogram",
+    "ImageInvert",
+    "ImageMergeTileList",
+    "ImageOnlyCheckpointLoader",
+    "ImageOnlyCheckpointSave",
+    "ImagePadForOutpaint",
+    "ImageQuantize",
+    "ImageRGBToYUV",
+    "ImageRotate",
+    "ImageSDRToHDR",
+    "ImageScale",
+    "ImageScaleBy",
+    "ImageScaleToMaxDimension",
+    "ImageScaleToTotalPixels",
+    "ImageSharpen",
+    "ImageStitch",
+    "ImageToMask",
+    "ImageUpscaleWithModel",
+    "ImageYUVToRGB",
+    "InpaintModelConditioning",
+    "InstructPixToPixConditioning",
+    "InvertMask",
+    "JoinAudioChannels",
+    "JoinImageWithAlpha",
+    "JsonExtractString",
+    "KSampler",
+    "KSamplerAdvanced",
+    "KSamplerSelect",
+    "Kandinsky5ImageToVideo",
+    "KarrasScheduler",
+    "LTXAVTextEncoderLoader",
+    "LTXVAddGeneratedKeyframes",
+    "LTXVAddGuide",
+    "LTXVAddLatentGuide",
+    "LTXVAudioVAEDecode",
+    "LTXVAudioVAEEncode",
+    "LTXVAudioVAELoader",
+    "LTXVConcatAVLatent",
+    "LTXVConditioning",
+    "LTXVContextWindows",
+    "LTXVCropGuides",
+    "LTXVDualCFGGuider",
+    "LTXVDurationPredictor",
+    "LTXVEmptyLatentAudio",
+    "LTXVFreezeLatent",
+    "LTXVGeneratedKeyframesToGuides",
+    "LTXVImgToVideo",
+    "LTXVImgToVideoInplace",
+    "LTXVLatentUpsampler",
+    "LTXVModalityGuidance",
+    "LTXVPreprocess",
+    "LTXVReferenceAudio",
+    "LTXVScheduler",
+    "LTXVSeparateAVLatent",
+    "LTXVSeparateGeneratedKeyframes",
+    "LTXVSpatioTemporalGuidance",
+    "LaplaceScheduler",
+    "LatentAdd",
+    "LatentApplyOperation",
+    "LatentApplyOperationCFG",
+    "LatentBatch",
+    "LatentBatchSeedBehavior",
+    "LatentBlend",
+    "LatentComposite",
+    "LatentCompositeMasked",
+    "LatentConcat",
+    "LatentCrop",
+    "LatentCut",
+    "LatentCutToBatch",
+    "LatentFlip",
+    "LatentFromBatch",
+    "LatentInterpolate",
+    "LatentMultiply",
+    "LatentOperationBlend",
+    "LatentOperationSharpen",
+    "LatentOperationTonemapReinhard",
+    "LatentRotate",
+    "LatentSubtract",
+    "LatentUpscale",
+    "LatentUpscaleBy",
+    "LatentUpscaleModelLoader",
+    "LayersFromBoundingBoxes",
+    "LazyCache",
+    "Load3D",
+    "Load3DAdvanced",
+    "LoadAudio",
+    "LoadBackgroundRemovalModel",
+    "LoadDA3Model",
+    "LoadImage",
+    "LoadImageDataSetFromFolder",
+    "LoadImageMask",
+    "LoadImageOutput",
+    "LoadImageTextDataSetFromFolder",
+    "LoadLatent",
+    "LoadLoraModel",
+    "LoadLoraTextEncoder",
+    "LoadMediaPipeFaceLandmarker",
+    "LoadMoGeModel",
+    "LoadTrainingDataset",
+    "LoadVideo",
+    "LoadVideoDataSetFromFolder",
+    "LoadVideoTextDataSetFromFolder",
+    "LoopIteration",
+    "LoopProgress",
+    "LoopResult",
+    "LoraLoader",
+    "LoraLoaderBypass",
+    "LoraLoaderBypassModelOnly",
+    "LoraLoaderModelOnly",
+    "LoraModelLoader",
+    "LoraSave",
+    "LossGraphNode",
+    "LotusConditioning",
+    "MOSSImageControl",
+    "MOSSImageLayoutPrompt",
+    "Mahiro",
+    "MakeTrainingDataset",
+    "ManualSigmas",
+    "MarigoldV2PostProcess",
+    "MaskComposite",
+    "MaskPreview",
+    "MaskToImage",
+    "MediaPipeFaceLandmarker",
+    "MediaPipeFaceMask",
+    "MediaPipeFaceMeshVisualize",
+    "MergeImageLists",
+    "MergeMeshes",
+    "MergeSplat",
+    "MergeTextLists",
+    "MeshSmoothNormals",
+    "MeshTextureToImage",
+    "MeshToFile3D",
+    "MiniMaxH3AddGuide",
+    "MiniMaxH3ContextWindows",
+    "MiniMaxH3FunControlNetApply",
+    "MiniMaxH3ImageToVideo",
+    "MiniMaxH3LatentUpscaleWithModel",
+    "MiniMaxH3ReferenceToVideo",
+    "MiniMaxH3SigmaShift",
+    "MiniMaxMusic3TextEncode",
+    "MoGeGeometryToFOV",
+    "MoGeInference",
+    "MoGePanoramaInference",
+    "MoGePointMapToMesh",
+    "MoGeRender",
+    "ModelAttentionBackend",
+    "ModelComputeDtype",
+    "ModelMergeAdd",
+    "ModelMergeAuraflow",
+    "ModelMergeBlocks",
+    "ModelMergeCosmos14B",
+    "ModelMergeCosmos7B",
+    "ModelMergeCosmosPredict2_14B",
+    "ModelMergeCosmosPredict2_2B",
+    "ModelMergeFlux1",
+    "ModelMergeKrea2",
+    "ModelMergeLTXV",
+    "ModelMergeMOSSImage",
+    "ModelMergeMochiPreview",
+    "ModelMergeQwenImage",
+    "ModelMergeSD1",
+    "ModelMergeSD2",
+    "ModelMergeSD35_Large",
+    "ModelMergeSD3_2B",
+    "ModelMergeSDXL",
+    "ModelMergeSimple",
+    "ModelMergeSubtract",
+    "ModelMergeWAN2_1",
+    "ModelNoiseScale",
+    "ModelPatchLoader",
+    "ModelSamplingAuraFlow",
+    "ModelSamplingContinuousEDM",
+    "ModelSamplingContinuousV",
+    "ModelSamplingDiscrete",
+    "ModelSamplingFlux",
+    "ModelSamplingLTXV",
+    "ModelSamplingSD3",
+    "ModelSamplingStableCascade",
+    "ModelSave",
+    "Morphology",
+    "MultiGPU_WorkUnits",
+    "NAGuidance",
+    "NormalizeImages",
+    "NormalizeVideoLatentStart",
+    "OnartCutout",
+    "OnartDegrid",
+    "OnartHeld",
+    "OnartLoad",
+    "OnartLoadMemory",
+    "OnartOffload",
+    "OnartRelease",
+    "OnartSaveMemory",
+    "OpticalFlowLoader",
+    "OptimalStepsScheduler",
+    "PH3ImageConditioning",
+    "PadImageNode",
+    "PaintMesh",
+    "Painter",
+    "PairConditioningCombine",
+    "PairConditioningSetDefaultCombine",
+    "PairConditioningSetProperties",
+    "PairConditioningSetPropertiesAndCombine",
+    "PatchModelAddDownscale",
+    "PerpNeg",
+    "PerpNegGuider",
+    "PerturbedAttentionGuidance",
+    "PhotoMakerEncode",
+    "PhotoMakerLoader",
+    "PiDConditioning",
+    "Pixal3DConditioning",
+    "Pixal3DMultiViewConditioning",
+    "PolyexponentialScheduler",
+    "PorterDuffImageComposite",
+    "Preview3D",
+    "Preview3DAdvanced",
+    "PreviewAny",
+    "PreviewAudio",
+    "PreviewGaussianSplat",
+    "PreviewImage",
+    "PreviewPointCloud",
+    "PrimitiveBoolean",
+    "PrimitiveBoundingBox",
+    "PrimitiveFloat",
+    "PrimitiveInt",
+    "PrimitiveString",
+    "PrimitiveStringMultiline",
+    "QuadrupleCLIPLoader",
+    "QwenImage21Cache",
+    "QwenImageDiffsynthControlnet",
+    "RTDETR_detect",
+    "RandomCropImages",
+    "RandomNoise",
+    "RebatchImages",
+    "RebatchLatents",
+    "RecordAudio",
+    "ReferenceLatent",
+    "ReferenceMultiLatent",
+    "ReferenceTimbreAudio",
+    "RegexExtract",
+    "RegexMatch",
+    "RegexReplace",
+    "RemeshMesh",
+    "RemoveBackground",
+    "RenderMesh",
+    "RenderSplat",
+    "RenderUVAtlas",
+    "RenormCFG",
+    "RepeatImageBatch",
+    "RepeatLatentBatch",
+    "ReplaceText",
+    "ReplaceVideoLatentFrames",
+    "RescaleCFG",
+    "ResizeAndPadImage",
+    "ResizeImageMaskNode",
+    "ResizeImagesByLongerEdge",
+    "ResizeImagesByShorterEdge",
+    "ResolutionBucket",
+    "ResolutionSelector",
+    "RotateMesh",
+    "SAM3DBody_FaceExpression",
+    "SAM3DBody_Loader",
+    "SAM3DBody_Predict",
+    "SAM3DBody_Render",
+    "SAM3DBody_Smooth",
+    "SAM3_Detect",
+    "SAM3_TrackPreview",
+    "SAM3_TrackToMask",
+    "SAM3_VideoTrack",
+    "SCAIL2ColoredMask",
+    "SDPoseDrawKeypoints",
+    "SDPoseFaceBBoxes",
+    "SDPoseKeypointExtractor",
+    "SDTurboScheduler",
+    "SD_4XUpscale_Conditioning",
+    "SUPIRApply",
+    "SV3D_Conditioning",
+    "SVD_img2vid_Conditioning",
+    "SamplerARVideo",
+    "SamplerCustom",
+    "SamplerCustomAdvanced",
+    "SamplerDPMAdaptative",
+    "SamplerDPMPP_2M_SDE",
+    "SamplerDPMPP_2S_Ancestral",
+    "SamplerDPMPP_3M_SDE",
+    "SamplerDPMPP_SDE",
+    "SamplerER_SDE",
+    "SamplerEulerAncestral",
+    "SamplerEulerAncestralCFGPP",
+    "SamplerEulerCFGpp",
+    "SamplerLCM",
+    "SamplerLCMUpscale",
+    "SamplerLMS",
+    "SamplerSASolver",
+    "SamplerSEEDS2",
+    "SamplingPercentToSigma",
+    "Save3DAdvanced",
+    "SaveAnimatedPNG",
+    "SaveAnimatedWEBP",
+    "SaveAudio",
+    "SaveAudioAdvanced",
+    "SaveAudioMP3",
+    "SaveAudioOpus",
+    "SaveConditioning",
+    "SaveGLB",
+    "SaveGaussianSplat",
+    "SaveImage",
+    "SaveImageAdvanced",
+    "SaveImageDataSetToFolder",
+    "SaveImageTextDataSetToFolder",
+    "SaveLatent",
+    "SaveLoRA",
+    "SavePointCloud",
+    "SaveSVGNode",
+    "SaveText",
+    "SaveTrainingDataset",
+    "SaveVideo",
+    "SaveWEBM",
+    "ScaleROPE",
+    "SeedNode",
+    "SeedVR2Conditioning",
+    "SeedVR2PostProcessing",
+    "SeedVR2Preprocess",
+    "SeedVR2TemporalChunk",
+    "SeedVR2TemporalMerge",
+    "SelectCLIPDevice",
+    "SelectModelDevice",
+    "SelectVAEDevice",
+    "SelfAttentionGuidance",
+    "SenseNovaSamplingOptions",
+    "SetClipHooks",
+    "SetFirstSigma",
+    "SetHookKeyframes",
+    "SetLatentNoiseMask",
+    "SetUnionControlNetType",
+    "SheetSage2AudioToABC",
+    "ShuffleDataset",
+    "ShuffleImageTextDataset",
+    "ShuffleVideoDataset",
+    "ShuffleVideoTextDataset",
+    "SkipLayerGuidanceDiT",
+    "SkipLayerGuidanceDiTSimple",
+    "SkipLayerGuidanceSD3",
+    "SolidMask",
+    "SplatToFile3D",
+    "SplatToMesh",
+    "SplitAudioChannels",
+    "SplitImageToTileList",
+    "SplitImageWithAlpha",
+    "SplitSigmas",
+    "SplitSigmasDenoise",
+    "StableCascade_EmptyLatentImage",
+    "StableCascade_StageB_Conditioning",
+    "StableCascade_StageC_VAEEncode",
+    "StableCascade_SuperResolutionControlnet",
+    "StableZero123_Conditioning",
+    "StableZero123_Conditioning_Batched",
+    "StartLoop",
+    "StringCompare",
+    "StringConcatenate",
+    "StringContains",
+    "StringFormat",
+    "StringLength",
+    "StringReplace",
+    "StringSubstring",
+    "StringTrim",
+    "StripWhitespace",
+    "StyleModelApply",
+    "StyleModelLoader",
+    "T5TokenizerOptions",
+    "TCFG",
+    "TemporalScoreRescaling",
+    "TextEncodeAceStepAudio",
+    "TextEncodeAceStepAudio1.5",
+    "TextEncodeBooguEdit",
+    "TextEncodeFibo2",
+    "TextEncodeHunyuanVideo_ImageToVideo",
+    "TextEncodeJoyImageEdit",
+    "TextEncodeMOSSImageEdit",
+    "TextEncodeMageFlowEdit",
+    "TextEncodeMingImageEdit",
+    "TextEncodeQwenImage21",
+    "TextEncodeQwenImageEdit",
+    "TextEncodeQwenImageEditPlus",
+    "TextEncodeZImageOmni",
+    "TextGenerate",
+    "TextGenerateLTX2Prompt",
+    "TextGenerateV2",
+    "TextOverlay",
+    "TextToLowercase",
+    "TextToUppercase",
+    "ThresholdMask",
+    "TomePatchModel",
+    "TorchCompileModel",
+    "TrainLoraNode",
+    "TransformSplat",
+    "Trellis2Conditioning",
+    "Trellis2ShapeStage",
+    "Trellis2TextureStage",
+    "Trellis2UpsampleStage",
+    "TrimAudioDuration",
+    "TrimVideoLatent",
+    "TripleCLIPLoader",
+    "TripoSplatConditioning",
+    "TripoSplatPreprocessImage",
+    "TripoSplatSamplingPreview",
+    "TruncateText",
+    "UNETLoader",
+    "UNetCrossAttentionMultiply",
+    "UNetSelfAttentionMultiply",
+    "UNetTemporalAttentionMultiply",
+    "USOStyleReference",
+    "UnwrapMesh",
+    "UpscaleModelLoader",
+    "VAEComputeDtype",
+    "VAEDecode",
+    "VAEDecodeAudio",
+    "VAEDecodeAudioTiled",
+    "VAEDecodeHunyuan3D",
+    "VAEDecodeTiled",
+    "VAEDecodeTripoSplat",
+    "VAEEncode",
+    "VAEEncodeAudio",
+    "VAEEncodeForInpaint",
+    "VAEEncodeTiled",
+    "VAELoader",
+    "VAESave",
+    "VOIDInpaintConditioning",
+    "VOIDQuadmaskPreprocess",
+    "VOIDSampler",
+    "VOIDWarpedNoise",
+    "VOIDWarpedNoiseSource",
+    "VPScheduler",
+    "VaeDecodeShapeTrellis",
+    "VaeDecodeStructureTrellis2",
+    "VaeDecodeTextureTrellis",
+    "Video Slice",
+    "VideoCrop",
+    "VideoFrameSample",
+    "VideoLinearCFGGuidance",
+    "VideoRandomTemporalCrop",
+    "VideoTemporalCrop",
+    "VideoTriangleCFGGuidance",
+    "VideoTrim",
+    "VoxelToMesh",
+    "VoxelToMeshBasic",
+    "Wan22FunControlToVideo",
+    "Wan22ImageToVideoLatent",
+    "WanAnimate2Cache",
+    "WanAnimate2ToVideo",
+    "WanAnimateToVideo",
+    "WanCameraEmbedding",
+    "WanCameraImageToVideo",
+    "WanContextWindowsManual",
+    "WanDancerEncodeAudio",
+    "WanDancerPadKeyframes",
+    "WanDancerPadKeyframesList",
+    "WanDancerVideo",
+    "WanFirstLastFrameToVideo",
+    "WanFunControlToVideo",
+    "WanFunInpaintToVideo",
+    "WanHuMoImageToVideo",
+    "WanImageToVideo",
+    "WanInfiniteTalkToVideo",
+    "WanMoveConcatTrack",
+    "WanMoveTrackToVideo",
+    "WanMoveTracksFromCoords",
+    "WanMoveVisualizeTracks",
+    "WanPhantomSubjectToVideo",
+    "WanSCAILToVideo",
+    "WanSoundImageToVideo",
+    "WanSoundImageToVideoExtend",
+    "WanTrackToVideo",
+    "WanUni3CControlnetApply",
+    "WanVaceToVideo",
+    "WebcamCapture",
+    "WeldVertices",
+    "YuE2GenerateABC",
+    "YuE2GenerateMusic",
+    "ZImageFunControlnet",
+    "unCLIPCheckpointLoader",
+    "unCLIPConditioning",
+    "wanBlockSwap"
+  ],
+  "apiNodes": [],
+  "specs": {
+    "BasicGuider": {
+      "input": { "required": { "model": ["MODEL", {}], "conditioning": ["CONDITIONING", {}] } },
+      "output": ["GUIDER"]
+    },
+    "BasicScheduler": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "scheduler": [
+            "COMBO",
+            {
+              "multiselect": false,
+              "options": [
+                "simple",
+                "sgm_uniform",
+                "karras",
+                "exponential",
+                "ddim_uniform",
+                "beta",
+                "normal",
+                "linear_quadratic",
+                "kl_optimal"
+              ]
+            }
+          ],
+          "steps": ["INT", { "default": 20, "min": 1, "max": 10000 }],
+          "denoise": ["FLOAT", { "default": 1, "min": 0, "max": 1, "step": 0.01 }]
+        }
+      },
+      "output": ["SIGMAS"]
+    },
+    "BetaSamplingScheduler": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "steps": ["INT", { "default": 20, "min": 1, "max": 10000 }],
+          "alpha": [
+            "FLOAT",
+            { "advanced": true, "default": 0.6, "min": 0, "max": 50, "step": 0.01, "round": false }
+          ],
+          "beta": [
+            "FLOAT",
+            { "advanced": true, "default": 0.6, "min": 0, "max": 50, "step": 0.01, "round": false }
+          ]
+        }
+      },
+      "output": ["SIGMAS"]
+    },
+    "CFGGuider": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "positive": ["CONDITIONING", {}],
+          "negative": ["CONDITIONING", {}],
+          "cfg": ["FLOAT", { "default": 8, "min": 0, "max": 100, "step": 0.1, "round": 0.01 }]
+        }
+      },
+      "output": ["GUIDER"]
+    },
+    "CFGNorm": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "strength": ["FLOAT", { "default": 1, "min": 0, "max": 100, "step": 0.01 }]
+        },
+        "optional": {
+          "pre_cfg": [
+            "BOOLEAN",
+            {
+              "tooltip": "If true, rescale the combined noise BEFORE the sampler's CFG combine, without clamping (can amplify). Matches the norm-scaled CFG used by models like Lens. Default false keeps the original post-CFG x0-space attenuate-only behavior.",
+              "default": false
+            }
+          ]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "CLIPLoader": {
+      "input": {
+        "required": {
+          "clip_name": [[]],
+          "type": [
+            [
+              "stable_diffusion",
+              "stable_cascade",
+              "sd3",
+              "stable_audio",
+              "mochi",
+              "ltxv",
+              "pixart",
+              "cosmos",
+              "lumina2",
+              "wan",
+              "hidream",
+              "chroma",
+              "ace",
+              "omnigen2",
+              "qwen_image",
+              "hunyuan_image",
+              "flux2",
+              "ovis",
+              "longcat_image",
+              "cogvideox",
+              "lens",
+              "pixeldit",
+              "ideogram4",
+              "boogu",
+              "krea2",
+              "joyimage",
+              "mage",
+              "minimax",
+              "yue2",
+              "flux3",
+              "moss_image",
+              "fibo2"
+            ]
+          ]
+        },
+        "optional": { "device": [["default", "cpu"], { "advanced": true }] }
+      },
+      "output": ["CLIP"]
+    },
+    "CLIPTextEncode": {
+      "input": {
+        "required": {
+          "text": [
+            "STRING",
+            { "multiline": true, "dynamicPrompts": true, "tooltip": "The text to be encoded." }
+          ],
+          "clip": ["CLIP", { "tooltip": "The CLIP model used for encoding the text." }]
+        }
+      },
+      "output": ["CONDITIONING"]
+    },
+    "CLIPTextEncodeFlux": {
+      "input": {
+        "required": {
+          "clip": ["CLIP", {}],
+          "clip_l": ["STRING", { "multiline": true, "dynamicPrompts": true }],
+          "t5xxl": ["STRING", { "multiline": true, "dynamicPrompts": true }],
+          "guidance": ["FLOAT", { "default": 3.5, "min": 0, "max": 100, "step": 0.1 }]
+        }
+      },
+      "output": ["CONDITIONING"]
+    },
+    "CheckpointLoaderSimple": {
+      "input": {
+        "required": {
+          "ckpt_name": [[], { "tooltip": "The name of the checkpoint (model) to load." }]
+        }
+      },
+      "output": ["MODEL", "CLIP", "VAE"]
+    },
+    "ChromaRadianceOptions": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "preserve_wrapper": [
+            "BOOLEAN",
+            {
+              "tooltip": "When enabled, will delegate to an existing model function wrapper if it exists. Generally should be left enabled.",
+              "default": true
+            }
+          ],
+          "start_sigma": [
+            "FLOAT",
+            {
+              "tooltip": "First sigma that these options will be in effect.",
+              "advanced": true,
+              "default": 1,
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "end_sigma": [
+            "FLOAT",
+            {
+              "tooltip": "Last sigma that these options will be in effect.",
+              "advanced": true,
+              "default": 0,
+              "min": 0,
+              "max": 1
+            }
+          ],
+          "nerf_tile_size": [
+            "INT",
+            {
+              "tooltip": "Allows overriding the default NeRF tile size. -1 means use the default (32). 0 means use non-tiling mode (may require a lot of VRAM).",
+              "advanced": true,
+              "default": -1,
+              "min": -1
+            }
+          ],
+          "force_sequential_txt_ids": [
+            "BOOLEAN",
+            {
+              "tooltip": "Force usage of sequential text token IDs instead of zeroes. Should be used for checkpoints from 2026-05-22 to 2026-06-01 that are trained in this way but do not contain the __sequential__ key in the state dict.",
+              "advanced": true,
+              "default": false
+            }
+          ]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "ComfyMathExpression": {
+      "input": {
+        "required": {
+          "expression": ["STRING", { "default": "a + b", "multiline": true }],
+          "values": [
+            "COMFY_AUTOGROW_V3",
+            {
+              "template": {
+                "input": { "required": { "value": ["FLOAT,INT,BOOLEAN", {}] } },
+                "names": [
+                  "a",
+                  "b",
+                  "c",
+                  "d",
+                  "e",
+                  "f",
+                  "g",
+                  "h",
+                  "i",
+                  "j",
+                  "k",
+                  "l",
+                  "m",
+                  "n",
+                  "o",
+                  "p",
+                  "q",
+                  "r",
+                  "s",
+                  "t",
+                  "u",
+                  "v",
+                  "w",
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "min": 1
+              }
+            }
+          ]
+        }
+      },
+      "output": ["FLOAT", "INT", "BOOLEAN"]
+    },
+    "ComfyNumberConvert": {
+      "input": {
+        "required": { "value": ["INT,FLOAT,STRING,BOOLEAN", { "display_name": "value" }] }
+      },
+      "output": ["FLOAT", "INT"]
+    },
+    "ComfySwitchNode": {
+      "input": {
+        "required": { "switch": ["BOOLEAN", {}] },
+        "optional": {
+          "on_false": [
+            "COMFY_MATCHTYPE_V3",
+            { "lazy": true, "template": { "template_id": "switch", "allowed_types": "*" } }
+          ],
+          "on_true": [
+            "COMFY_MATCHTYPE_V3",
+            { "lazy": true, "template": { "template_id": "switch", "allowed_types": "*" } }
+          ]
+        }
+      },
+      "output": ["COMFY_MATCHTYPE_V3"]
+    },
+    "ConditioningZeroOut": {
+      "input": { "required": { "conditioning": ["CONDITIONING"] } },
+      "output": ["CONDITIONING"]
+    },
+    "CustomCombo": {
+      "input": { "required": { "choice": ["COMBO", { "multiselect": false, "options": [] }] } },
+      "output": ["STRING", "INT"]
+    },
+    "DualCFGGuider": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "cond1": ["CONDITIONING", {}],
+          "cond2": ["CONDITIONING", {}],
+          "negative": ["CONDITIONING", {}],
+          "cfg_conds": [
+            "FLOAT",
+            { "default": 8, "min": 0, "max": 100, "step": 0.1, "round": 0.01 }
+          ],
+          "cfg_cond2_negative": [
+            "FLOAT",
+            { "default": 8, "min": 0, "max": 100, "step": 0.1, "round": 0.01 }
+          ],
+          "style": ["COMBO", { "multiselect": false, "options": ["regular", "nested"] }]
+        }
+      },
+      "output": ["GUIDER"]
+    },
+    "DualCLIPLoader": {
+      "input": {
+        "required": {
+          "clip_name1": [[]],
+          "clip_name2": [[]],
+          "type": [
+            [
+              "sdxl",
+              "sd3",
+              "flux",
+              "hunyuan_video",
+              "hidream",
+              "hunyuan_image",
+              "hunyuan_video_15",
+              "kandinsky5",
+              "kandinsky5_image",
+              "ltxv",
+              "newbie",
+              "ace"
+            ]
+          ]
+        },
+        "optional": { "device": [["default", "cpu"], { "advanced": true }] }
+      },
+      "output": ["CLIP"]
+    },
+    "EmptyARVideoLatent": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 832, "min": 16, "max": 8192, "step": 16 }],
+          "height": ["INT", { "default": 480, "min": 16, "max": 8192, "step": 16 }],
+          "length": ["INT", { "default": 81, "min": 1, "max": 1024, "step": 4 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 64 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyAceStep1.5LatentAudio": {
+      "input": {
+        "required": {
+          "seconds": ["FLOAT", { "default": 120, "min": 1, "max": 1000, "step": 0.01 }],
+          "batch_size": [
+            "INT",
+            {
+              "tooltip": "The number of latent images in the batch.",
+              "default": 1,
+              "min": 1,
+              "max": 4096
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyAceStepLatentAudio": {
+      "input": {
+        "required": {
+          "seconds": ["FLOAT", { "default": 120, "min": 1, "max": 1000, "step": 0.1 }],
+          "batch_size": [
+            "INT",
+            {
+              "tooltip": "The number of latent images in the batch.",
+              "default": 1,
+              "min": 1,
+              "max": 4096
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyChromaRadianceLatentImage": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyCosmosLatentVideo": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 1280, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 704, "min": 16, "max": 16384, "step": 16 }],
+          "length": ["INT", { "default": 121, "min": 1, "max": 16384, "step": 8 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyFlux2LatentImage": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyHiDreamO1LatentImage": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 2048, "min": 64, "max": 4096, "step": 32 }],
+          "height": ["INT", { "default": 2048, "min": 64, "max": 4096, "step": 32 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 64 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyHunyuanImageLatent": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 2048, "min": 64, "max": 16384, "step": 32 }],
+          "height": ["INT", { "default": 2048, "min": 64, "max": 16384, "step": 32 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyHunyuanLatentVideo": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 848, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 480, "min": 16, "max": 16384, "step": 16 }],
+          "length": ["INT", { "default": 25, "min": 1, "max": 16384, "step": 4 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyHunyuanVideo15Latent": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 848, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 480, "min": 16, "max": 16384, "step": 16 }],
+          "length": ["INT", { "default": 25, "min": 1, "max": 16384, "step": 4 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyLTXVLatentVideo": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 768, "min": 64, "max": 16384, "step": 32 }],
+          "height": ["INT", { "default": 512, "min": 64, "max": 16384, "step": 32 }],
+          "length": ["INT", { "default": 97, "min": 1, "max": 16384, "step": 8 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyLatentAudio": {
+      "input": {
+        "required": {
+          "seconds": ["FLOAT", { "default": 47.6, "min": 1, "max": 1000, "step": 0.1 }],
+          "batch_size": [
+            "INT",
+            {
+              "tooltip": "The number of latent images in the batch.",
+              "default": 1,
+              "min": 1,
+              "max": 4096
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyLatentHunyuan3Dv2": {
+      "input": {
+        "required": {
+          "resolution": ["INT", { "default": 3072, "min": 1, "max": 8192 }],
+          "batch_size": [
+            "INT",
+            {
+              "tooltip": "The number of latent images in the batch.",
+              "default": 1,
+              "min": 1,
+              "max": 4096
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyLatentImage": {
+      "input": {
+        "required": {
+          "width": [
+            "INT",
+            {
+              "default": 1024,
+              "min": 16,
+              "max": 16384,
+              "step": 8,
+              "tooltip": "The width of the latent images in pixels."
+            }
+          ],
+          "height": [
+            "INT",
+            {
+              "default": 1024,
+              "min": 16,
+              "max": 16384,
+              "step": 8,
+              "tooltip": "The height of the latent images in pixels."
+            }
+          ],
+          "batch_size": [
+            "INT",
+            {
+              "default": 1,
+              "min": 1,
+              "max": 4096,
+              "tooltip": "The number of latent images in the batch."
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyMiniMaxH3LatentAV": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 1344, "min": 32, "max": 16384, "step": 32 }],
+          "height": ["INT", { "default": 768, "min": 32, "max": 16384, "step": 32 }],
+          "length": [
+            "INT",
+            {
+              "tooltip": "Frame count at 24 fps, snapped up to the model's 17k+5 grid (124 = ~5s; trained range is ~124-362, longer is untested)",
+              "default": 124,
+              "min": 5,
+              "max": 3600,
+              "step": 17
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyMiniMaxMusic3LatentAudio": {
+      "input": {
+        "required": {
+          "seconds": ["FLOAT", { "default": 120, "min": 0.04, "max": 360, "step": 0.04 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyMochiLatentVideo": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 848, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 480, "min": 16, "max": 16384, "step": 16 }],
+          "length": ["INT", { "default": 25, "min": 7, "max": 16384, "step": 6 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyQwenImageLayeredLatentImage": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 640, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 640, "min": 16, "max": 16384, "step": 16 }],
+          "layers": ["INT", { "default": 3, "min": 0, "max": 16384, "step": 1 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptySD3LatentImage": {
+      "input": {
+        "required": {
+          "width": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "height": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 16 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyTrellis2LatentStructure": {
+      "input": {
+        "required": {
+          "batch_size": [
+            "INT",
+            {
+              "tooltip": "The number of latent images in the batch.",
+              "default": 1,
+              "min": 1,
+              "max": 4096
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "EmptyYuE2LatentAudio": {
+      "input": {
+        "required": {
+          "seconds": ["FLOAT", { "default": 120, "min": 0.04, "max": 1000, "step": 0.04 }],
+          "batch_size": ["INT", { "default": 1, "min": 1, "max": 4096 }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "Flux2Scheduler": {
+      "input": {
+        "required": {
+          "steps": ["INT", { "default": 20, "min": 1, "max": 4096 }],
+          "width": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 1 }],
+          "height": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 1 }]
+        }
+      },
+      "output": ["SIGMAS"]
+    },
+    "FluxGuidance": {
+      "input": {
+        "required": {
+          "conditioning": ["CONDITIONING", {}],
+          "guidance": ["FLOAT", { "default": 3.5, "min": 0, "max": 100, "step": 0.1 }]
+        }
+      },
+      "output": ["CONDITIONING"]
+    },
+    "JsonExtractString": {
+      "input": {
+        "required": {
+          "json_string": ["STRING", { "multiline": true }],
+          "key": ["STRING", { "multiline": false }]
+        }
+      },
+      "output": ["STRING"]
+    },
+    "KSampler": {
+      "input": {
+        "required": {
+          "model": ["MODEL", { "tooltip": "The model used for denoising the input latent." }],
+          "seed": [
+            "INT",
+            {
+              "default": 0,
+              "min": 0,
+              "max": 18446744073709552000,
+              "control_after_generate": true,
+              "tooltip": "The random seed used for creating the noise."
+            }
+          ],
+          "steps": [
+            "INT",
+            {
+              "default": 20,
+              "min": 1,
+              "max": 10000,
+              "tooltip": "The number of steps used in the denoising process."
+            }
+          ],
+          "cfg": [
+            "FLOAT",
+            {
+              "default": 8,
+              "min": 0,
+              "max": 100,
+              "step": 0.1,
+              "round": 0.01,
+              "tooltip": "The Classifier-Free Guidance scale balances creativity and adherence to the prompt. Higher values result in images more closely matching the prompt however too high values will negatively impact quality."
+            }
+          ],
+          "sampler_name": [
+            [
+              "euler",
+              "euler_cfg_pp",
+              "euler_ancestral",
+              "euler_ancestral_cfg_pp",
+              "heun",
+              "heunpp2",
+              "exp_heun_2_x0",
+              "exp_heun_2_x0_sde",
+              "dpm_2",
+              "dpm_2_ancestral",
+              "lms",
+              "dpm_fast",
+              "dpm_adaptive",
+              "dpmpp_2s_ancestral",
+              "dpmpp_2s_ancestral_cfg_pp",
+              "dpmpp_sde",
+              "dpmpp_sde_gpu",
+              "dpmpp_2m",
+              "dpmpp_2m_cfg_pp",
+              "dpmpp_2m_sde",
+              "dpmpp_2m_sde_gpu",
+              "dpmpp_2m_sde_heun",
+              "dpmpp_2m_sde_heun_gpu",
+              "dpmpp_3m_sde",
+              "dpmpp_3m_sde_gpu",
+              "ddpm",
+              "lcm",
+              "ipndm",
+              "ipndm_v",
+              "deis",
+              "cfgpp_ud10_ab",
+              "res_multistep",
+              "res_multistep_cfg_pp",
+              "res_multistep_ancestral",
+              "res_multistep_ancestral_cfg_pp",
+              "gradient_estimation",
+              "gradient_estimation_cfg_pp",
+              "er_sde",
+              "seeds_2",
+              "seeds_3",
+              "sa_solver",
+              "sa_solver_pece",
+              "ddim",
+              "uni_pc",
+              "uni_pc_bh2"
+            ],
+            {
+              "tooltip": "The algorithm used when sampling, this can affect the quality, speed, and style of the generated output."
+            }
+          ],
+          "scheduler": [
+            [
+              "simple",
+              "sgm_uniform",
+              "karras",
+              "exponential",
+              "ddim_uniform",
+              "beta",
+              "normal",
+              "linear_quadratic",
+              "kl_optimal"
+            ],
+            {
+              "tooltip": "The scheduler controls how noise is gradually removed to form the image."
+            }
+          ],
+          "positive": [
+            "CONDITIONING",
+            {
+              "tooltip": "The conditioning describing the attributes you want to include in the image."
+            }
+          ],
+          "negative": [
+            "CONDITIONING",
+            {
+              "tooltip": "The conditioning describing the attributes you want to exclude from the image."
+            }
+          ],
+          "latent_image": ["LATENT", { "tooltip": "The latent image to denoise." }],
+          "denoise": [
+            "FLOAT",
+            {
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "tooltip": "The amount of denoising applied, lower values will maintain the structure of the initial image allowing for image to image sampling."
+            }
+          ]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "KSamplerAdvanced": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "add_noise": [["enable", "disable"], { "advanced": true }],
+          "noise_seed": [
+            "INT",
+            { "default": 0, "min": 0, "max": 18446744073709552000, "control_after_generate": true }
+          ],
+          "steps": ["INT", { "default": 20, "min": 1, "max": 10000 }],
+          "cfg": ["FLOAT", { "default": 8, "min": 0, "max": 100, "step": 0.1, "round": 0.01 }],
+          "sampler_name": [
+            [
+              "euler",
+              "euler_cfg_pp",
+              "euler_ancestral",
+              "euler_ancestral_cfg_pp",
+              "heun",
+              "heunpp2",
+              "exp_heun_2_x0",
+              "exp_heun_2_x0_sde",
+              "dpm_2",
+              "dpm_2_ancestral",
+              "lms",
+              "dpm_fast",
+              "dpm_adaptive",
+              "dpmpp_2s_ancestral",
+              "dpmpp_2s_ancestral_cfg_pp",
+              "dpmpp_sde",
+              "dpmpp_sde_gpu",
+              "dpmpp_2m",
+              "dpmpp_2m_cfg_pp",
+              "dpmpp_2m_sde",
+              "dpmpp_2m_sde_gpu",
+              "dpmpp_2m_sde_heun",
+              "dpmpp_2m_sde_heun_gpu",
+              "dpmpp_3m_sde",
+              "dpmpp_3m_sde_gpu",
+              "ddpm",
+              "lcm",
+              "ipndm",
+              "ipndm_v",
+              "deis",
+              "cfgpp_ud10_ab",
+              "res_multistep",
+              "res_multistep_cfg_pp",
+              "res_multistep_ancestral",
+              "res_multistep_ancestral_cfg_pp",
+              "gradient_estimation",
+              "gradient_estimation_cfg_pp",
+              "er_sde",
+              "seeds_2",
+              "seeds_3",
+              "sa_solver",
+              "sa_solver_pece",
+              "ddim",
+              "uni_pc",
+              "uni_pc_bh2"
+            ]
+          ],
+          "scheduler": [
+            [
+              "simple",
+              "sgm_uniform",
+              "karras",
+              "exponential",
+              "ddim_uniform",
+              "beta",
+              "normal",
+              "linear_quadratic",
+              "kl_optimal"
+            ]
+          ],
+          "positive": ["CONDITIONING"],
+          "negative": ["CONDITIONING"],
+          "latent_image": ["LATENT"],
+          "start_at_step": ["INT", { "default": 0, "min": 0, "max": 10000, "advanced": true }],
+          "end_at_step": ["INT", { "default": 10000, "min": 0, "max": 10000, "advanced": true }],
+          "return_with_leftover_noise": [["disable", "enable"], { "advanced": true }]
+        }
+      },
+      "output": ["LATENT"]
+    },
+    "KSamplerSelect": {
+      "input": {
+        "required": {
+          "sampler_name": [
+            "COMBO",
+            {
+              "multiselect": false,
+              "options": [
+                "euler",
+                "euler_cfg_pp",
+                "euler_ancestral",
+                "euler_ancestral_cfg_pp",
+                "heun",
+                "heunpp2",
+                "exp_heun_2_x0",
+                "exp_heun_2_x0_sde",
+                "dpm_2",
+                "dpm_2_ancestral",
+                "lms",
+                "dpm_fast",
+                "dpm_adaptive",
+                "dpmpp_2s_ancestral",
+                "dpmpp_2s_ancestral_cfg_pp",
+                "dpmpp_sde",
+                "dpmpp_sde_gpu",
+                "dpmpp_2m",
+                "dpmpp_2m_cfg_pp",
+                "dpmpp_2m_sde",
+                "dpmpp_2m_sde_gpu",
+                "dpmpp_2m_sde_heun",
+                "dpmpp_2m_sde_heun_gpu",
+                "dpmpp_3m_sde",
+                "dpmpp_3m_sde_gpu",
+                "ddpm",
+                "lcm",
+                "ipndm",
+                "ipndm_v",
+                "deis",
+                "cfgpp_ud10_ab",
+                "res_multistep",
+                "res_multistep_cfg_pp",
+                "res_multistep_ancestral",
+                "res_multistep_ancestral_cfg_pp",
+                "gradient_estimation",
+                "gradient_estimation_cfg_pp",
+                "er_sde",
+                "seeds_2",
+                "seeds_3",
+                "sa_solver",
+                "sa_solver_pece",
+                "ddim",
+                "uni_pc",
+                "uni_pc_bh2"
+              ]
+            }
+          ]
+        }
+      },
+      "output": ["SAMPLER"]
+    },
+    "LoraLoaderModelOnly": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "lora_name": [[]],
+          "strength_model": ["FLOAT", { "default": 1, "min": -100, "max": 100, "step": 0.01 }]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "ManualSigmas": {
+      "input": {
+        "required": {
+          "sigmas": ["STRING", { "default": "1, 0.5", "multiline": false }]
+        }
+      },
+      "output": ["SIGMAS"]
+    },
+    "ModelSamplingAuraFlow": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "shift": ["FLOAT", { "default": 1.73, "min": 0, "max": 100, "step": 0.01 }]
+        },
+        "optional": {
+          "sampling": [["flow", "img_to_img_velocity"], { "default": "flow", "advanced": true }]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "ModelSamplingFlux": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "max_shift": [
+            "FLOAT",
+            { "default": 1.15, "min": 0, "max": 100, "step": 0.01, "advanced": true }
+          ],
+          "base_shift": [
+            "FLOAT",
+            { "default": 0.5, "min": 0, "max": 100, "step": 0.01, "advanced": true }
+          ],
+          "width": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 8 }],
+          "height": ["INT", { "default": 1024, "min": 16, "max": 16384, "step": 8 }]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "ModelSamplingSD3": {
+      "input": {
+        "required": {
+          "model": ["MODEL"],
+          "shift": ["FLOAT", { "default": 3, "min": 0, "max": 100, "step": 0.01 }]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "PreviewImage": { "input": { "required": { "images": ["IMAGE"] } }, "output": ["IMAGE"] },
+    "QuadrupleCLIPLoader": {
+      "input": {
+        "required": {
+          "clip_name1": ["COMBO", { "multiselect": false, "options": [] }],
+          "clip_name2": ["COMBO", { "multiselect": false, "options": [] }],
+          "clip_name3": ["COMBO", { "multiselect": false, "options": [] }],
+          "clip_name4": ["COMBO", { "multiselect": false, "options": [] }]
+        }
+      },
+      "output": ["CLIP"]
+    },
+    "QwenImage21Cache": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "device": [
+            "COMBO",
+            {
+              "tooltip": "auto uses spare VRAM, then RAM. cpu (RAM) is prefetched behind compute and costs little speed. off recomputes the prefix every step, which is slower but is the one way to rule the cache out.",
+              "default": "auto",
+              "multiselect": false,
+              "options": ["auto", "gpu", "cpu", "off"]
+            }
+          ],
+          "dtype": [
+            "COMBO",
+            {
+              "tooltip": "Storage precision. default is lossless. int8 halves the cache at about bf16 accuracy, int4 quarters it but roughly doubles the per-step error.",
+              "default": "default",
+              "multiselect": false,
+              "options": ["default", "int8", "int4"]
+            }
+          ]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "RandomNoise": {
+      "input": {
+        "required": {
+          "noise_seed": [
+            "INT",
+            { "default": 0, "min": 0, "max": 18446744073709552000, "control_after_generate": true }
+          ]
+        }
+      },
+      "output": ["NOISE"]
+    },
+    "ResolutionSelector": {
+      "input": {
+        "required": {
+          "aspect_ratio": [
+            "COMBO",
+            {
+              "tooltip": "The aspect ratio for the output dimensions.",
+              "default": "1:1 (Square)",
+              "multiselect": false,
+              "options": [
+                "1:1 (Square)",
+                "2:3 (Portrait Photo)",
+                "3:2 (Photo)",
+                "3:4 (Portrait Standard)",
+                "4:3 (Standard)",
+                "9:16 (Portrait Widescreen)",
+                "16:9 (Widescreen)",
+                "21:9 (Ultrawide)"
+              ]
+            }
+          ],
+          "megapixels": [
+            "FLOAT",
+            {
+              "tooltip": "Target total megapixels. 1.0 MP ≈ 1024x1024 for square.",
+              "default": 1,
+              "min": 0.1,
+              "max": 16,
+              "step": 0.1
+            }
+          ],
+          "multiple": [
+            "INT",
+            {
+              "tooltip": "Nearest multiple of the result to set the selected resolution to.",
+              "advanced": true,
+              "default": 8,
+              "min": 8,
+              "max": 128,
+              "step": 4
+            }
+          ]
+        },
+        "optional": {
+          "preview": [
+            "RESOLUTION_PREVIEW",
+            {
+              "tooltip": "Live preview of the calculated output resolution.",
+              "socketless": true,
+              "ratio_widget": "aspect_ratio",
+              "megapixels_widget": "megapixels",
+              "multiple_widget": "multiple"
+            }
+          ]
+        }
+      },
+      "output": ["INT", "INT"]
+    },
+    "SDTurboScheduler": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "steps": ["INT", { "default": 1, "min": 1, "max": 10 }],
+          "denoise": ["FLOAT", { "default": 1, "min": 0, "max": 1, "step": 0.01 }]
+        }
+      },
+      "output": ["SIGMAS"]
+    },
+    "SamplerCustom": {
+      "input": {
+        "required": {
+          "model": ["MODEL", {}],
+          "add_noise": ["BOOLEAN", { "advanced": true, "default": true }],
+          "noise_seed": [
+            "INT",
+            { "default": 0, "min": 0, "max": 18446744073709552000, "control_after_generate": true }
+          ],
+          "cfg": ["FLOAT", { "default": 8, "min": 0, "max": 100, "step": 0.1, "round": 0.01 }],
+          "positive": ["CONDITIONING", {}],
+          "negative": ["CONDITIONING", {}],
+          "sampler": ["SAMPLER", {}],
+          "sigmas": ["SIGMAS", {}],
+          "latent_image": ["LATENT", {}]
+        }
+      },
+      "output": ["LATENT", "LATENT"]
+    },
+    "SamplerCustomAdvanced": {
+      "input": {
+        "required": {
+          "noise": ["NOISE", {}],
+          "guider": ["GUIDER", {}],
+          "sampler": ["SAMPLER", {}],
+          "sigmas": ["SIGMAS", {}],
+          "latent_image": ["LATENT", {}]
+        }
+      },
+      "output": ["LATENT", "LATENT"]
+    },
+    "SaveImage": {
+      "input": {
+        "required": {
+          "images": ["IMAGE", { "tooltip": "The images to save." }],
+          "filename_prefix": [
+            "STRING",
+            {
+              "default": "ComfyUI",
+              "tooltip": "The prefix for the file to save. This may include formatting information such as %date:yyyy-MM-dd% or %Empty Latent Image.width% to include values from nodes."
+            }
+          ]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "StringConcatenate": {
+      "input": {
+        "required": {
+          "string_a": ["STRING", { "multiline": true }],
+          "string_b": ["STRING", { "multiline": true }],
+          "delimiter": ["STRING", { "default": "", "multiline": false }]
+        }
+      },
+      "output": ["STRING"]
+    },
+    "StringReplace": {
+      "input": {
+        "required": {
+          "string": ["STRING", { "multiline": true }],
+          "find": ["STRING", { "multiline": true }],
+          "replace": ["STRING", { "multiline": true }]
+        }
+      },
+      "output": ["STRING"]
+    },
+    "T5TokenizerOptions": {
+      "input": {
+        "required": {
+          "clip": ["CLIP", {}],
+          "min_padding": ["INT", { "default": 0, "min": 0, "max": 10000, "step": 1 }],
+          "min_length": ["INT", { "default": 0, "min": 0, "max": 10000, "step": 1 }]
+        }
+      },
+      "output": ["CLIP"]
+    },
+    "TextEncodeQwenImage21": {
+      "input": {
+        "required": {
+          "clip": ["CLIP", {}],
+          "prompt": ["STRING", { "multiline": true, "dynamicPrompts": true }],
+          "negative_prompt": ["STRING", { "multiline": true, "dynamicPrompts": true }],
+          "resolution": [
+            "INT",
+            {
+              "tooltip": "Reference images are resized to about resolution x resolution pixels, at multiples of 32, preserving aspect ratio. 0 keeps each reference at its own size, rounded to a multiple of 32. ",
+              "default": 1024,
+              "min": 0,
+              "max": 4096,
+              "step": 32
+            }
+          ],
+          "images": [
+            "COMFY_AUTOGROW_V3",
+            {
+              "tooltip": "Reference images, seen by the text encoder and spliced into the sequence as VAE latents.",
+              "template": {
+                "input": { "required": { "image": ["IMAGE", {}] } },
+                "names": [
+                  "image_1",
+                  "image_2",
+                  "image_3",
+                  "image_4",
+                  "image_5",
+                  "image_6",
+                  "image_7",
+                  "image_8",
+                  "image_9",
+                  "image_10",
+                  "image_11",
+                  "image_12",
+                  "image_13",
+                  "image_14",
+                  "image_15",
+                  "image_16"
+                ],
+                "min": 0
+              }
+            }
+          ]
+        },
+        "optional": { "vae": ["VAE", {}] }
+      },
+      "output": ["CONDITIONING", "CONDITIONING", "LATENT"]
+    },
+    "UNETLoader": {
+      "input": {
+        "required": {
+          "unet_name": [[]],
+          "weight_dtype": [
+            ["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"],
+            { "advanced": true }
+          ]
+        }
+      },
+      "output": ["MODEL"]
+    },
+    "VAEDecode": {
+      "input": {
+        "required": {
+          "samples": ["LATENT", { "tooltip": "The latent to be decoded." }],
+          "vae": ["VAE", { "tooltip": "The VAE model used for decoding the latent." }]
+        }
+      },
+      "output": ["IMAGE"]
+    },
+    "VAELoader": { "input": { "required": { "vae_name": [["pixel_space"]] } }, "output": ["VAE"] }
+  }
+}

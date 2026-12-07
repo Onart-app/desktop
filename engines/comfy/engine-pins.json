@@ -1,0 +1,44 @@
+{
+  "comfyui": {
+    "repo": "comfyanonymous/ComfyUI",
+    "commit": "e6515b16ed360b01bd6548bffaca193f88f181fb",
+    "url": "https://codeload.github.com/comfyanonymous/ComfyUI/tar.gz/e6515b16ed360b01bd6548bffaca193f88f181fb",
+    "sha256": "beae765fed2aa311ffa01ed742697639c08b003edb5cae9499603e662e709866",
+    "size": 12877904,
+    "tag": "v0.44.2"
+  },
+  "packs": [
+    {
+      "repo": "leejet/ComfyUI-GGUF",
+      "commit": "373048b8403a7820620065210a691263d4da0a61",
+      "url": "https://codeload.github.com/leejet/ComfyUI-GGUF/tar.gz/373048b8403a7820620065210a691263d4da0a61",
+      "sha256": "f3d2f72246047b53181cac8b58984a0e4b3495fb742fcfb8d0d1b613de8bd18b",
+      "size": 32124,
+      "name": "ComfyUI-GGUF"
+    }
+  ],
+  "llama": {
+    "build": 12327,
+    "assets": [
+      {
+        "name": "llama-b12327-bin-win-cuda-12.4-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12327/llama-b12327-bin-win-cuda-12.4-x64.zip",
+        "sha256": "a057184fc1da9fb42c9aeaa285627e58cef007a7a4ad7e73d1bb6b88ba4a7b52",
+        "size": 317262718
+      },
+      {
+        "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12327/cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6",
+        "size": 391443627
+      }
+    ]
+  },
+  "download": {
+    "python": 21915238,
+    "packages": {
+      "cu130": 2208547346,
+      "cpu": 450186692
+    }
+  }
+}

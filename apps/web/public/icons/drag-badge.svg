@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 88" width="138" height="88">
+  <title>Onart drag badge</title>
+  <defs>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+  </defs>
+  <!-- Where the pointer is. Electron's startDrag draws this image as a Chromium LabelButton: the image, then the
+       first file's path as its label, the whole button at most 150 DIP wide, and the pointer at the CENTRE of the
+       button (button_drag_utils::SetDragImage). A frame's path is long, so the button is
+       always 150 wide: the pointer sits ~6 DIP (the button's inset) left of x = 75, i.e. at x = 69 of this image,
+       and at half its height (y = 44). The image is 138 wide so that no room is left for the label (it draws
+       nothing), and the bubble's near-square corner is at (69, 44). Not yet checked on a real drag:
+       if the corner is off, move the bubble, not the pointer. 32 x 32 bubble, radius 12 on three corners and none
+       on the bottom-right one, as c-drag-badge draws it. -->
+  <!-- fill #252525 mirrors surface(raised) and stroke #303030 its line in apps/web/src/app/styles (what c-drag-badge's float-bar
+       background and ring resolve to); this file is static, so a change of those roles is copied here by hand -->
+  <path filter="url(#lift)" fill="#252525" fill-opacity=".94" stroke="#303030"
+        d="M49 12H57A12 12 0 0 1 69 24V44H49A12 12 0 0 1 37 32V24A12 12 0 0 1 49 12Z"/>
+  <!-- the Material Symbols «image» glyph (Rounded, weight 500, 20 px; Apache-2.0), centred in the bubble (53, 28): the registry's `image`, from glyphs.ts -->
+  <path transform="translate(43 18)" fill="#fff" fill-opacity=".96" d="M4.56 17.17Q3.84 17.17 3.34 16.66Q2.83 16.14 2.83 15.44V4.56Q2.83 3.86 3.34 3.34T4.56 2.83H15.44Q16.16 2.83 16.66 3.34Q17.17 3.86 17.17 4.56V15.44Q17.17 16.14 16.66 16.66T15.44 17.17H4.56ZM4.56 15.44H15.44V4.56H4.56V15.44ZM4.56 15.44V4.56V15.44ZM6.27 14.06H13.73Q14 14.06 14.11 13.82Q14.23 13.58 14.07 13.37L11.84 10.37Q11.71 10.17 11.5 10.17Q11.29 10.17 11.16 10.36L9.25 12.9L8.09 11.36Q7.96 11.17 7.75 11.17Q7.54 11.17 7.41 11.37L5.94 13.37Q5.77 13.58 5.89 13.82Q6.01 14.06 6.27 14.06Z"/>
+</svg>

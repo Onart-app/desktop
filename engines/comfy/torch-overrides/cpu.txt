@@ -1,0 +1,4 @@
+# torch for the processor: a PC with no graphics card the other builds run on.
+# Only the torch lines of requirements.in change; uv --override swaps them when requirements.cpu.lock is compiled.
+torch==2.10.0+cpu
+torchvision==0.25.0+cpu

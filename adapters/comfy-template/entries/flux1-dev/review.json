@@ -1,0 +1,22 @@
+{
+  "id": "flux1-dev",
+  "label": "FLUX.1 dev",
+  "short": "flux1d",
+  "template": "flux_dev_full_text_to_image",
+  "maker": "Black Forest Labs",
+  "params": "12B",
+  "card": "Comfy-Org/flux1-dev",
+  "rank": 20,
+  "date": "2024-08-03",
+  "license": {
+    "name": "FLUX.1 [dev] Non-Commercial License v1.1.2",
+    "commercial": "outputs",
+    "note": "Read from LICENSE-FLUX1-dev (github.com/black-forest-labs/flux, model_licenses/), 2026-10-20: the model is for non-commercial use (section 2); Outputs may be used for any purpose including commercial (section 3d), not to train a competing model, and the licensee keeps content filters or reviews outputs (3e). The card of the repack Comfy-Org/flux1-dev names the same licence.",
+    "url": "https://github.com/black-forest-labs/flux/blob/main/model_licenses/LICENSE-FLUX1-dev"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taef1_decoder",
+  "limits": { "minSide": 256, "maxSide": 2048, "multipleOf": 16 },
+  "advanced": { "steps": [1, 50], "cfg": [1, 1, 0.1] },
+  "skipSiblings": ["flux1-dev-fp8.safetensors"]
+}

@@ -1,0 +1,1146 @@
+// The standard things, templated so a component stays short and cannot drift.
+// Injected into every component with variables.sass and functions.sass. No literal values here
+// either: only tokens and keywords. Before writing a declaration, look for the mixin; a pattern
+// used twice becomes a mixin, never a copy. A surface (`+surface`) sets the context of everything that stands on it
+// (`--control`, `--row-hover`, `--line`, ...), and the mixins that sit on a surface read it, so none takes a level;
+// a pointer state lifts what lies under the pointer by that context (`+hover-layer`, `+control-fill`), a state set by
+// a class takes the control's fill. A layer over a picture, on the white accent or for a drag is `+state-layer`.
+@use 'sass:list'
+@use 'sass:map'
+@use 'sass:meta'
+@use 'variables' as *
+@use 'functions' as *
+
+// ---- text ----
+
+// a text role (title, value, body, label, hint, small-value, code, figure): size, line height, weight and text step;
+// `$tone` (1 to 3) overrides the role's step
+@mixin text($role: body, $tone: null)
+  $spec: map.get($text-roles, $role)
+  @if not $spec
+    @error 'Unknown text role "#{$role}".'
+  @if $role == code
+    font-family: $font-mono
+  font-weight: fw(list.nth($spec, 2))
+  font-size: fs(list.nth($spec, 1))
+  line-height: lh(list.nth($spec, 1))
+  @if $tone
+    color: text-ink($tone)
+  @else
+    color: text-ink(list.nth($spec, 3))
+
+// code, an address or a command in mono (the `code` role): one look for every such text. It breaks only at spaces, never
+// mid-token (`overflow-wrap: break-word` takes a token only when it alone is wider than the line); the line is a body line
+// high so a 32 px button centres on it
+@mixin code
+  word-break: normal
+  overflow-wrap: break-word
+  +text(code)
+  line-height: lh(2)
+
+// the colour of text (step 1 to 3 of `text-ink`) or of an icon (step 1 to 3 of `icon-ink`): +tone(2), +tone(2, icon)
+@mixin tone($n: 1, $kind: text)
+  @if $kind == icon
+    color: icon-ink($n)
+  @else
+    color: text-ink($n)
+
+// the alert icon beside a plain-text error: the danger tone on an icon that keeps its size (red never colours text)
+@mixin alert-icon
+  flex: none
+  color: signal(danger)
+
+// what lies over a picture: the shade for a backing, text-ink(1) for a label and icon-ink(1) for an icon (`$kind: icon`), so it
+// reads on any picture
+@mixin on-picture($kind: text)
+  background: shade()
+  +tone(1, $kind)
+
+// the pill that names the open mode over a picture (the area mode's): the shape of the footer's counter over a zoomed picture, on the picture's shade
+@mixin mode-pill
+  display: flex
+  align-items: center
+  gap: space(2)
+  height: size(icon-btn)
+  padding: 0 space(3)
+  border-radius: radius(sm)
+  +on-picture
+
+// a drag handle of a rectangle over the picture (the crop's, a layout box's): placed by its own rule, shifted by `--shift-x` and
+// `--shift-y`, the same size on the screen at any zoom
+@mixin layer-handle
+  --shift-x: 0
+  --shift-y: 0
+  position: absolute
+  width: var(--handle)
+  height: var(--handle)
+  transform: translate(var(--shift-x), var(--shift-y))
+  background: icon-ink(1)
+  box-shadow: 0 0 0 var(--screen-px) scrim()
+
+// one line, cut with an ellipsis
+@mixin truncate
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
+
+@mixin line-clamp($lines: 2)
+  display: -webkit-box
+  overflow: hidden
+  -webkit-box-orient: vertical
+  -webkit-line-clamp: $lines
+
+@mixin sr-only
+  position: absolute
+  width: size(hairline)
+  height: size(hairline)
+  overflow: hidden
+  clip: rect(0 0 0 0)
+  white-space: nowrap
+
+// ---- surfaces and shape ----
+
+// the context a surface sets for everything that stands on it (`surface()` in functions.sass computes each): `--control` the fill of a control at rest,
+// `--control-hover`, `--control-pressed` and `--lit-hover` that fill lifted, `--row-hover` and `--row-pressed` the surface lifted (for what has no fill at rest),
+// `--line` its divider, `--track` and `--runner` the well of a slider, a progress bar or a toggle (a fine step below the surface) and what runs in it (a fine
+// step above), `--runner-hover` the runner lifted. Alone for a box some other rule paints (the root, a glass)
+@mixin surface-context($name)
+  --control: #{surface($name, control)}
+  --control-hover: #{surface($name, control-hover)}
+  --control-pressed: #{surface($name, control-pressed)}
+  --lit-hover: #{surface($name, lit-hover)}
+  --row-hover: #{surface($name, row-hover)}
+  --row-pressed: #{surface($name, row-pressed)}
+  --line: #{surface($name, line)}
+  --control-line: #{surface($name, control-line)}
+  --track: #{surface($name, track)}
+  --runner: #{surface($name, runner)}
+  --runner-hover: #{surface($name, runner-hover)}
+
+// a surface of the table (gallery, panel, bar, raised, nested): its background and its context. The page's root is the gallery
+@mixin surface($name)
+  background: surface($name)
+  +surface-context($name)
+  // the raised surface is the floating one (menu, popover, sheet, tooltip): what opens inside a row never takes that row's height (`+row`)
+  @if $name == raised
+    --row-h: initial
+
+// a Figma-like squircle on top of the radius token (browsers without it keep round corners)
+@mixin squircle($radius: sm)
+  border-radius: radius($radius)
+  corner-shape: squircle
+
+// a circle of an overlapping stack (the references', the sources' logos): a true circle, never the squircle (which at 50% draws a rounded square),
+// ringed by an `outline` (never a `border`, which would shift the row) in the colour of the surface under the stack (`--stack-ring`, set by
+// the host; the panel's by default). `$ring` is the ring's width
+@mixin stack-circle($ring: ref-ring)
+  border-radius: 50%
+  corner-shape: round
+  outline: size($ring) solid var(--stack-ring, #{surface(panel)})
+
+// the width of a stack of `$count` source circles (a number, or a `var()` of one): the first whole, each next one its step more
+@mixin provider-stack-width($count, $property: width)
+  #{$property}: calc(#{size(provider-circle)} + (#{$count} - 1) * (#{size(provider-circle)} - #{size(provider-overlap)}))
+
+// a page's first, main block: the one block that opens the page stands on a fill of its own (the raised surface) in a large squircle, and
+// holds the page's inset above and below. Its content takes the sides itself (a row carries its own 16 px, so a hover reaches the block's
+// edges), the way a panel's rows do. Hairlines inside it are the inset ones (`+hairline`, 12 px above and below). `$opens`: the block is
+// the first thing of a section's page, so it stands under the section's head by the block's side inset, and no hairline follows it (its fill parts it from what comes next)
+@mixin page-block($opens: false)
+  +surface(raised)
+  +squircle(lg)
+  padding: space(4) 0
+  @if $opens
+    margin-top: space(4)
+    // on a phone the section's body has the inset already
+    +phone(margin-top, 0)
+
+// the studio's one scrollbar is drawn globally (general.sass, `*::-webkit-scrollbar`), so this stays only as an
+// alias that components may still mix in: it adds nothing, and a new component does not need it
+@mixin custom-scroll
+  @content
+
+// a scrolling box whose content edge stays `$pad` from its right side whether or not it scrolls: with a mouse the
+// stable gutter holds the bar (the global one, `size(scrollbar)` wide) and the padding gives its width back; a touch
+// screen's bar overlays and takes nothing
+@mixin scroll-gutter($pad)
+  padding-right: $pad
+  @media (hover: hover) and (pointer: fine)
+    scrollbar-gutter: stable
+    padding-right: $pad - size(scrollbar)
+
+// the pane under a scroller that holds a stable gutter: its right edge keeps the gutter's room too, so the rows of both end at one x
+// (the counts at the right of the left panel's list and its foot)
+@mixin scroll-gutter-match($pad)
+  padding-right: $pad
+  @media (hover: hover) and (pointer: fine)
+    padding-right: $pad + size(scrollbar)
+
+// the queue popover's text edge: a row's prompt, the head's title; ✦ hangs in the gutter before it
+$hung-text-start: space(2) + size(icon-sm) + space(1)
+
+// a mark hung `$left` from its positioned parent's left edge, centred on the parent's height (✦ and a thumbnail beside a row's text)
+@mixin hung($left)
+  position: absolute
+  top: 50%
+  left: $left
+  translate: 0 -50%
+
+// a top-bar popover's text edge (`$property` is padding-left or margin-left): a gutter in from the box on the PC, where ✦ and a thumbnail hang in it;
+// on the phone the sheet's gutter (`space(4)`, as the bar and the pages), measured from the sheet's edge, and the marks stand in the line (`sheet-mark`)
+@mixin sheet-text-start($property: padding-left)
+  #{$property}: $hung-text-start
+  +phone
+    #{$property}: space(4)
+
+// the mark of a row in a top-bar popover: hung `$left` in the gutter on the PC, in the line before the text on the phone (a flex line centres it)
+@mixin sheet-mark($left)
+  +hung($left)
+  +phone
+    position: static
+    flex: none
+    align-self: center
+    translate: none
+
+// a box beside a scrolling list with a stable gutter (`+stable-gutter`): `$pad` from its right side, plus the bar's
+// width on a mouse, so its trailing column lines up with the list's
+@mixin gutter-room($pad: 0)
+  padding-right: $pad
+  @media (hover: hover) and (pointer: fine)
+    padding-right: $pad + size(scrollbar)
+
+// the same room as a margin: a hairline above a scrolling list ends where the list's rows end
+@mixin gutter-room-margin($pad: 0)
+  margin-right: $pad
+  @media (hover: hover) and (pointer: fine)
+    margin-right: $pad + size(scrollbar)
+
+// the scrolling list's side of `+gutter-room`: the bar's room is held whether or not it shows (a mouse only)
+@mixin stable-gutter
+  @media (hover: hover) and (pointer: fine)
+    scrollbar-gutter: stable
+
+// a transition that honours reduced motion: +transition(background-color, color)
+@mixin transition($properties...)
+  @if list.length($properties) == 0
+    $properties: background-color, color, opacity
+  transition-property: $properties
+  transition-duration: dur(fast)
+  transition-timing-function: ease()
+  @media (prefers-reduced-motion: reduce)
+    transition-duration: dur(none)
+
+// a movement of the preview's swipes (the track, the sheet, the chrome): `$duration` is a key of the
+// durations map (swipe for a commit, slow for a spring back); instant under reduced motion
+@mixin glide($properties, $duration: swipe)
+  transition-property: $properties
+  transition-duration: dur($duration)
+  transition-timing-function: ease()
+  @media (prefers-reduced-motion: reduce)
+    transition-duration: dur(none)
+
+// what only applies under reduced motion (a decoration that must go, not just stand still)
+@mixin reduced-motion
+  @media (prefers-reduced-motion: reduce)
+    @content
+
+// an animation from animations.sass that stands still under reduced motion
+@mixin animate($name, $duration: base, $iterations: null, $easing: out)
+  @if $iterations
+    animation: $name dur($duration) ease($easing) $iterations
+  @else
+    animation: $name dur($duration) ease($easing)
+  @media (prefers-reduced-motion: reduce)
+    animation: none
+
+// a fill that carries meaning (a slider's or a progress bar's fill, a fit dot) stays visible in a Windows contrast theme, where
+// the colours of the page are replaced by the system's: the fill is drawn in the system's text colour
+@mixin forced-fill
+  @media (forced-colors: active)
+    background: canvastext
+
+// a slider's or a progress bar's track on the surface it stands on (`root`: one fine step below the surface) and its fill (`fill`: the runner, one
+// step above it, kept grey in a contrast theme); the one owner of that rule. The fill lies inside the track by a well's padding
+@mixin track($part: root)
+  @if $part == fill
+    background: var(--runner)
+    +forced-fill
+  @else
+    background: var(--track)
+
+// ---- focus and hover ----
+
+// the one focus look: a ring in the accent on keyboard focus only; `$inset` draws it fully inside the
+// box, clear of the hairlines on its edge and of the screen edge (a cell or a field never gets a
+// background from focus)
+@mixin focus-ring($inset: false)
+  outline: size(ring) solid accent()
+  @if $inset
+    outline-offset: -(space(1))
+  @else
+    outline-offset: size(hairline)
+
+// what only a pointer that can hover gets: a tapped button must not keep a hover layer. Every `:hover` of the sources sits inside it (a test scans
+// for one that does not); at the top of a file write `+can-hover()`, since stylelint's Sass parser reads a bare `+can-hover` there as a selector
+@mixin can-hover
+  @media (hover: hover)
+    @content
+
+// a pointer state painted as a layer over the element's own background (the resting colour stays under it): a gradient
+// of the state's colour, `$dark` for a light fill such as the white accent. Only over a picture, on the white accent and for a drag
+// (`state(drag)`); everything else is lifted by its surface's context (`+hover-layer`, `+control-fill`)
+@mixin state-layer($name, $dark: false)
+  @if $dark
+    background-image: linear-gradient(state-dark($name), state-dark($name))
+  @else
+    background-image: linear-gradient(state($name), state($name))
+
+// the one hover of a thing that has no fill at rest (a row, a cell, an icon button, a menu row): the surface it stands on, lifted
+// (`--row-hover`), and lifted more while pressed. The hover only where a pointer can hover, the press everywhere, a touch included.
+// While the hover fill shows, its children take the pressed form as their hover, so an icon button on the row lifts above the row
+@mixin hover-layer
+  +can-hover
+    &:hover
+      background: var(--row-hover)
+      > *
+        --row-hover: var(--row-pressed)
+  &:active
+    background: var(--row-pressed)
+
+// the one hover of a filled control (a well's track, a filled button, a chip tag, a class state such as the lit item): the control's fill,
+// lifted under the pointer (`--control-hover`) and lifted more while pressed. `$rest: false` leaves the fill at rest to the caller
+@mixin control-fill($rest: true)
+  @if $rest
+    background: var(--control)
+  +can-hover
+    &:hover
+      background: var(--control-hover)
+  &:active
+    background: var(--control-pressed)
+
+// a thing the pointer does not light: it keeps `$fill` under the pointer and while pressed (a refused or disabled button, a cell that is a field, a card that
+// is only a picture); the rule that outranks `+hover-layer` or `+control-fill` on the same node, and it gives back the hover its children inherited
+@mixin still($fill: none)
+  background: $fill
+  +can-hover
+    &:hover
+      background: $fill
+      > *
+        --row-hover: inherit
+  &:active
+    background: $fill
+
+// a lit item (a well's pressed item, an open trigger): the control's fill lifted, and lifted once more under the pointer (`--lit-hover`)
+@mixin lit
+  background: var(--control-hover)
+  +can-hover
+    &:hover
+      background: var(--lit-hover)
+  &:active
+    background: var(--lit-hover)
+
+// what stands on a control's fill (a button inside a tag) lifts from that fill, not from the surface under the control, so its hover stays lighter than
+// the fill it lies on
+@mixin on-control
+  --row-hover: var(--control-hover)
+  --row-pressed: var(--control-pressed)
+
+// ---- lines ----
+
+// the line of a surface level, or of the surface the element stands on (the context's `--line`) when no level is given
+@function _line($level)
+  @if $level
+    @return line($level)
+  @return var(--line)
+
+// a 1 px hairline on one side of a box, drawn as an inset shadow so it never shifts the layout; `$level` is the level the line lies on (none: the
+// surface the box stands on)
+@mixin hairline($side: bottom, $level: null)
+  @if $side == bottom
+    box-shadow: inset 0 (-(size(hairline))) 0 _line($level)
+  @else if $side == top
+    box-shadow: inset 0 size(hairline) 0 _line($level)
+  @else if $side == left
+    box-shadow: inset size(hairline) 0 0 _line($level)
+  @else
+    box-shadow: inset (-(size(hairline))) 0 0 _line($level)
+
+// a divider node: a 1 px line across its parent (`zone`: between panels and zones, `inset`: inside a
+// block at exactly the content width); the parent adds the margins through its own class
+@mixin divider-horizontal($level: null)
+  height: size(hairline)
+  background: _line($level)
+
+// the thin line inside a line of text or controls, instead of «·» dots
+@mixin divider-vertical($level: null)
+  display: inline-block
+  flex: none
+  width: size(hairline)
+  height: space(3)
+  vertical-align: middle
+  background: _line($level)
+
+// ---- controls ----
+
+// the borderless input: no background, border or radius in any state; the caret is the focus, and the ring marks it only
+// when Tab brought it there (`focus.ts` sets the root's `data-focus="keys"` after Tab and clears it on a pointer press)
+@mixin field($role: body)
+  display: block
+  width: 100%
+  min-width: 0
+  padding: space(1) 0
+  border: 0
+  border-radius: 0
+  outline: none
+  background: none
+  caret-color: text-ink(1)
+  +text($role, 1)
+  &::placeholder
+    color: text-ink(3)
+  :root[data-focus='keys'] &:focus
+    +focus-ring
+
+// the one owner of a page's insets (`c-page` mixes it on its root): the side inset of its head and rows and the vertical one of each row, read by
+// everything inside through `+page-padding`
+@mixin page-inset
+  --page-inset-x: #{space(4)}
+  --page-inset-y: #{space(3)}
+
+// the padding of a row inside a page: the page's insets (`+page-inset`), else the settings' own 12 / 16 where no page stands round it yet
+@mixin page-padding
+  padding: var(--page-inset-y, #{space(3)}) var(--page-inset-x, #{space(4)})
+
+// one side of that padding for a part of a page that is no row of its own: a scroller's start edge (its end is the scroll gutter's, `+scroll-gutter`) and the end of
+// the last group, so such a part stands on the page's insets too
+@mixin page-padding-start
+  padding-left: var(--page-inset-x, #{space(4)})
+
+@mixin page-padding-bottom
+  padding-bottom: var(--page-inset-y, #{space(3)})
+
+// a parameter cell: a small label over the value, a trailing slot; `$part` is one of root, label,
+// value, trailing. The whole cell is clickable, with a hover layer only.
+@mixin cell($part: root)
+  @if $part == root
+    display: grid
+    grid-template-columns: minmax(0, 1fr) size(icon-btn)
+    grid-template-areas: 'label .' 'value trailing'
+    column-gap: space(2)
+    row-gap: space(1)
+    align-content: start
+    min-height: size(cell-min-h)
+    +page-padding
+    text-align: left
+    +transition(background-color)
+    +hover-layer
+    &:focus-visible
+      +focus-ring(true)
+  @else if $part == label
+    grid-area: label
+    white-space: nowrap
+    +text(label)
+  @else if $part == value
+    grid-area: value
+    min-width: 0
+    +text(value)
+    +truncate
+  @else if $part == trailing
+    display: flex
+    grid-area: trailing
+    align-items: center
+    justify-content: center
+    height: size(icon)
+    +tone(2)
+    +transition(color)
+  @else
+    @error 'Unknown cell part "#{$part}".'
+
+// the trailing slot of a cell as an icon button high, centred on the value's body line: the button hangs over both sides of the line,
+// so a cell with a button is as high as one without
+@mixin cell-button-slot
+  +cell(trailing)
+  height: size(icon-btn)
+  margin: overhang(size(icon-btn), lh(2)) 0
+
+// the two tracks of a parameters-panel row: they split the content between the panel's 16 px paddings, the scroll
+// gutter counted in the right one (`--scroll-pad-end`), so the column line is the content's centre and both cells
+// are as wide: the left track is the row box's half plus half the difference of the two paddings
+@mixin cell-tracks
+  grid-template-columns: minmax(0, calc(50% + (#{space(4)} - var(--scroll-pad-end, #{space(4)})) / 2)) minmax(0, 1fr)
+
+// a row of two cells, equal columns (one column line with the other rows at every width); below
+// `$stack` the cells stack (`null`: they never do, as in the parameters panel). The cells are divided by one hairline: vertical beside each other, an
+// inset one once they stack — `$inset` from each side: the content width in the parameters panel, 0 in the
+// settings, whose hairlines run the cells' full width like their highlights; `$columns` is how many cells share the row (two, but the «LoRA» section's filters are three);
+// `$level` is the level the cells lie on, so their hairlines take its line (none: the surface they stand on)
+@mixin cell-row($stack: panel-model, $inset: space(4), $columns: 2, $level: null)
+  display: grid
+  @if $columns == 2 and $inset != 0
+    +cell-tracks
+  @else
+    grid-template-columns: repeat($columns, minmax(0, 1fr))
+  @if $stack
+    +container-below(panel, $stack)
+      grid-template-columns: minmax(0, 1fr)
+  > * + *
+    position: relative
+    +hairline(left, $level)
+    @if $stack
+      +container-below(panel, $stack)
+        box-shadow: none
+        &::before
+          content: ''
+          position: absolute
+          top: 0
+          right: $inset
+          left: $inset
+          +divider-horizontal($level)
+
+// the primary's slot and size with no fill: «Зупинити» of a running job (the text lines up with the content,
+// the hover layer reaches the column's edge, as the cells')
+@mixin button-quiet
+  align-self: flex-start
+  height: size(generate)
+  margin: space(4) 0 0
+  padding: 0 space(4)
+  +squircle(sm)
+  +text(value)
+  +tone(2)
+  +transition(background-color, color)
+  +hover-layer
+
+// the status lines of a settings section's hero: `line` (the state line, 32 px, the content inset), `bar` (a
+// `c-progress` from the content edge to the other) and `meta` (the minor facts under it)
+// `group-bar` and `group-meta` stand inside the engine block's group of lines (a flex column with a 4 px gap, centred): the bar spans the content
+// 12 under the row (the block's own gap) and 8 above the first line (that gap and its own 4); a line keeps to the gap
+@mixin status-line($part: line)
+  @if $part == line
+    display: flex
+    align-items: center
+    min-height: size(icon-btn)
+    padding: 0 space(4)
+  @else if $part == bar
+    margin: space(2) space(4) space(1)
+  @else if $part == meta
+    min-height: lh(1)
+    margin-top: space(1)
+    padding: 0 space(4)
+    +text(hint)
+  @else if $part == group-bar
+    align-self: stretch
+    margin: 0 space(4) space(1)
+  @else if $part == group-meta
+    margin-top: 0
+  @else
+    @error 'Unknown status-line part "#{$part}".'
+
+// a box `$outer` high hangs over a line `$inner` high, centred on it, adding no height: a compact icon button on a label's line
+@mixin hang-over($outer, $inner)
+  margin-block: overhang($outer, $inner)
+
+// a one-line note on the label line of a settings cell: pushed to the right edge, minor,
+// never taller than the label's own line so a row with a note is as high as one without; `$strong` reads a step up (a refusal)
+@mixin cell-facts($strong: false)
+  min-width: 0
+  margin-left: auto
+  padding-left: space(3)
+  text-align: right
+  @if $strong
+    +text(label, 2)
+  @else
+    +text(hint)
+  line-height: lh(1)
+
+// a line of facts under a settings field (the «Теки» section's notes): at least a control high, centred, minor
+@mixin note-line
+  display: flex
+  align-items: center
+  min-height: size(control-sm)
+  min-width: 0
+  +text(hint)
+
+// a line of words on the left and its act on the right edge (the engine section's way out and hardware note): a window too
+// narrow for both drops the act under the words
+@mixin act-line
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  justify-content: flex-end
+  gap: space(1) space(2)
+  min-height: size(icon-btn)
+  padding: 0 space(4)
+
+// a row of controls (one row, one height): the row sets ONE height from the size scale in `--row-h` (`$height` is a size name, `control-sm` by default),
+// and the controls inside read it with `row-h()` (the icon button, the well and its items, the slider, the switch, the stepper's field), so an item needs no height of
+// its own. A row that lays out as a grid or wraps keeps its own display; this sets the one height and the centring. A box that has to differ is named with
+// `data-row-free="<reason>"` on the row (`rig rows` lists it)
+@mixin row($height: control-sm)
+  --row-h: #{size($height)}
+  align-items: center
+
+// an icon on a square tile of side `$side` (a length, `size(...)` or a custom property): a quiet control's fill of the surface it sits on under
+// an icon in its brightest ink, centred; the tile never shrinks
+@mixin icon-tile($side)
+  display: grid
+  flex: none
+  place-items: center
+  width: $side
+  height: $side
+  background: var(--control)
+  border-radius: radius(sm)
+  +tone(1, icon)
+
+// a 32 x 32 icon button, never bordered: its icon at rest is icon-ink(2); under the pointer icon-ink(1) over the surface lifted (`+hover-layer`);
+// while on (aria-pressed) the control's fill of the surface it sits on with icon-ink(1), lifted under the pointer
+@mixin icon-button
+  display: inline-flex
+  flex: none
+  align-items: center
+  justify-content: center
+  width: row-h(icon-btn)
+  height: row-h(icon-btn)
+  +squircle(sm)
+  +tone(2, icon)
+  +transition(background-color, color)
+  +hover-layer
+  // hover only where a pointer can hover: a tapped button must not keep the icon bright
+  +can-hover
+    &:hover
+      +tone(1, icon)
+  &[aria-pressed='true']
+    +control-fill
+    +tone(1, icon)
+
+// an icon button at the end of a line (the first or the last of it) hangs out by its glyph's inset, so its glyph, not its box, stands on the
+// gutter line the pictures and the logo keep; `$side` is `left` or `right`, `$box` the button's box (its row's height by default)
+@mixin edge($side, $box: row-h(icon-btn))
+  margin-#{$side}: calc((#{size(icon)} - #{$box}) / 2)
+
+// a finger's target on the phone: a control smaller than `size(touch-target)` takes the touches around it through a transparent layer
+// (`$box` is its height, and its width too unless `$axis` is y or x: one side only, for a control that is tall enough or wide enough already),
+// so the touch counts and the layout stays. Needs `overflow` visible;
+// the host is positioned only by a rule of no weight, so a placing class of the parent (absolute, fixed) still wins
+@mixin touch-layer($box: row-h(icon-btn), $axis: both)
+  // how far the layer reaches past the box, negative: a sum here, or a calc for a box that reads its row's height (`row-h()`)
+  $out: calc((#{$box} - #{size(touch-target)}) / 2)
+  @if meta.type-of($box) == number
+    $out: -((size(touch-target) - $box) * .5)
+  +phone
+    :where(&)
+      position: relative
+    &::after
+      content: ''
+      position: absolute
+      @if $axis == y
+        inset: $out 0
+      @else if $axis == x
+        inset: 0 $out
+      @else
+        inset: $out
+
+// the inside of a top-bar popover (queue, downloads, history): `box` holds the head and the list, only the list scrolling inside the panel's
+// own max height; `title` is the head's word, on the rows' label line; `rule` is the divider between its parts, drawn across the popover to its edges;
+// `head` is a head that carries a quiet button at its right edge («Очистити»; the caller's title takes the room), `head-title` the word
+// in such a head (it takes the room, on the rows' label line), `clear` that button, `head-rule` the phone's one hairline under a head
+// (the phone's sheet has the gutter of the bar and the pages, 16, carried by each part: the box has no side padding there)
+@mixin top-bar-popover($part: box)
+  @if $part == rule
+    margin: space(3) (-(space(2)))
+    // the phone's sheet has no side padding (its parts carry the gutter), so a hairline already reaches the edges
+    +phone
+      margin-inline: 0
+  @else if $part == head
+    display: flex
+    flex: none
+    align-items: center
+    gap: space(1)
+    padding-right: space(1)
+    +gutter-room-margin
+    +phone
+      padding-inline: space(4)
+  @else if $part == head-title
+    flex: 1
+    min-width: 0
+    // the phone's head carries the gutter itself
+    +sheet-text-start
+    +phone
+      padding-left: 0
+    +text(value)
+    +truncate
+  @else if $part == head-rule
+    // the phone's head: a finger-high line with one hairline under it, across the sheet
+    +phone
+      min-height: size(touch-target)
+      +hairline(bottom)
+  @else if $part == clear
+    flex: none
+    +phone
+      height: size(touch-target)
+  @else if $part == title
+    flex: none
+    display: flex
+    align-items: center
+    min-height: size(icon-btn)
+    +sheet-text-start
+    +text(value)
+    +gutter-room-margin
+    +phone
+      padding-right: space(4)
+    +top-bar-popover(head-rule)
+  @else
+    display: flex
+    flex: 1 1 auto
+    flex-direction: column
+    min-height: 0
+    overflow: hidden
+    padding: space(2)
+    // the phone's sheet has one gutter (16), carried by each part, so a head's hairline and a row's fill reach the edges
+    +phone
+      padding-inline: 0
+    &:focus-visible
+      outline: none
+
+// a top-bar status pill (queue, memory, downloads, session): `box` is the pill, one control-sm box as wide as its content, with the hover of a row
+// (only where a pointer can hover) and the control's fill while the popover or window it opens is open; `trigger` is the button
+// inside it; `dot` is the hollow mark on an icon's corner (a state the icon alone cannot say: maintenance, a job waits for a model; icon-ink(2), no hue);
+// the caller places it; `ping` is the small filled dot at an icon's top right (the history's ping, the list dots), out of the flow and out of
+// the pointer's way, whose colour the caller sets
+// (`$touch` is the trigger's phone touch layer: y for a button wider than a finger, both for a square icon)
+@mixin top-bar-pill($part: box, $touch: y)
+  @if $part == dot
+    position: absolute
+    width: size(dot)
+    height: size(dot)
+    box-sizing: border-box
+    border: size(ring) solid icon-ink(2)
+    border-radius: radius(round)
+  @else if $part == ping
+    position: absolute
+    top: space(1)
+    right: space(1)
+    width: size(ping-dot)
+    height: size(ping-dot)
+    border-radius: radius(round)
+    pointer-events: none
+  @else if $part == trigger
+    display: inline-flex
+    align-items: center
+    gap: space(2)
+    height: row-h(control-sm)
+    padding: 0 space(2)
+    +squircle(sm)
+    // the button stays one row-high box on the phone too (the bar's row has one height); a finger's target is the layer around it. The layer
+    // is clipped by an `overflow` of the button, which the phone does not need: its triggers hold an icon and a count
+    +touch-layer(row-h(control-sm), $touch)
+    +phone
+      overflow: visible
+    // the pill is lit while its popover is open, and so are its figures and icons: every ink steps to the brightest, an icon draws its
+    // filled form (`pressedIcon`, the trigger's script) and a danger icon (`data-danger`) keeps its red. `:deep` reaches the figures a child
+    // component draws; `:is(span, b)` outweighs the child's own tone rules
+    &[aria-expanded='true']
+      +tone(1)
+      :deep(:is(span, b))
+        +tone(1)
+      :deep(.c-icon:not([data-danger]))
+        +tone(1, icon)
+  @else
+    height: row-h(control-sm)
+    +squircle(sm)
+    +transition(background-color)
+    +hover-layer
+    &:has([aria-expanded='true'])
+      +lit
+
+// a plain chip: no fill, no border, a 12 / 400 label, the hover of a row only
+@mixin chip
+  display: inline-flex
+  flex: none
+  align-items: center
+  gap: space(1)
+  height: size(chip)
+  padding: 0 space(2)
+  +squircle(sm)
+  +text(label, 1)
+  white-space: nowrap
+  +transition(background-color)
+  +hover-layer
+
+// the filled look of a catalog's filter tag, which a chip that stands like one takes too (the chosen LoRAs): `root` is the control's fill
+// and the squircle, with the buttons on it lifting from that fill; the tag itself does not react to the pointer. `text-start` the room before the text
+@mixin filter-tag($part: root)
+  @if $part == root
+    +squircle(sm)
+    background: var(--control)
+    +on-control
+  @else if $part == text-start
+    padding-left: space(3)
+  @else
+    @error 'Unknown filter-tag part "#{$part}".'
+
+// a keycap: every key of a shortcut hint is its own; `$light` is the dark-layer variant for the white button
+@mixin keycap($light: false)
+  display: inline-flex
+  align-items: center
+  // a single letter is a square as tall as the cap, so a column of keycaps has an even left edge
+  justify-content: center
+  min-width: exception(keycap)
+  height: exception(keycap)
+  padding: 0 space(1)
+  border-radius: radius(xs)
+  font-family: inherit
+  +text(small-value)
+  @if $light
+    background: state-dark(pressed)
+    color: on-light()
+  @else
+    // a button on the control fill sets `--keycap` so the cap stands out of it
+    background: var(--keycap, var(--control))
+
+// the checkerboard under a picture that can hold transparency: the two dark tones close to the surfaces it lies on,
+// cells of `size(checker-cell)` on screen, the pattern still on the box that draws it (a gallery tile's scrolls with the tile: a pattern nailed
+// to the window repaints every tile on each scroll step). The viewer's `c-image-checker` places its own layer, pinned under the picture.
+@mixin checker
+  background-color: level(1)
+  background-image: repeating-conic-gradient(level(2) 0 25%, transparent 0 50%)
+  background-size: calc(#{size(checker-cell)} * 2) calc(#{size(checker-cell)} * 2)
+
+// the painted area of an inpainting mask: two-tone diagonal stripes (`mask-stripe()`), so it reads on any picture and stays
+// monochrome. One owner draws them: the layer on the stage (which paints the same stripes on its canvas from the custom properties
+// below) and the panel's rectangle of the base wear this one mixin. `$fill: false` states the look's custom properties without
+// painting a background (the layer's root: its canvas inherits them).
+@mixin mask-stripes($fill: true)
+  --mask-stripe-band: #{space(1)}
+  --mask-stripe-angle: #{mask-stripe(angle)}
+  --mask-stripe-alpha: #{mask-stripe(alpha)}
+  --mask-remove-light: #{mask-tone(remove, light)}
+  --mask-remove-dark: #{mask-tone(remove, dark)}
+  --mask-edit-light: #{mask-tone(edit, light)}
+  --mask-edit-dark: #{mask-tone(edit, dark)}
+  --mask-detail-light: #{mask-tone(detail, light)}
+  --mask-detail-dark: #{mask-tone(detail, dark)}
+  @if $fill
+    background-image: repeating-linear-gradient(var(--mask-stripe-angle), var(--mask-edit-light) 0 var(--mask-stripe-band), var(--mask-edit-dark) 0 calc(2 * var(--mask-stripe-band)))
+
+// the view of a zoomable picture leaves `$x` at the sides and `$y` above and below it at fit, where an owner's tool draws past the picture's edges
+// (the zoom reads the view's padding as the room kept round the picture)
+@mixin zoom-room($x, $y)
+  padding: $y $x
+
+// a viewer fills the box it stands in (the stage is a grid item, the light form is `position: absolute`), so the box has a
+// place and a size: the showcase's viewers and its mask stages wear it
+@mixin viewer-box
+  position: relative
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  grid-template-rows: minmax(0, 1fr)
+  height: size(preview-side)
+  overflow: hidden
+
+// the segmented well: the track of its surface, 2 px padding and gap (the inset every track gives its runner), no border
+@mixin well
+  display: inline-flex
+  gap: space(.5)
+  padding: space(.5)
+  border-radius: radius(sm)
+  background: var(--track)
+
+// the height of a well's item: the well's row height less its padding (32 in a row of its own); its touch layer reads it too
+$well-item-h: calc(#{row-h(slider)} - #{2 * space(.5)})
+
+// an item of the well: one ink step dimmer at rest than a label (icon-ink(2)); under the pointer and when active (aria-pressed) the full ink. It has
+// no fill of its own: the owner draws the runner under the lit item
+@mixin well-item
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: space(1)
+  height: $well-item-h
+  // a row short of room narrows it through `--well-item-pad` (set on the well; the phone's three-word switch of the prompts)
+  padding: 0 var(--well-item-pad, #{space(3)})
+  border-radius: radius(xs)
+  white-space: nowrap
+  +text(label)
+  +tone(2, icon)
+  +transition(background-color, color)
+  +can-hover
+    &:hover
+      +tone(1)
+  &[aria-pressed='true']
+    +tone(1)
+
+// the floating surface of a menu or popover: the raised surface and its context, the one floating shadow with its ring
+@mixin menu-surface
+  +squircle(lg)
+  +surface(raised)
+  box-shadow: shadow()
+  +custom-scroll
+
+// the surface of a bar that floats over the gallery's pictures (the selection bar):
+// the raised surface's colour, slightly translucent, over a background blur, with a light inner edge in its line's lift and no shadow
+@mixin float-bar
+  +squircle(lg)
+  +surface-context(raised)
+  background: glass(float)
+  box-shadow: glass-ring()
+  backdrop-filter: blur(blur-radius(float))
+
+// the viewer's one floating bar (the card's versions, or the area mode's tools) on the PC's stage and the phone's: a box that hugs its content
+// (the versions' row is a 60 px circle in a 4 px padding, `size(viewer-bar-h)`; the area's row pads itself to the same 8 px on every side) of
+// `+float-bar` glass, opaque under the pointer, the finger or the focus; its width is its content's, at most
+// the host's box less `$air` (both sides), and with nothing in it no box. The host sets where it stands (`bottom`); circles are ringed in the
+// bar's colour
+@mixin viewer-bar($air)
+  --stack-ring: #{surface(raised)}
+  position: absolute
+  left: 50%
+  box-sizing: border-box
+  display: flex
+  align-items: center
+  width: max-content
+  max-width: calc(100% - #{$air})
+  padding: 0 space(1)
+  transform: translateX(-50%)
+  +float-bar
+  +transition(background-color)
+  +can-hover
+    &:hover
+      background: surface(raised)
+  &:focus-within,
+  &:active
+    background: surface(raised)
+  &:empty
+    display: none
+
+// a 32 px menu row: [check slot · label · right meta · keycaps]; the hover of a row on hover and focus
+@mixin menu-row
+  display: flex
+  align-items: center
+  gap: space(2)
+  width: 100%
+  height: size(menu-row)
+  padding: 0 space(3)
+  +squircle(sm)
+  +tone(1)
+  text-align: left
+  white-space: nowrap
+  +hover-layer
+  &:focus-visible
+    outline: none
+    background: var(--row-hover)
+
+// a row with an action of its own: two boxes of the row's height side by side, each on its own background. `row` is the row
+// itself (no fill of its own, a gap between the boxes); `main` is its part (the icon and the name, or the act and its time), which alone
+// takes the hover layer; the action's square is the caller's (a menu's `trail`, the history's icon button)
+@mixin split-row($part: row)
+  @if $part == row
+    gap: space(1)
+    padding: 0
+    +can-hover
+      &:hover
+        background: none
+        > *
+          --row-hover: inherit
+    &:focus-visible,
+    &:active
+      background: none
+  @else if $part == main
+    display: flex
+    flex: 1
+    align-items: center
+    gap: space(2)
+    min-width: 0
+    height: 100%
+    padding: 0 space(3)
+    +squircle(sm)
+    +transition(background-color)
+    +hover-layer
+  @else
+    @error 'Unknown split-row part "#{$part}".'
+
+// a `menu-row` that destroys: under the pointer and on focus the danger backing with text-ink(1), no outline, no border; at rest it is a plain row
+// (its icon may wear signal(danger), red never colours text)
+@mixin menu-row-danger
+  +can-hover
+    &:hover
+      background: signal(danger, backing)
+      +tone(1)
+  &:focus-visible,
+  &:active
+    background: signal(danger, backing)
+    +tone(1)
+
+// the height of a head line (`size(panel-head)`; the phone's head is `panel-head-phone`, a step plus 24): one token for the workspace's
+// head, the gallery toolbar and the profile's head, the hairline inside it (an inset shadow), so the three lines stand level
+@mixin panel-head-height
+  box-sizing: border-box
+  height: size(panel-head)
+  +phone
+    height: size(panel-head-phone)
+
+// a side panel's head, one for all (the profile of the parameters, «Колекції», «Налаштування»; the user: «роби однакові
+// сайдбари»): full-bleed, the panel's 16 px gutter inside, its content centred on the fixed line (`panel-head-height`) with the
+// zone hairline inside its bottom edge, level with the gallery toolbar's
+@mixin panel-head
+  display: flex
+  flex: none
+  justify-content: space-between
+  min-width: 0
+  padding: 0 space(4)
+  +row(control-md)
+  +panel-head-height
+  +hairline(bottom)
+
+// a side panel's title: 16 semibold in text-ink(1), on the head's line even without an icon
+@mixin panel-title
+  min-width: 0
+  +text(title)
+  line-height: row-h(icon-btn)
+  +truncate
+
+// a quiet section label above a list's rows («Закріплені» / «Колекції» of the projects): a minor label at the rows' icon (`$inset`, their side
+// padding: a popover's rows 8 px, the projects' 12 px), 4 px above the first row; not a control. The queue popover's heads
+// are the same look (the `.c-menu__head` of the menus is not: a 40 px inset over the check slot)
+@mixin list-head($inset: space(2))
+  padding: 0 $inset space(1)
+  +text(hint)
+
+// the bar across the top of a frame: icons and a title on the bar surface over a bottom hairline
+// (`c-top-bar`, the settings page's phone header); the owner adds what is its own
+@mixin bar
+  display: flex
+  +row(control-sm)
+  gap: space(2)
+  padding: 0 space(4)
+  +surface(bar)
+  +hairline(bottom)
+
+// the phone's bottom sheet: full width at the bottom edge, rounded top corners, clear of the home bar;
+// a menu or a popover mixes it onto its floating surface when the viewport is a phone's
+@mixin sheet
+  top: auto
+  right: 0
+  bottom: 0
+  left: 0
+  width: auto
+  max-width: 100%
+  max-height: vh(sheet-max)
+  border-radius: radius(lg) radius(lg) 0 0
+  padding-bottom: safe-bottom(space(2))
+
+// the grip at a sheet's top edge that says it can be pulled down; the sheet is the positioning box and the pull is its own
+@mixin sheet-handle
+  &::before
+    content: ''
+    position: absolute
+    top: space(1)
+    left: 50%
+    width: size(sheet-handle-w)
+    height: size(sheet-handle-h)
+    border-radius: radius(xs)
+    background: line(4)
+    transform: translateX(-50%)
+    pointer-events: none
+
+// ---- the modal layer: one level below the top bar ----
+// Everything that dims or covers the window (a modal, a confirm, a sheet's scrim, a viewer) starts at the top bar's lower
+// edge, so the bar keeps its look and its window buttons keep working whatever is open. A new modal mixes one of these in
+// and adds nothing of its own to the offset.
+
+// a fixed box whose top edge is the top bar's lower edge (the other three edges are the window's); the owner adds its z-index
+@mixin below-bar
+  position: fixed
+  inset: size(topbar) 0 0 0
+
+// the layer that holds a modal: the area under the bar, above the page (`z(modal)`). Its own shadows and rings stop at its
+// edge, so they never darken the bar above it. The backdrop is an absolute child with `inset: 0` and `+overlay`;
+// the box is centred in the area under the bar, which is the layer's own box.
+@mixin modal-layer
+  +below-bar
+  z-index: z(modal)
+  overflow: hidden
+
+// the veil behind a modal: the panel's grey at the table's alpha over a light background blur (the viewer keeps `scrim()`)
+@mixin overlay
+  background: overlay()
+  backdrop-filter: blur(overlay-blur())
+
+// the dimmed layer behind a sheet or a dialog; a press on it closes it
+@mixin sheet-scrim
+  +below-bar
+  z-index: z(sheet-scrim)
+  background: scrim()
+
+// ---- breakpoints (shaped for an app) ----
+// a block form (`+phone` then declarations) or a one-liner (`+phone(width, auto)`)
+
+@mixin breakpoint-max($name, $property: null, $value: null)
+  @media (max-width: map.get($breakpoints, $name))
+    @if $property
+      #{$property}: $value
+    @else
+      @content
+
+// the gallery gets more room
+@mixin wide($property: null, $value: null)
+  @media (min-width: map.get($breakpoints, wide))
+    @if $property
+      #{$property}: $value
+    @else
+      @content
+
+// a window wider than 2200 px: the viewer's width cap comes off
+@mixin ultrawide($property: null, $value: null)
+  @media (min-width: map.get($breakpoints, ultrawide))
+    @if $property
+      #{$property}: $value
+    @else
+      @content
+
+// the left panel starts collapsed
+@mixin compact($property: null, $value: null)
+  @if $property
+    +breakpoint-max(compact, $property, $value)
+  @else
+    +breakpoint-max(compact)
+      @content
+
+// one side panel at a time, over the gallery
+@mixin tablet($property: null, $value: null)
+  @if $property
+    +breakpoint-max(tablet, $property, $value)
+  @else
+    +breakpoint-max(tablet)
+      @content
+
+// a touch screen has no hover: what hover reveals is shown at rest
+@mixin touch($property: null, $value: null)
+  @media (hover: none)
+    @if $property
+      #{$property}: $value
+    @else
+      @content
+
+// tabs «Галерея / Параметри», menus as bottom sheets
+@mixin phone($property: null, $value: null)
+  @if $property
+    +breakpoint-max(phone, $property, $value)
+  @else
+    +breakpoint-max(phone)
+      @content
+
+// what lives inside a resizable panel or a tile responds to its container: the parent sets
+// `container-type: inline-size`; `$width` is a number or a key of $container-widths
+@mixin container-below($name, $width)
+  @if map.has-key($container-widths, $width)
+    $width: map.get($container-widths, $width)
+  @container #{$name} (max-width: #{$width})
+    @content
+
+// ---- a workspace's colour ----
+
+// one rule per colour of `$workspace-colors`, painting `$property` with the colour's `ws-*` token: the class is `$prefix` + the colour's
+// name (+ `$suffix`, a pseudo-element): `+workspace-hues('c-icon_hue_', color)` makes `.c-icon_hue_red { color: … }` and nine more
+@mixin workspace-hues($prefix, $property: color, $suffix: '')
+  @each $name in $workspace-colors
+    .#{$prefix}#{$name}#{$suffix}
+      #{$property}: workspace-tone(ws-#{$name})

@@ -1,0 +1,200 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`heldGraph: the loaders of a job become held lookups > rewrites the Qwen-Image 2.1 text to image graph as the golden 1`] = `
+{
+  "1": {
+    "class_type": "OnartHeld",
+    "inputs": {
+      "key": "diffusion:f516a024f56718c8",
+    },
+  },
+  "2": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "1",
+        0,
+      ],
+    },
+  },
+  "3": {
+    "class_type": "OnartHeld",
+    "inputs": {
+      "key": "textEncoder:f7a905d12b57c24c",
+    },
+  },
+  "4": {
+    "class_type": "OnartHeld",
+    "inputs": {
+      "key": "vae:1a309fd09134a0fc",
+    },
+  },
+  "5": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "3",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "A yellow coin on a flat yellow background. Ultra HD, 4K, cinematic composition.",
+      "resolution": 1024,
+    },
+  },
+  "6": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "6",
+        0,
+      ],
+      "model": [
+        "2",
+        0,
+      ],
+      "negative": [
+        "5",
+        1,
+      ],
+      "positive": [
+        "5",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 25,
+    },
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0,
+      ],
+      "vae": [
+        "4",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "8",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`heldGraph: the loaders of a job become held lookups > rewrites the cutout (OnartCutout stays as it is) graph as the golden 1`] = `
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "2": {
+    "class_type": "OnartCutout",
+    "inputs": {
+      "image": [
+        "1",
+        0,
+      ],
+      "mode": "base",
+    },
+  },
+  "3": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0123456789",
+      "images": [
+        "2",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`heldGraph: the loaders of a job become held lookups > rewrites the upscale-2048 graph as the golden 1`] = `
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "2": {
+    "class_type": "OnartDegrid",
+    "inputs": {
+      "image": [
+        "1",
+        0,
+      ],
+      "period": 8,
+      "radius": 2.5,
+    },
+  },
+  "3": {
+    "class_type": "OnartHeld",
+    "inputs": {
+      "key": "upscaler:ec8940e1bf1c0d2a",
+    },
+  },
+  "4": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "image": [
+        "2",
+        0,
+      ],
+      "upscale_model": [
+        "3",
+        0,
+      ],
+    },
+  },
+  "5": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 2048,
+      "image": [
+        "4",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1638,
+    },
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0123456789",
+      "images": [
+        "5",
+        0,
+      ],
+    },
+  },
+}
+`;

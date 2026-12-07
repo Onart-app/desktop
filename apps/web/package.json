@@ -1,0 +1,29 @@
+{
+  "name": "@onart/web",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "@onart/i18n": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/vue-query": "catalog:",
+    "@tanstack/vue-query": "catalog:",
+    "pinia": "catalog:",
+    "uqr": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "catalog:"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "catalog:",
+    "@vue/test-utils": "catalog:",
+    "happy-dom": "catalog:",
+    "sass": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -1,0 +1,4 @@
+# torch for AMD (ROCm on Windows 11, RDNA 2 to 4), from AMD's own index. Its oldest Windows cp312 wheel is torch 2.11.
+# Only the torch lines of requirements.in change; uv --override swaps them when requirements.rocm.lock is compiled.
+torch[device-all]==2.11.0+rocm10.0.0
+torchvision==0.26.0+rocm10.0.0

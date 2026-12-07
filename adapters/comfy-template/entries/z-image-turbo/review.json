@@ -1,0 +1,27 @@
+{
+  "id": "z-image-turbo",
+  "label": "Z-Image Turbo",
+  "short": "zimage",
+  "template": "image_z_image_turbo",
+  "extraTemplates": ["image_z_image_turbo_int8"],
+  "maker": "Tongyi-MAI (Alibaba)",
+  "params": "6B",
+  "card": "Tongyi-MAI/Z-Image-Turbo",
+  "rank": 10,
+  "date": "2025-11-27",
+  "license": {
+    "name": "Apache License 2.0",
+    "commercial": "yes",
+    "note": "Read from the front matter of the model card of Tongyi-MAI/Z-Image-Turbo (license: apache-2.0), 2026-10-20.",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taef1_decoder",
+  "limits": { "minSide": 256, "maxSide": 2048, "multipleOf": 16 },
+  "advanced": { "steps": [8, 8], "cfg": [1, 1, 0.1] },
+  "variants": {
+    "qwen_3_4b.safetensors": { "id": "bf16", "label": "BF16" },
+    "qwen_3_4b_fp8_mixed.safetensors": { "id": "fp8_mixed", "label": "FP8" },
+    "z_image_turbo_int8_convrot.safetensors": { "id": "int8_convrot", "label": "INT8" }
+  }
+}

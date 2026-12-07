@@ -1,0 +1,313 @@
+{
+  "scenario": "load-save",
+  "promptId": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+  "clientId": "98fb44cb6a524a439ef7a11bc67f6d7f",
+  "graph": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "rec-small.png"
+      }
+    },
+    "2": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["1", 0],
+        "filename_prefix": "onart-rec"
+      }
+    }
+  },
+  "prompt": {
+    "status": 200,
+    "body": {
+      "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+      "number": 0,
+      "node_errors": {}
+    }
+  },
+  "connect": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        },
+        "sid": "98fb44cb6a524a439ef7a11bc67f6d7f"
+      }
+    }
+  ],
+  "run": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "execution_start",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "timestamp": 1794646141946
+      }
+    },
+    {
+      "type": "execution_cached",
+      "data": {
+        "nodes": [],
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "timestamp": 1794646141949
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "nodes": {
+          "1": {
+            "value": 0,
+            "max": 1,
+            "state": "running",
+            "node_id": "1",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": "1",
+        "display_node": "1",
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          }
+        }
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 0,
+            "max": 1,
+            "state": "running",
+            "node_id": "2",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": "2",
+        "display_node": "2",
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205"
+      }
+    },
+    {
+      "type": "executed",
+      "data": {
+        "node": "2",
+        "display_node": "2",
+        "output": {
+          "images": [
+            {
+              "filename": "onart-rec_00001_.png",
+              "subfolder": "",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 48,
+                "height": 32
+              }
+            }
+          ]
+        },
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "2",
+            "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          }
+        }
+      }
+    },
+    {
+      "type": "execution_success",
+      "data": {
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        "timestamp": 1794646142047
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": null,
+        "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205"
+      }
+    }
+  ],
+  "interruptAfter": null,
+  "history": {
+    "00ddd37c-a05b-4f6f-a84d-59c121b24205": {
+      "prompt": [
+        0,
+        "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+        {
+          "1": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "rec-small.png"
+            }
+          },
+          "2": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": ["1", 0],
+              "filename_prefix": "onart-rec"
+            }
+          }
+        },
+        {
+          "client_id": "98fb44cb6a524a439ef7a11bc67f6d7f",
+          "create_time": 1794646141946
+        },
+        ["2"]
+      ],
+      "outputs": {
+        "2": {
+          "images": [
+            {
+              "filename": "onart-rec_00001_.png",
+              "subfolder": "",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 48,
+                "height": 32
+              }
+            }
+          ]
+        }
+      },
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+              "timestamp": 1794646141946
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+              "timestamp": 1794646141949
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "00ddd37c-a05b-4f6f-a84d-59c121b24205",
+              "timestamp": 1794646142047
+            }
+          ]
+        ]
+      },
+      "meta": {
+        "2": {
+          "node_id": "2",
+          "display_node": "2",
+          "parent_node": null,
+          "real_node_id": "2"
+        }
+      }
+    }
+  }
+}

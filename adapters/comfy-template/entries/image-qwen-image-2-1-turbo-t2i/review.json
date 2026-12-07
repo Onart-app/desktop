@@ -1,0 +1,28 @@
+{
+  "id": "image-qwen-image-2-1-turbo-t2i",
+  "label": "Qwen-Image 2.1 Turbo",
+  "short": "qwen21t",
+  "template": "image_qwen_image_2_1_turbo_t2i",
+  "maker": "Qwen",
+  "params": "7B",
+  "card": "Qwen/Qwen-Image-2.1-Turbo",
+  "rank": 5,
+  "starter": true,
+  "date": "2026-10-09",
+  "license": {
+    "name": "Qwen Research License",
+    "commercial": "no",
+    "note": "Non-commercial (research or evaluation) use only; commercial use needs a licence from Qwen. Read from the front matter of Comfy-Org/Qwen-Image-2.1 and Qwen/Qwen-Image-2.1-Turbo (license: other, license_name: qwen-research), 2026-12-01.",
+    "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taeqi2_1_decoder",
+  "limits": { "minSide": 256, "maxSide": 2752, "multipleOf": 16, "maxPixels": 4300800 },
+  "maxPixelsSource": "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo",
+  "aspects": ["3:2", "2:3"],
+  "advanced": { "steps": [8, 8], "cfg": [1, 1, 0.1], "sampler": ["euler"] },
+  "variants": {
+    "qwen_image_2.1_turbo_int8_convrot.safetensors": { "id": "int8_convrot", "label": "INT8" },
+    "qwen3vl_8b_int8_convrot.safetensors": { "id": "int8_convrot", "label": "INT8", "cpu": true }
+  }
+}

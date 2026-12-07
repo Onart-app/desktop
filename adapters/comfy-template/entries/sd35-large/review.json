@@ -1,0 +1,21 @@
+{
+  "id": "sd35-large",
+  "label": "SD 3.5 Large",
+  "short": "sd35l",
+  "template": "sd3.5_simple_example",
+  "maker": "Stability AI",
+  "params": "8B",
+  "card": "Comfy-Org/stable-diffusion-3.5-fp8",
+  "rank": 60,
+  "date": "2024-10-22",
+  "license": {
+    "name": "Stability AI Community License",
+    "commercial": "restricted",
+    "note": "Read from LICENSE.md of stabilityai/stable-diffusion-3.5-large (dated 2024-07-05), 2026-10-20: free for research and non-commercial use; commercial use only below USD 1,000,000 annual revenue and after registering with Stability AI, above it an enterprise licence (section III). The card of the repack Comfy-Org/stable-diffusion-3.5-fp8 names the same licence.",
+    "url": "https://huggingface.co/stabilityai/stable-diffusion-3.5-large/blob/main/LICENSE.md"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taesd3_decoder",
+  "limits": { "minSide": 512, "maxSide": 1536, "multipleOf": 16 },
+  "advanced": { "steps": [1, 60], "cfg": [0, 6, 0.1] }
+}

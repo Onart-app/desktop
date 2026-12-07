@@ -1,0 +1,9 @@
+# ruff for the engine's own Python. The gate runs
+# `uvx ruff@0.17.1 check engines/comfy` from the repo root; this file applies to it.
+target-version = "py312"
+line-length = 100
+# Keep ruff's default excludes (.venv, .git, …) and add what the install unpacks here.
+extend-exclude = ["ComfyUI", ".venv", "python", ".uv-cache", "hf", "cache", "custom_nodes/ComfyUI-GGUF"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]

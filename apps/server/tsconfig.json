@@ -1,0 +1,6 @@
+{
+  // Lets the editor and ESLint's project service find vitest.config.ts; the type check of the
+  // server's sources stays the root `tsc -p .`.
+  "extends": "../../tsconfig.json",
+  "include": ["src", "*.config.ts"]
+}

@@ -1,0 +1,172 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`stubAdapter.buildJob > builds the loras job (golden) 1`] = `
+{
+  "engine": "stub",
+  "inputs": [],
+  "jobId": "job_0000000007",
+  "payload": {
+    "cfg": 3,
+    "format": "stub/1",
+    "height": 384,
+    "loras": [
+      {
+        "name": "stub\\warm.safetensors",
+        "strength": 0.75,
+      },
+      {
+        "name": "cool.safetensors",
+        "strength": 1.5,
+      },
+    ],
+    "model": "stub",
+    "negative": "noise",
+    "output": "onart/job_0000000007",
+    "pattern": "gradient",
+    "prompt": "a test card, resolved",
+    "refs": [],
+    "seed": 7,
+    "steps": 6,
+    "width": 512,
+  },
+}
+`;
+
+exports[`stubAdapter.buildJob > builds the patch job (golden) 1`] = `
+{
+  "engine": "stub",
+  "inputs": [
+    {
+      "name": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5.png",
+      "sha256": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\look.png",
+    },
+    {
+      "name": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3.png",
+      "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\base.png",
+    },
+    {
+      "name": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4.png",
+      "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\mask.png",
+    },
+  ],
+  "jobId": "job_0000000008",
+  "payload": {
+    "cfg": 3,
+    "format": "stub/1",
+    "height": 500,
+    "init": {
+      "image": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3.png",
+      "strength": 1,
+    },
+    "loras": [],
+    "mask": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4.png",
+    "model": "stub",
+    "negative": "noise",
+    "output": "onart/job_0000000008",
+    "pattern": "patch",
+    "prompt": "a test card, resolved",
+    "refs": [
+      "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5.png",
+    ],
+    "seed": 7,
+    "steps": 6,
+    "width": 1000,
+  },
+}
+`;
+
+exports[`stubAdapter.buildJob > builds the pattern job (golden) 1`] = `
+{
+  "engine": "stub",
+  "inputs": [],
+  "jobId": "job_0000000001",
+  "payload": {
+    "cfg": 3,
+    "format": "stub/1",
+    "height": 384,
+    "loras": [],
+    "model": "stub",
+    "negative": "noise",
+    "output": "onart/job_0000000001",
+    "pattern": "gradient",
+    "prompt": "a test card, resolved",
+    "refs": [],
+    "seed": 7,
+    "steps": 6,
+    "width": 512,
+  },
+}
+`;
+
+exports[`stubAdapter.buildJob > builds the remix job (golden) 1`] = `
+{
+  "engine": "stub",
+  "inputs": [
+    {
+      "name": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1.png",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\one.PNG",
+    },
+    {
+      "name": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2.jpg",
+      "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\two.jpg",
+    },
+  ],
+  "jobId": "job_0000000002",
+  "payload": {
+    "cfg": 3,
+    "format": "stub/1",
+    "height": 352,
+    "loras": [],
+    "model": "stub",
+    "negative": "noise",
+    "output": "onart/job_0000000002",
+    "pattern": "mosaic",
+    "prompt": "a test card, resolved",
+    "refs": [
+      "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1.png",
+      "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2.jpg",
+    ],
+    "seed": 7,
+    "steps": 6,
+    "width": 736,
+  },
+}
+`;
+
+exports[`stubAdapter.buildJob > builds the tint job (golden) 1`] = `
+{
+  "engine": "stub",
+  "inputs": [
+    {
+      "name": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3.png",
+      "sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "source": "E:\\MyStudio\\data\\projects\\sandbox\\_refs\\init.png",
+    },
+  ],
+  "jobId": "job_0000000005",
+  "payload": {
+    "cfg": 3,
+    "format": "stub/1",
+    "height": 256,
+    "init": {
+      "image": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3.png",
+      "strength": 0.4,
+    },
+    "loras": [],
+    "model": "stub",
+    "negative": "noise",
+    "output": "onart/job_0000000005",
+    "pattern": "tint",
+    "prompt": "a test card, resolved",
+    "refs": [],
+    "seed": 7,
+    "steps": 3,
+    "width": 256,
+  },
+}
+`;

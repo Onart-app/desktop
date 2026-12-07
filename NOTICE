@@ -1,0 +1,61 @@
+Onart
+Copyright (C) 2026 Miliday
+
+Onart is free software under the GNU General Public License, version 3 or (at your option) any later version; see LICENSE.
+
+This file names the parts of the tree that come from others, with their licences. The installer carries the licences of the
+packages it ships in THIRD_PARTY_NOTICES, generated from the dependency trees.
+
+ComfyUI
+-------
+Onart installs ComfyUI (https://github.com/comfyanonymous/ComfyUI, GPL-3.0) into a folder of its own and runs it as a separate
+program. The small node pack in engines/comfy/custom_nodes/onart_ops runs inside ComfyUI's process and is therefore under the same
+GPL-3.0-or-later as the rest of this tree; it carries its own copy of the licence.
+
+ComfyUI and its logo are trademarks of Comfy Org. The logo in apps/web/src/shared/ui/c-provider-logo/logos/comfyui.svg is shown as
+Comfy Org provides it, to name the engine, and is not part of Onart's own marks. Onart is not made, endorsed or sponsored by
+Comfy Org (https://www.comfy.org/).
+
+ComfyUI workflow templates
+--------------------------
+The graphs and thumbnails under adapters/comfy-template are converted from, and shrunk copies of, files of the package
+comfyui-workflow-templates by Comfy Org (https://github.com/Comfy-Org/workflow_templates), published under the MIT licence. Its
+notice and licence text are in adapters/comfy-template/LICENSE-workflow_templates.
+
+Inter
+-----
+The interface font is Inter (https://github.com/rsms/inter), Copyright (c) The Inter Project Authors, under the SIL Open Font
+License 1.1. The licence text is beside the font files, in apps/web/src/app/styles/fonts/INTER-LICENSE.txt.
+
+Momo Trust Display
+------------------
+The outlines of the Onart wordmark in assets/onart-logo.svg and the icons drawn from it come from the font Momo Trust Display
+(https://fonts.google.com/specimen/Momo+Trust+Display), Copyright 2024 The MoMo Trust Display Project Authors, under the SIL Open
+Font License 1.1 (https://openfontlicense.org/). The font declares no Reserved Font Name.
+
+Lucide
+------
+Some outlines in apps/web/src/shared/ui/icons/own-icons.ts are redrawn from the Lucide icon set (https://lucide.dev), under the ISC
+licence:
+
+  Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for
+  Lucide are held by Lucide Contributors 2022.
+
+  Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
+  provided that the above copyright notice and this permission notice appear in all copies.
+
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+  WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+  CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+  NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Qwen prompt enhancer
+--------------------
+The instructions of the prompt helper are condensed from the prompt enhancer published with Qwen-Image
+(https://github.com/QwenLM/Qwen-Image), by the Qwen team at Alibaba Cloud, under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0).
+
+Models
+------
+Onart ships no model. Each model you download is under its own licence, which is yours to read and accept; Onart shows it before
+the download.

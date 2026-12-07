@@ -1,0 +1,81 @@
+packages:
+  - apps/*
+  - packages/*
+  - adapters/*
+
+# Exact versions, each at least a day old (pnpm's minimumReleaseAge).
+# Strict: a version under the age fails the install instead of falling back to an older one.
+minimumReleaseAgeStrict: true
+
+catalog:
+  '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
+  '@eslint/js': 10.0.1
+  # types only: an optional peer of @orpc/shared whose .d.mts imports it (tsc fails without it)
+  '@opentelemetry/api': 1.9.1
+  '@hono/node-server': 2.1.5
+  # onart mcp: the v2 SDK, server and (tests only) client; their zod dedupes with ours
+  '@modelcontextprotocol/client': 2.3.1
+  '@modelcontextprotocol/server': 2.3.1
+  '@orpc/client': 1.15.7
+  '@orpc/contract': 1.15.7
+  '@orpc/server': 1.15.7
+  '@orpc/vue-query': 1.15.7
+  '@tanstack/vue-query': 5.104.3
+  '@types/multicast-dns': 7.2.4
+  '@types/node': 26.6.5
+  '@vitejs/plugin-vue': 6.0.10
+  '@vue/test-utils': 2.5.1
+  commander: 15.0.0
+  electron: 44.9.0
+  eslint: 10.12.0
+  eslint-import-resolver-typescript: 4.4.5
+  eslint-plugin-boundaries: 7.2.0
+  eslint-plugin-check-file: 3.3.2
+  # 65.3.5 / 65.3.6 were under a day old on 2026-10-16
+  eslint-plugin-jsdoc: 65.3.4
+  eslint-plugin-vue: 10.11.1
+  fallow: 3.33.1
+  happy-dom: 21.0.3
+  hono: 4.13.13
+  # the onart.local mDNS answer: a small responder (query/respond/destroy), maintained, MIT
+  multicast-dns: 7.2.5
+  pinia: 4.1.0
+  pino: 10.4.0
+  postcss-html: 2.0.0
+  postcss-sass: 0.5.0
+  prettier: 3.9.10
+  sass: 1.105.2
+  sharp: 0.35.5
+  stylelint: 17.16.0
+  stylelint-declaration-strict-value: 1.12.1
+  typescript: 6.0.3
+  typescript-eslint: 8.71.2
+  # the QR code of the phone address: zero-dependency, MIT, ~20 KB; fallback qrcode-generator
+  uqr: 0.1.3
+  vite: 8.3.4
+  # 5.0.5 was under a day old on 2026-10-16
+  vitest: 5.0.4
+  vue: 3.5.44
+  vue-router: 5.4.0
+  vue-tsc: 3.3.13
+  zod: 4.6.7
+
+# Toolchain state stays off the system drive: the store next to the repo (`../.pnpm-store`),
+# pnpm's metadata cache in the gitignored .cache/, and no update check (no state file on C:).
+storeDir: ../.pnpm-store
+cacheDir: .cache/pnpm
+updateNotifier: false
+
+# Dependencies with install scripts. false = never run it (and no ERR_PNPM_IGNORED_BUILDS).
+allowBuilds:
+  # sass's optional file watcher (only its --watch mode); the prebuilt binding ships as an optional dependency
+  '@parcel/watcher': false
+  # postinstall only rebuilds a missing native binding; the prebuilt win32-x64 one ships
+  # as an optional dependency (@unrs/resolver-binding-win32-x64-msvc)
+  unrs-resolver: false
+  # postinstall only switches vue-demi between its Vue 2 and Vue 3 builds; the shipped default is Vue 3
+  vue-demi: false
+# fallow ships agent skills that this repository does not use, so pnpm never installs them.
+permissions:
+  fallow:
+    skills: false

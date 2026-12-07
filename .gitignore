@@ -1,0 +1,68 @@
+# Dependencies and build output
+node_modules/
+# Toolchain caches kept on the repo's drive: corepack's pnpm, pnpm metadata, Node compile cache
+.cache/
+dist/
+out/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# Engine binaries and environments (pinned by committed manifests)
+engines/comfy/ComfyUI/
+engines/comfy/custom_nodes/ComfyUI-GGUF/
+engines/comfy/.uv-cache/
+engines/comfy/hf/
+engines/comfy/python/
+engines/comfy/cache/
+engines/comfy/extra_model_paths.yaml
+engines/comfy/install.json
+engines/comfy/install.lock
+engines/comfy/node-list.json
+engines/comfy/*.tmp
+# an engine built aside by an update (`engines/comfy-<tag>-<lock8>`) or by hand (`engine-install --home engines/comfy-<tag>`)
+engines/comfy-*/
+
+# llama.cpp (local LLM, prompt assistant): binaries and DLLs stay out
+engines/llama/*
+# the folders an update builds beside it (`engines/llama-b<build>`: the build to switch in, the previous one kept once)
+engines/llama-*/
+# the engines' root's list of the configs that share it, written at each start of a copy whose engine home lies here
+engines/.onart-engines-root.json
+
+# The app's own start, built by scripts/build-launcher.ts (rebuilt after a change to its source)
+/scripts/app-launcher/Onart.exe
+
+# Model files of a run from the repo (the app's own models folder in dev)
+/models/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Runtime data — never committed (frames live in project output roots)
+data/
+logs/
+*.log
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+
+# The agent never deletes: candidates go here, only the user empties it
+trash/
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Folders of other tools, never tracked here
+.ship/
+.bosun/

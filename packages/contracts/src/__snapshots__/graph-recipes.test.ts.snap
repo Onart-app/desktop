@@ -1,0 +1,809 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the custom shape > img2img 1`] = `
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "m.safetensors",
+    },
+  },
+  "1011": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1012": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1013",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "1013": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "center",
+      "height": 1024,
+      "image": [
+        "1011",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+    },
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "4": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "denoise": 0.65,
+      "model": [
+        "1",
+        0,
+      ],
+      "steps": 20,
+    },
+  },
+  "5": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "latent_image": [
+        "1012",
+        0,
+      ],
+      "sigmas": [
+        "4",
+        0,
+      ],
+    },
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "5",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "6",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the custom shape > inpaint 1`] = `
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "m.safetensors",
+    },
+  },
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1301",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "2222222222222222222222222222222222222222222222222222222222222222.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "6",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "4": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "denoise": 1,
+      "model": [
+        "1",
+        0,
+      ],
+      "steps": 20,
+    },
+  },
+  "5": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "sigmas": [
+        "4",
+        0,
+      ],
+    },
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "5",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the ksampler shape > img2img 1`] = `
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "m.safetensors",
+    },
+  },
+  "1011": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1012": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1013",
+        0,
+      ],
+      "vae": [
+        "1",
+        2,
+      ],
+    },
+  },
+  "1013": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "center",
+      "height": 1024,
+      "image": [
+        "1011",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+    },
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "denoise": 0.65,
+      "latent_image": [
+        "1012",
+        0,
+      ],
+      "model": [
+        "1",
+        0,
+      ],
+      "steps": 20,
+    },
+  },
+  "4": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3",
+        0,
+      ],
+      "vae": [
+        "1",
+        2,
+      ],
+    },
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "4",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the ksampler shape > inpaint 1`] = `
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "m.safetensors",
+    },
+  },
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1301",
+        0,
+      ],
+      "vae": [
+        "1",
+        2,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "2222222222222222222222222222222222222222222222222222222222222222.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "4",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "denoise": 1,
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "model": [
+        "1",
+        0,
+      ],
+      "steps": 20,
+    },
+  },
+  "4": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3",
+        0,
+      ],
+      "vae": [
+        "1",
+        2,
+      ],
+    },
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the sigmas shape > img2img 1`] = `
+{
+  "1011": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1012": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1013",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "1013": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "center",
+      "height": 1024,
+      "image": [
+        "1011",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+    },
+  },
+  "1014": {
+    "class_type": "SplitSigmasDenoise",
+    "inputs": {
+      "denoise": 0.65,
+      "sigmas": [
+        "4",
+        0,
+      ],
+    },
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "4": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {
+      "height": 1024,
+      "steps": 20,
+      "width": 1024,
+    },
+  },
+  "5": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "latent_image": [
+        "1012",
+        0,
+      ],
+      "sigmas": [
+        "1014",
+        1,
+      ],
+    },
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "5",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "6",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`applyRecipes on a start image and an area edit > makes the golden graphs of the sigmas shape > inpaint 1`] = `
+{
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1111111111111111111111111111111111111111111111111111111111111111.png",
+    },
+  },
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1301",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "2222222222222222222222222222222222222222222222222222222222222222.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "6",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "4": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {
+      "height": 1024,
+      "steps": 20,
+      "width": 1024,
+    },
+  },
+  "5": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "sigmas": [
+        "4",
+        0,
+      ],
+    },
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "5",
+        0,
+      ],
+      "vae": [
+        "2",
+        0,
+      ],
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "x",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+}
+`;

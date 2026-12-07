@@ -1,0 +1,17 @@
+{
+  "name": "@onart/cli",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "@modelcontextprotocol/server": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "commander": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "catalog:"
+  }
+}

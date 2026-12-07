@@ -1,0 +1,86 @@
+// Every @keyframes of the studio lives here (stylelint refuses them elsewhere; postcss-sass drops
+// them on --fix). Components name an animation with `animation: c-menu-in dur(base) ease()`.
+
+@keyframes c-menu-in
+  from
+    opacity: 0
+    transform: translateY(-2px)
+
+// a toast comes in from the left: a short slide and a fade
+@keyframes c-toast-in
+  from
+    opacity: 0
+    transform: translateX(-(space(6)))
+
+// …under reduced motion it only fades
+@keyframes c-toast-fade
+  from
+    opacity: 0
+
+// a library chip that was just saved: it flashes twice
+@keyframes c-chip-pulse
+  50%
+    background: state(pressed)
+
+// a modal and its backdrop fade in
+@keyframes c-fade-in
+  from
+    opacity: 0
+
+// the primary button that could not start (an empty prompt) shakes once
+@keyframes c-button-shake
+  20%
+    transform: translateX(-4px)
+  60%
+    transform: translateX(4px)
+  100%
+    transform: none
+
+// the tile of a job that is running breathes between its own surface and `--tile-pulse-to`, the next level above it
+@keyframes c-tile-pulse
+  50%
+    background: var(--tile-pulse-to)
+
+// the note a toast pointed at: a short wash of the elevated surface that fades out
+@keyframes c-note-pulse
+  0%
+    background: level(3)
+  100%
+    background: transparent
+
+// the icon of a button whose call is running breathes
+@keyframes c-icon-pulse
+  50%
+    opacity: 0.35
+
+// the bar of a call that does not say how far it is (an LLM call in the queue): a segment of 32% of the track
+// travels from before the left edge to past the right one (312% of its own width is the whole track and a bit)
+@keyframes c-queue-indeterminate
+  from
+    transform: translateX(-100%)
+  to
+    transform: translateX(312%)
+
+// the top bar's memory icon while a model loads: a heartbeat, two beats (a full one and a lighter one) and a rest
+@keyframes c-icon-heartbeat
+  0%, 100%
+    transform: scale(1)
+  14%
+    transform: scale(1.22)
+  28%
+    transform: scale(1)
+  42%
+    transform: scale(1.14)
+  60%
+    transform: scale(1)
+
+// the history icon's dot when the journal changed: near-white at once, back to its rest tone (the element's own background)
+@keyframes c-history-ping
+  from
+    background: accent()
+
+// the marching ants of the inpainting mask's outline: the dashes advance one period (a dash and a gap), in steps; `--ants-dash`
+// is the dash length the outline sets on itself
+@keyframes c-mask-ants
+  to
+    stroke-dashoffset: calc(-2 * var(--ants-dash))

@@ -1,0 +1,69 @@
+{
+  "id": "stub",
+  "version": "1.0.0",
+  "label": "Stub (no GPU)",
+  "short": "stub",
+  "engine": "stub",
+  "license": {
+    "name": "Onart test stub",
+    "commercial": "yes",
+    "note": "Renders test patterns; no model, no weights."
+  },
+  "modes": {
+    "pattern": { "label": "Pattern" },
+    "remix": { "label": "Remix", "refs": { "min": 1, "max": 3 }, "size": "firstRef" },
+    "tint": { "label": "Tint", "strength": 0.4 },
+    "patch": {
+      "label": "Patch",
+      "init": true,
+      "mask": true,
+      "refs": { "min": 0, "max": 3 },
+      "size": "init"
+    },
+    "guided": {
+      "label": "Guided",
+      "images": { "control": { "min": 1, "max": 1 } }
+    },
+    "restyle": {
+      "label": "Restyle",
+      "images": { "style": { "min": 1, "max": 1 } },
+      "prompt": "optional",
+      "knobs": ["grain"],
+      "loras": false
+    }
+  },
+  "features": { "negative": true, "transparent": false, "seed": true },
+  "limits": { "minSide": 64, "maxSide": 2048, "multipleOf": 8 },
+  "defaults": { "steps": 6, "cfg": 3 },
+  "profiles": {
+    "sketch": { "label": "Sketch", "longSide": 256, "steps": 3 },
+    "standard": { "label": "Standard", "longSide": 512, "steps": 6 },
+    "detail": { "label": "Detail", "longSide": 1024, "steps": 10 },
+    "tiny": { "label": "Tiny", "longSide": 64, "steps": 1 }
+  },
+  "advanced": { "steps": [1, 20], "cfg": [0, 6, 0.1] },
+  "aspects": ["21:9"],
+  "knobs": {
+    "grain": {
+      "kind": "number",
+      "default": 0.25,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "track": [0, 1]
+    },
+    "mirror": { "kind": "switch", "default": false },
+    "palette": { "kind": "choice", "default": "warm", "options": ["warm", "cool", "mono"] }
+  },
+  "loras": {
+    "max": 2,
+    "strength": { "min": 0, "max": 1.5, "step": 0.25, "default": 0.75 },
+    "match": {
+      "keys": ["^stub_blocks\\.\\d+\\.mix\\."],
+      "forbidKeys": ["^transformer_blocks\\."],
+      "blocks": 4,
+      "inDim": { "key": "^stub_blocks\\.0\\.mix\\.(lora_A|lora_down)\\.", "dim": 64 },
+      "metadata": { "ss_base_model_version": ["stub"] }
+    }
+  }
+}

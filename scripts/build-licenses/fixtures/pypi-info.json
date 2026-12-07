@@ -1,0 +1,36 @@
+{
+  "aiosignal": {
+    "license_expression": null,
+    "license": "Apache 2.0",
+    "classifiers": ["License :: OSI Approved :: Apache Software License"]
+  },
+  "colorama": {
+    "license_expression": null,
+    "license": "",
+    "classifiers": ["License :: OSI Approved :: BSD License"]
+  },
+  "httpx": {
+    "license_expression": null,
+    "license": "BSD-3-Clause",
+    "classifiers": ["License :: OSI Approved :: BSD License"]
+  },
+  "requests": {
+    "license_expression": null,
+    "license": "Apache-2.0",
+    "classifiers": ["License :: OSI Approved :: Apache Software License"]
+  },
+  "safetensors": {
+    "license_expression": null,
+    "license": "",
+    "project_urls": {
+      "Homepage": "https://github.com/huggingface/safetensors",
+      "Source": "https://github.com/huggingface/safetensors"
+    },
+    "classifiers": ["License :: OSI Approved :: Apache Software License"]
+  },
+  "scipy": {
+    "license_expression": null,
+    "license": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.\n         All rights reserved.\n         \n         Redistribution and use in source and binary forms, with or without\n         modification, are permitted provided that the following conditions\n         are met:\n         \n         1. Redistributions of source code must retain the above copyright\n            notice, this list of conditio",
+    "classifiers": ["License :: OSI Approved :: BSD License"]
+  }
+}

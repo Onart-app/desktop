@@ -1,0 +1,16 @@
+{
+  "name": "@onart/core",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "domhandler": "^6.0.1",
+    "htmlparser2": "^12.0.0",
+    "marked": "^18.2.0"
+  }
+}

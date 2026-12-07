@@ -1,0 +1,11 @@
+{
+  "adapters": [
+    {
+      "name": "AMD Radeon RX 7900 XTX",
+      "pnp": "PCI\\VEN_1002&DEV_744C&SUBSYS_0E441002&REV_C8\\6&2A7D4C1B&0&00000019",
+      "driver": "32.0.21025.1004",
+      "ram": 4293918720
+    }
+  ],
+  "classes": [{ "id": "PCI\\VEN_1002&DEV_744C", "memory": 25753026560 }]
+}

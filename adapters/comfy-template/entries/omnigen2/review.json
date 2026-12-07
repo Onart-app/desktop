@@ -1,0 +1,21 @@
+{
+  "id": "omnigen2",
+  "label": "OmniGen2",
+  "short": "omni2",
+  "template": "image_omnigen2_t2i",
+  "maker": "VectorSpaceLab (BAAI)",
+  "params": "7B",
+  "card": "OmniGen2/OmniGen2",
+  "rank": 120,
+  "date": "2025-06-06",
+  "license": {
+    "name": "Apache License 2.0",
+    "commercial": "yes",
+    "note": "Read from the front matter of the model card of OmniGen2/OmniGen2 (license: apache-2.0), 2026-10-20.",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taef1_decoder",
+  "limits": { "minSide": 512, "maxSide": 1536, "multipleOf": 16 },
+  "advanced": { "steps": [1, 60], "cfg": [0, 6, 0.1] }
+}

@@ -1,0 +1,11 @@
+{
+  // The SPA's type check: the root settings plus the browser's types, run as
+  // `vue-tsc --noEmit -p apps/web` so `.vue` files are checked with `.ts`. `types` keeps
+  // @types/node for vite.config.ts; `vite/client` comes from src/vite-env.d.ts.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"]
+  },
+  "include": ["src", "*.config.ts"],
+  "exclude": []
+}

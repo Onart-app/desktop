@@ -1,0 +1,24 @@
+{
+  "id": "sdxl-base",
+  "label": "SDXL base 1.0",
+  "short": "sdxl",
+  "template": "image_sdxl_simple",
+  "maker": "Stability AI",
+  "params": "3.5B",
+  "card": "stabilityai/stable-diffusion-xl-base-1.0",
+  "rank": 40,
+  "date": "2023-07-26",
+  "license": {
+    "name": "CreativeML Open RAIL++-M",
+    "commercial": "restricted",
+    "note": "Read from LICENSE.md of stabilityai/stable-diffusion-xl-base-1.0 (dated 2023-07-26), 2026-10-20: commercial use and distribution are granted, bound by the use-based restrictions of Attachment A, which every redistribution must carry.",
+    "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taesdxl_decoder",
+  "limits": { "minSide": 512, "maxSide": 1536, "multipleOf": 8 },
+  "advanced": { "steps": [1, 60], "cfg": [0, 6, 0.1] },
+  "variants": {
+    "sd_xl_base_1.0.safetensors": { "id": "fp16", "label": "FP16" }
+  }
+}

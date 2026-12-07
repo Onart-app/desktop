@@ -1,0 +1,4 @@
+# torch for CUDA 12.6: NVIDIA cards and drivers the cu130 build cannot run (compute capability 5.0 to 7.4, or a driver before R580).
+# Only the torch lines of requirements.in change; uv --override swaps them when requirements.cu126.lock is compiled.
+torch==2.10.0+cu126
+torchvision==0.25.0+cu126

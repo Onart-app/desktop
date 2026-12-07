@@ -1,0 +1,23 @@
+{
+  "id": "fal-flux-1-dev",
+  "version": "1.0.0",
+  "label": "FLUX.1 [dev] (fal)",
+  "short": "falflux",
+  "engine": "fal",
+  "license": {
+    "name": "FLUX.1 [dev] on fal",
+    "commercial": "unknown",
+    "note": "Runs on fal's servers and is billed by fal; the licence text has not been checked."
+  },
+  "modes": { "t2i": { "label": "Text to image" } },
+  "features": { "negative": false, "transparent": false, "seed": true },
+  "limits": { "minSide": 256, "maxSide": 2048, "multipleOf": 16 },
+  "defaults": { "steps": 28, "cfg": 3.5 },
+  "profiles": {
+    "sketch": { "label": "Sketch", "longSide": 512, "steps": 12 },
+    "standard": { "label": "Standard", "longSide": 1024, "steps": 28 },
+    "detail": { "label": "Detail", "longSide": 1536, "steps": 36 }
+  },
+  "advanced": { "steps": [1, 50], "cfg": [1, 20, 0.5] },
+  "remote": { "provider": "fal", "endpoint": "fal-ai/flux/dev" }
+}

@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # The build scripts refuse a temp folder or a tool cache on the system drive: the runner's own work drive holds them here.
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
+      COREPACK_HOME: ${{ github.workspace }}\.cache\corepack
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.12.0
+
+      - name: Enable the pinned pnpm
+        run: |
+          corepack enable
+          pnpm --version
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint, types and tests
+        run: pnpm verify
+
+      # The leak scan of the public list, the pinned secret scanners, the imports; the commit addresses on a push (a pull request
+      # carries its author's own address, which the maintainers' merge replaces).
+      - name: Scan
+        run: node scripts/publish/scan-run.ts . --secrets .cache/tools ${{ github.event_name == 'push' && '--authors' || '' }}

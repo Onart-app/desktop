@@ -1,0 +1,74 @@
+# Engine environment: ComfyUI v0.44.2 headless + our onart_ops nodes.
+# requirements.lock is compiled from this file and committed; scripts/engine-install.ts
+# syncs it with --require-hashes and compiles it only when it is missing. By hand, from
+# engines/comfy, with uv on Windows (keep the environment the install script sets up):
+#   uv pip compile requirements.in -o requirements.lock --generate-hashes
+#     --python-version 3.12 --python-platform x86_64-pc-windows-msvc
+#     --build-constraints build-constraints.txt
+#     --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple
+#     --index-strategy unsafe-best-match --exclude-newer 2026-11-07T00:00:00Z
+# --exclude-newer resolves as of the day after the ComfyUI tag (v0.44.2, 2026-11-06), so none is newer than what upstream
+# released against. A plain compile at that date still floats the names this file leaves loose: a re-lock also passes
+# --constraint with the non-torch pins of the lock before it (setuptools and the names this file moves aside), so only the
+# names this file changes move. Every build is compiled so, rocm by the new xpu lock.
+# Changing this file or the lock is a plan task with a parity run.
+#
+# Pins (==) mirror the stack proven on this machine: Comfy Desktop's venv.
+# Unpinned names resolve as of the cutoff above.
+
+# torch built for CUDA 13.0 (driver 617.42 >= R580), from the cu130 index
+torch==2.10.0+cu130
+torchvision==0.25.0+cu130
+
+# ComfyUI v0.44.2 requirements.txt, same order. Left out, because launch.py passes
+# --front-end-root and the engine is headless: comfyui-frontend-package==1.57.6,
+# comfyui-workflow-templates==0.11.103, comfyui-embedded-docs==0.5.16.
+# torch and torchvision are pinned above; the install script checks this list against the
+# checkout's requirements.txt.
+torchsde
+numpy==2.4.1
+einops
+transformers==5.0.0
+tokenizers==0.22.2
+sentencepiece
+safetensors==0.8.0rc1
+aiohttp==3.13.3
+yarl>=1.18.0
+pyyaml
+Pillow==12.1.0
+scipy==1.17.0
+tqdm
+psutil
+alembic
+SQLAlchemy>=2.0.0
+filelock
+av==19.0.0
+comfy-kitchen==0.2.40
+comfy-aimdo==0.6.0
+requests
+simpleeval>=1.0.0
+blake3
+# "non essential" upstream; spandrel loads the ESRGAN upscaler (Remacri)
+kornia==0.8.2
+spandrel==0.4.1
+pydantic~=2.0
+pydantic-settings~=2.0
+PyOpenGL>=3.1.8
+comfy-angle
+
+# onart_ops
+transparent-background==1.3.4  # OnartCutout (InSPyReNet); its API is used directly
+timm==1.0.27  # InSPyReNet's Swin backbone
+numba==0.67.0  # pymatting's foreground estimation
+pymatting==1.1.15
+albumentations==2.0.8
+albucore==0.0.24
+opencv-python==4.13.0.92  # transparent-background
+opencv-python-headless==4.13.0.92  # albumentations and albucore; both install, as upstream
+huggingface-hub==1.3.5  # transformers and timm import it; offline (HF_HUB_OFFLINE=1)
+packaging  # imported by transparent-background and ComfyUI, declared by neither
+pytest  # runs custom_nodes/onart_ops/tests in this venv
+
+# ComfyUI-GGUF (the node pack that loads .gguf image and text-encoder files)
+gguf==0.19.0  # its reader of the format; pure Python
+protobuf  # the T5 tokenizer of the pack reads it

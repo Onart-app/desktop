@@ -1,0 +1,103 @@
+{
+  "about": "The public list of the leak scan (scripts/publish/scan.ts): what no file of the public tree may hold. A rule is a regular expression read line by line (case-folded when its flags say so); a hit prints the file, the line and the rule's id, never the matched text. `allowPaths` exempts files from one rule; `allowMatches` exempts matched texts (case-folded). `binary` rules also read the printable strings of a binary file. This file is the one the scan does not read.",
+  "selfPaths": ["scripts/publish/scan-public.json"],
+  "rules": [
+    {
+      "id": "pc-path",
+      "binary": true,
+      "flags": "i",
+      "reason": "Only this PC's own folders, in each spelling (Windows, Git Bash, WSL): a drive letter alone is no leak, a test fixture like E:\\s\\a.png passes. A folder name is split in a character class where writing it whole would name it in this public file.",
+      "pattern": "\\b[EF]:[\\\\/]+(?:Onart|Fin[X]|ComfyUI|caches|\\.pnpm-store)\\b|(?<![A-Za-z0-9_.-])/(?:mnt/)?[ef]/(?:Onart|Fin[X]|ComfyUI|caches)\\b",
+      "allowPaths": []
+    },
+    {
+      "id": "pc-user-path",
+      "binary": true,
+      "flags": "i",
+      "pattern": "(?:\\b[A-Za-z]:[\\\\/]+|(?<![A-Za-z0-9_.-])/(?:mnt/)?[a-z]/)Users[\\\\/]+(?!<|\\{|\\[|\\$|%|\\.{3}|\\*|me\\b|you\\b|user\\b|username\\b|name\\b|x\\b|test\\b|someone\\b|example|public\\b|default\\b|all users\\b)[^\\\\/\\s'\"`]+",
+      "allowPaths": []
+    },
+    {
+      "id": "dev-decision",
+      "flags": "",
+      "pattern": "\\bD-[0-9]{3,4}\\b",
+      "allowPaths": []
+    },
+    {
+      "id": "dev-reference",
+      "flags": "",
+      "pattern": "\\b(?:plans?|cards?|tasks?|specs?) [0-9]+\\.[0-9a-z]+\\b|\\b(?:sessions?|notes?|research) [0-9]+\\b|(?<![A-Z]{2,} [0-9]+ )§[0-9]|\\(T[0-9]+\\)|docs/(?:ui|architecture|brief|research|plan|tasks|decisions|sessions|specs)\\b|research/[0-9]{2,3}-",
+      "reason": "An applied migration is never edited (the runner keeps its name, and a user's database has run it): its comments stay as they were applied.",
+      "allowPaths": ["^packages/infra/src/sqlite/migrations/[0-9]+-[^/]+\\.sql$"]
+    },
+    {
+      "id": "dev-title",
+      "flags": "i",
+      "pattern": "\\bthe lead\\b|\\blead agent\\b",
+      "reason": "An applied migration is never edited (the runner keeps its name, and a user's database has run it): its comments stay as they were applied.",
+      "allowPaths": ["^packages/infra/src/sqlite/migrations/[0-9]+-[^/]+\\.sql$"]
+    },
+    {
+      "id": "dev-harness",
+      "binary": true,
+      "flags": "",
+      "pattern": "\\.claude\\b(?!/skills/onart/SKILL\\.md\\b)|\\.ship\\b|\\.bosun\\b|CLAUDE\\.md|\\.hands\\.json|\\.githooks\\b|\\bbin/(?:w|lead|map|db|choices|py|smoke|rig)\\b",
+      "reason": "The first three are ignore files that list the harness folders. The last three are product code: they name the user's own Claude Code folders (the skill install path, the client's config and instruction files), which are that client's facts, not this repository's harness. Anywhere else, exactly one path is no trace: the skill file `onart skill --install` writes into the user's project.",
+      "allowPaths": [
+        "^\\.gitignore$",
+        "^\\.prettierignore$",
+        "^\\.fallowrc\\.jsonc$",
+        "^apps/web/src/widgets/c-settings-agent/agent-clients(?:\\.test)?\\.ts$",
+        "^apps/cli/src/skill-command(?:\\.test)?\\.ts$",
+        "^apps/server/src/agent-skill(?:\\.test)?\\.ts$"
+      ]
+    },
+    {
+      "id": "dev-quote",
+      "flags": "",
+      "pattern": "\\bask:[0-9]+|[0-9]{1,2}\\.[0-9]{1,2}: ?«",
+      "allowPaths": []
+    },
+    {
+      "id": "email",
+      "flags": "",
+      "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}",
+      "allowMatches": [
+        "@example\\.test$",
+        "@users\\.noreply\\.github\\.com$",
+        "^noreply@github\\.com$",
+        "@[0-9]+x\\.(?:png|svg|jpe?g|webp)$",
+        "@evil\\.example$",
+        "^huggingface\\.co@example\\.com$"
+      ],
+      "allowPaths": [
+        "^pnpm-lock\\.yaml$",
+        "(?:^|/)(?:LICENSE|COPYING|NOTICE)[^/]*$",
+        "(?:^|/)THIRD_PARTY[^/]*$",
+        "(?:^|/)third-party\\.json$"
+      ]
+    },
+    {
+      "id": "secret-private-key",
+      "binary": true,
+      "secret": true,
+      "flags": "",
+      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+      "allowPaths": []
+    },
+    {
+      "id": "secret-token",
+      "binary": true,
+      "secret": true,
+      "flags": "",
+      "pattern": "\\bgh[pousr]_[A-Za-z0-9]{36,}\\b|\\bAKIA[0-9A-Z]{16}\\b|\\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{32,}|\\bhf_[A-Za-z0-9]{34,}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,}",
+      "allowMatches": ["example", "fake", "dummy", "placeholder", "xxxxxxxx"],
+      "allowPaths": []
+    }
+  ],
+  "secrets": {
+    "about": "The allow-list handed to gitleaks and applied to trufflehog's verified results: test values, hash pins and inline thumbnails are not secrets.",
+    "allowPaths": ["\\.test\\.ts$", "(?:^|/)fixtures?/", "(?:^|/)testing/", "^pnpm-lock\\.yaml$"],
+    "allowRegexes": ["\\b[0-9a-f]{64}\\b", "data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+"]
+  }
+}

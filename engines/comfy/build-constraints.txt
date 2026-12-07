@@ -1,0 +1,7 @@
+# Build dependencies of the engine lock. wget 3.2 (a transparent-background
+# dependency) ships only an sdist, so uv builds it with setuptools' legacy backend; this file
+# pins that backend with hashes. scripts/engine-install.ts passes it to `uv pip compile` and
+# `uv pip sync` as --build-constraints. 80.10.2 is the setuptools of Comfy Desktop's venv.
+setuptools==80.10.2 \
+    --hash=sha256:95b30ddfb717250edb492926c92b5221f7ef3fbcc2b07579bcd4a27da21d0173 \
+    --hash=sha256:8b0e9d10c784bf7d262c4e5ec5d4ec94127ce206e8738f29a437945fbc219b70

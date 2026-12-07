@@ -1,0 +1,415 @@
+{
+  "scenario": "cuda (synthetic: the recorded upscale run, ending in an execution_error)",
+  "promptId": "99961a37-4f1f-4c44-8757-179b689e3869",
+  "clientId": "0f8b23aa600b4fe9a5f08e0610442033",
+  "graph": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "rec-wide.png"
+      }
+    },
+    "2": {
+      "class_type": "UpscaleModelLoader",
+      "inputs": {
+        "model_name": "4x_foolhardy_Remacri.pth"
+      }
+    },
+    "3": {
+      "class_type": "ImageUpscaleWithModel",
+      "inputs": {
+        "upscale_model": ["2", 0],
+        "image": ["1", 0]
+      }
+    },
+    "4": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["3", 0],
+        "filename_prefix": "onart-rec"
+      }
+    }
+  },
+  "prompt": {
+    "status": 200,
+    "body": {
+      "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+      "number": 2,
+      "node_errors": {}
+    }
+  },
+  "connect": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        },
+        "sid": "0f8b23aa600b4fe9a5f08e0610442033"
+      }
+    }
+  ],
+  "run": [
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "execution_start",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "timestamp": 1792114557926
+      }
+    },
+    {
+      "type": "execution_cached",
+      "data": {
+        "nodes": [],
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "timestamp": 1792114557928
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 0,
+            "max": 1,
+            "state": "running",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": "1",
+        "display_node": "1",
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          }
+        }
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 0,
+            "max": 1,
+            "state": "running",
+            "node_id": "2",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": "2",
+        "display_node": "2",
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "2",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          }
+        }
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "2",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          },
+          "3": {
+            "value": 0,
+            "max": 1,
+            "state": "running",
+            "node_id": "3",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "3",
+            "parent_node_id": null,
+            "real_node_id": "3"
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": "3",
+        "display_node": "3",
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869"
+      }
+    },
+    {
+      "type": "progress_state",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "nodes": {
+          "1": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "1",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "1",
+            "parent_node_id": null,
+            "real_node_id": "1"
+          },
+          "2": {
+            "value": 1,
+            "max": 1,
+            "state": "finished",
+            "node_id": "2",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "2",
+            "parent_node_id": null,
+            "real_node_id": "2"
+          },
+          "3": {
+            "value": 1,
+            "max": 2,
+            "state": "running",
+            "node_id": "3",
+            "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+            "display_node_id": "3",
+            "parent_node_id": null,
+            "real_node_id": "3"
+          }
+        }
+      }
+    },
+    {
+      "type": "progress",
+      "data": {
+        "value": 1,
+        "max": 2,
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "node": "3"
+      }
+    },
+    {
+      "type": "execution_error",
+      "data": {
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+        "node_id": "3",
+        "node_type": "ImageUpscaleWithModel",
+        "executed": ["1", "2"],
+        "exception_message": "CUDA error: unknown error\nSearch for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n",
+        "exception_type": "torch.AcceleratorError",
+        "traceback": [
+          "  File \"E:\\\\MyStudio\\\\engines\\\\comfy\\\\ComfyUI\\\\execution.py\", line 534, in execute\n    output_data, output_ui, has_subgraph, has_pending_tasks = await get_output_data(...)\n"
+        ],
+        "current_inputs": {},
+        "current_outputs": ["1", "2"],
+        "timestamp": 1792114560500
+      }
+    },
+    {
+      "type": "status",
+      "data": {
+        "status": {
+          "exec_info": {
+            "queue_remaining": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "executing",
+      "data": {
+        "node": null,
+        "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869"
+      }
+    }
+  ],
+  "interruptAfter": null,
+  "history": {
+    "99961a37-4f1f-4c44-8757-179b689e3869": {
+      "prompt": [
+        2,
+        "99961a37-4f1f-4c44-8757-179b689e3869",
+        {
+          "1": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "rec-wide.png"
+            }
+          },
+          "2": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4x_foolhardy_Remacri.pth"
+            }
+          },
+          "3": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "upscale_model": ["2", 0],
+              "image": ["1", 0]
+            }
+          },
+          "4": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": ["3", 0],
+              "filename_prefix": "onart-rec"
+            }
+          }
+        },
+        {
+          "client_id": "0f8b23aa600b4fe9a5f08e0610442033",
+          "create_time": 1792114557925
+        },
+        ["4"]
+      ],
+      "outputs": {},
+      "status": {
+        "status_str": "error",
+        "completed": false,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+              "timestamp": 1792114557926
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+              "timestamp": 1792114557928
+            }
+          ],
+          [
+            "execution_error",
+            {
+              "prompt_id": "99961a37-4f1f-4c44-8757-179b689e3869",
+              "node_id": "3",
+              "node_type": "ImageUpscaleWithModel",
+              "executed": ["1", "2"],
+              "exception_message": "CUDA error: unknown error\nSearch for `cudaErrorUnknown' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n",
+              "exception_type": "torch.AcceleratorError",
+              "traceback": [
+                "  File \"E:\\\\MyStudio\\\\engines\\\\comfy\\\\ComfyUI\\\\execution.py\", line 534, in execute\n    output_data, output_ui, has_subgraph, has_pending_tasks = await get_output_data(...)\n"
+              ],
+              "current_inputs": {},
+              "current_outputs": ["1", "2"],
+              "timestamp": 1792114560500
+            }
+          ]
+        ]
+      },
+      "meta": {
+        "4": {
+          "node_id": "4",
+          "display_node": "4",
+          "parent_node": null,
+          "real_node_id": "4"
+        }
+      }
+    }
+  }
+}

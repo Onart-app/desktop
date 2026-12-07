@@ -1,0 +1,45 @@
+{
+  "name": "onart",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.12.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "eslint . --max-warnings 0 --flag unstable_native_nodejs_ts_config",
+    "typecheck": "vue-tsc --noEmit -p . && vue-tsc --noEmit -p apps/web",
+    "test": "vitest run",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
+    "@eslint/js": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-import-resolver-typescript": "catalog:",
+    "eslint-plugin-boundaries": "catalog:",
+    "eslint-plugin-check-file": "catalog:",
+    "eslint-plugin-jsdoc": "catalog:",
+    "eslint-plugin-vue": "catalog:",
+    "fallow": "catalog:",
+    "postcss-html": "catalog:",
+    "postcss-sass": "catalog:",
+    "prettier": "catalog:",
+    "stylelint": "catalog:",
+    "stylelint-declaration-strict-value": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:",
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
+  },
+  "license": "GPL-3.0-or-later"
+}

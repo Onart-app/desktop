@@ -1,0 +1,2008 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`detail areas on flux1-dev > draws each area in a chain of its own: crop, enlarge, sample, scale back, match colour, composite 1`] = `
+{
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1320": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "1400": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 400,
+      "image": [
+        "1311",
+        0,
+      ],
+      "width": 300,
+      "x": 100,
+      "y": 120,
+    },
+  },
+  "1401": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1400",
+        0,
+      ],
+    },
+  },
+  "1402": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1401",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 768,
+    },
+  },
+  "1403": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1402",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "1404": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 260,
+      "image": [
+        "1320",
+        0,
+      ],
+      "width": 200,
+      "x": 150,
+      "y": 190,
+    },
+  },
+  "1405": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1416",
+        0,
+      ],
+    },
+  },
+  "1406": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1416",
+        0,
+      ],
+      "upscale_method": "bilinear",
+      "width": 768,
+    },
+  },
+  "1407": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1406",
+        0,
+      ],
+    },
+  },
+  "1408": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1407",
+        0,
+      ],
+      "samples": [
+        "1403",
+        0,
+      ],
+    },
+  },
+  "1409": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1421",
+        0,
+      ],
+    },
+  },
+  "1410": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 400,
+      "image": [
+        "1409",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 300,
+    },
+  },
+  "1411": {
+    "class_type": "ColorTransfer",
+    "inputs": {
+      "image_ref": [
+        "1401",
+        0,
+      ],
+      "image_target": [
+        "1410",
+        0,
+      ],
+      "method": "reinhard_lab",
+      "source_stats": "per_frame",
+      "strength": 1,
+    },
+  },
+  "1412": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1405",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "1411",
+        0,
+      ],
+      "x": 100,
+      "y": 120,
+    },
+  },
+  "1413": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "green",
+      "image": [
+        "1404",
+        0,
+      ],
+    },
+  },
+  "1414": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1418",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1415": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1414",
+        0,
+      ],
+    },
+  },
+  "1416": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 16,
+      "image": [
+        "1415",
+        0,
+      ],
+      "sigma": 5.3,
+    },
+  },
+  "1417": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "height": 400,
+      "value": 0,
+      "width": 300,
+    },
+  },
+  "1418": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "1417",
+        0,
+      ],
+      "operation": "add",
+      "source": [
+        "1413",
+        0,
+      ],
+      "x": 50,
+      "y": 70,
+    },
+  },
+  "1420": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 0.5,
+      "latent_image": [
+        "1408",
+        0,
+      ],
+      "model": [
+        "194:46",
+        0,
+      ],
+      "negative": [
+        "194:52",
+        0,
+      ],
+      "positive": [
+        "194:49",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "1421": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "1420",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "1500": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 500,
+      "image": [
+        "1412",
+        0,
+      ],
+      "width": 500,
+      "x": 2500,
+      "y": 1500,
+    },
+  },
+  "1501": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1500",
+        0,
+      ],
+    },
+  },
+  "1502": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1501",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+    },
+  },
+  "1503": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1502",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "1504": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 60,
+      "image": [
+        "1320",
+        0,
+      ],
+      "width": 40,
+      "x": 2650,
+      "y": 1650,
+    },
+  },
+  "1505": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1516",
+        0,
+      ],
+    },
+  },
+  "1506": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1516",
+        0,
+      ],
+      "upscale_method": "bilinear",
+      "width": 1024,
+    },
+  },
+  "1507": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1506",
+        0,
+      ],
+    },
+  },
+  "1508": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1507",
+        0,
+      ],
+      "samples": [
+        "1503",
+        0,
+      ],
+    },
+  },
+  "1509": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1521",
+        0,
+      ],
+    },
+  },
+  "1510": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 500,
+      "image": [
+        "1509",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 500,
+    },
+  },
+  "1511": {
+    "class_type": "ColorTransfer",
+    "inputs": {
+      "image_ref": [
+        "1501",
+        0,
+      ],
+      "image_target": [
+        "1510",
+        0,
+      ],
+      "method": "reinhard_lab",
+      "source_stats": "per_frame",
+      "strength": 1,
+    },
+  },
+  "1512": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1412",
+        0,
+      ],
+      "mask": [
+        "1505",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "1511",
+        0,
+      ],
+      "x": 2500,
+      "y": 1500,
+    },
+  },
+  "1513": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "green",
+      "image": [
+        "1504",
+        0,
+      ],
+    },
+  },
+  "1514": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1518",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1515": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1514",
+        0,
+      ],
+    },
+  },
+  "1516": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 3,
+      "image": [
+        "1515",
+        0,
+      ],
+      "sigma": 1,
+    },
+  },
+  "1517": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "height": 500,
+      "value": 0,
+      "width": 500,
+    },
+  },
+  "1518": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "1517",
+        0,
+      ],
+      "operation": "add",
+      "source": [
+        "1513",
+        0,
+      ],
+      "x": 150,
+      "y": 150,
+    },
+  },
+  "1520": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 0.5,
+      "latent_image": [
+        "1508",
+        0,
+      ],
+      "model": [
+        "194:46",
+        0,
+      ],
+      "negative": [
+        "194:52",
+        0,
+      ],
+      "positive": [
+        "194:49",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "1521": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "1520",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "194:45": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "194:46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "194:47": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "device": "default",
+      "type": "flux",
+    },
+  },
+  "194:49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "194:47",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "194:52": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "194:49",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "1512",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`detail areas on sdxl-base > draws each area in a chain of its own: crop, enlarge, sample, scale back, match colour, composite 1`] = `
+{
+  "10": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "",
+    },
+  },
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1320": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "1400": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 400,
+      "image": [
+        "1311",
+        0,
+      ],
+      "width": 300,
+      "x": 100,
+      "y": 120,
+    },
+  },
+  "1401": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1400",
+        0,
+      ],
+    },
+  },
+  "1402": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1401",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 768,
+    },
+  },
+  "1403": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1402",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "1404": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 260,
+      "image": [
+        "1320",
+        0,
+      ],
+      "width": 200,
+      "x": 150,
+      "y": 190,
+    },
+  },
+  "1405": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1416",
+        0,
+      ],
+    },
+  },
+  "1406": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1416",
+        0,
+      ],
+      "upscale_method": "bilinear",
+      "width": 768,
+    },
+  },
+  "1407": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1406",
+        0,
+      ],
+    },
+  },
+  "1408": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1407",
+        0,
+      ],
+      "samples": [
+        "1403",
+        0,
+      ],
+    },
+  },
+  "1409": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1421",
+        0,
+      ],
+    },
+  },
+  "1410": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 400,
+      "image": [
+        "1409",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 300,
+    },
+  },
+  "1411": {
+    "class_type": "ColorTransfer",
+    "inputs": {
+      "image_ref": [
+        "1401",
+        0,
+      ],
+      "image_target": [
+        "1410",
+        0,
+      ],
+      "method": "reinhard_lab",
+      "source_stats": "per_frame",
+      "strength": 1,
+    },
+  },
+  "1412": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1405",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "1411",
+        0,
+      ],
+      "x": 100,
+      "y": 120,
+    },
+  },
+  "1413": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "green",
+      "image": [
+        "1404",
+        0,
+      ],
+    },
+  },
+  "1414": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1418",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1415": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1414",
+        0,
+      ],
+    },
+  },
+  "1416": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 16,
+      "image": [
+        "1415",
+        0,
+      ],
+      "sigma": 5.3,
+    },
+  },
+  "1417": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "height": 400,
+      "value": 0,
+      "width": 300,
+    },
+  },
+  "1418": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "1417",
+        0,
+      ],
+      "operation": "add",
+      "source": [
+        "1413",
+        0,
+      ],
+      "x": 50,
+      "y": 70,
+    },
+  },
+  "1420": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 7,
+      "denoise": 0.5,
+      "latent_image": [
+        "1408",
+        0,
+      ],
+      "model": [
+        "15",
+        0,
+      ],
+      "negative": [
+        "11",
+        0,
+      ],
+      "positive": [
+        "10",
+        0,
+      ],
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "1421": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "1420",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "15": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors",
+    },
+  },
+  "1500": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 500,
+      "image": [
+        "1412",
+        0,
+      ],
+      "width": 500,
+      "x": 2500,
+      "y": 1500,
+    },
+  },
+  "1501": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1500",
+        0,
+      ],
+    },
+  },
+  "1502": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1501",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 1024,
+    },
+  },
+  "1503": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1502",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "1504": {
+    "class_type": "ImageCrop",
+    "inputs": {
+      "height": 60,
+      "image": [
+        "1320",
+        0,
+      ],
+      "width": 40,
+      "x": 2650,
+      "y": 1650,
+    },
+  },
+  "1505": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1516",
+        0,
+      ],
+    },
+  },
+  "1506": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 1024,
+      "image": [
+        "1516",
+        0,
+      ],
+      "upscale_method": "bilinear",
+      "width": 1024,
+    },
+  },
+  "1507": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1506",
+        0,
+      ],
+    },
+  },
+  "1508": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1507",
+        0,
+      ],
+      "samples": [
+        "1503",
+        0,
+      ],
+    },
+  },
+  "1509": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "1521",
+        0,
+      ],
+    },
+  },
+  "1510": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "crop": "disabled",
+      "height": 500,
+      "image": [
+        "1509",
+        0,
+      ],
+      "upscale_method": "lanczos",
+      "width": 500,
+    },
+  },
+  "1511": {
+    "class_type": "ColorTransfer",
+    "inputs": {
+      "image_ref": [
+        "1501",
+        0,
+      ],
+      "image_target": [
+        "1510",
+        0,
+      ],
+      "method": "reinhard_lab",
+      "source_stats": "per_frame",
+      "strength": 1,
+    },
+  },
+  "1512": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1412",
+        0,
+      ],
+      "mask": [
+        "1505",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "1511",
+        0,
+      ],
+      "x": 2500,
+      "y": 1500,
+    },
+  },
+  "1513": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "green",
+      "image": [
+        "1504",
+        0,
+      ],
+    },
+  },
+  "1514": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1518",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1515": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1514",
+        0,
+      ],
+    },
+  },
+  "1516": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 3,
+      "image": [
+        "1515",
+        0,
+      ],
+      "sigma": 1,
+    },
+  },
+  "1517": {
+    "class_type": "SolidMask",
+    "inputs": {
+      "height": 500,
+      "value": 0,
+      "width": 500,
+    },
+  },
+  "1518": {
+    "class_type": "MaskComposite",
+    "inputs": {
+      "destination": [
+        "1517",
+        0,
+      ],
+      "operation": "add",
+      "source": [
+        "1513",
+        0,
+      ],
+      "x": 150,
+      "y": 150,
+    },
+  },
+  "1520": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 7,
+      "denoise": 0.5,
+      "latent_image": [
+        "1508",
+        0,
+      ],
+      "model": [
+        "15",
+        0,
+      ],
+      "negative": [
+        "11",
+        0,
+      ],
+      "positive": [
+        "10",
+        0,
+      ],
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "1521": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "1520",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "1512",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`remove areas on flux1-dev > repaints the blue channel from its own text before the red one, in a graph the engine accepts 1`] = `
+{
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1318",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1318",
+        1,
+      ],
+      "image": [
+        "1318",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "194:51",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "1318": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "8012",
+        0,
+      ],
+    },
+  },
+  "194:45": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "194:46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "194:47": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "device": "default",
+      "type": "flux",
+    },
+  },
+  "194:49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "194:47",
+        0,
+      ],
+      "text": "a red hat",
+    },
+  },
+  "194:50": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "model": [
+        "194:46",
+        0,
+      ],
+      "negative": [
+        "194:52",
+        0,
+      ],
+      "positive": [
+        "194:49",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "194:51": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "194:50",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "194:52": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "194:49",
+        0,
+      ],
+    },
+  },
+  "8001": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "8003": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "8001",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "8004": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "8005": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "blue",
+      "image": [
+        "8004",
+        0,
+      ],
+    },
+  },
+  "8006": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "8005",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "8007": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "8006",
+        0,
+      ],
+    },
+  },
+  "8008": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "8007",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "8009": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "8008",
+        0,
+      ],
+    },
+  },
+  "8010": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "8009",
+        0,
+      ],
+      "samples": [
+        "8003",
+        0,
+      ],
+    },
+  },
+  "8011": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "8001",
+        1,
+      ],
+      "image": [
+        "8001",
+        0,
+      ],
+    },
+  },
+  "8012": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "8011",
+        0,
+      ],
+      "mask": [
+        "8009",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "8021",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "8020": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "8010",
+        0,
+      ],
+      "model": [
+        "194:46",
+        0,
+      ],
+      "negative": [
+        "8024",
+        0,
+      ],
+      "positive": [
+        "8023",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "8021": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "8020",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "8023": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "194:47",
+        0,
+      ],
+      "text": "remove the lamp",
+    },
+  },
+  "8024": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "8023",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`remove areas on sdxl-base > repaints the blue channel from its own text before the red one, in a graph the engine accepts 1`] = `
+{
+  "10": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "a red hat",
+    },
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "",
+    },
+  },
+  "12": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 7,
+      "denoise": 1,
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "model": [
+        "15",
+        0,
+      ],
+      "negative": [
+        "11",
+        0,
+      ],
+      "positive": [
+        "10",
+        0,
+      ],
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1318",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1318",
+        1,
+      ],
+      "image": [
+        "1318",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "14",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "1318": {
+    "class_type": "SplitImageWithAlpha",
+    "inputs": {
+      "image": [
+        "8012",
+        0,
+      ],
+    },
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "12",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "15": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors",
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+  "8001": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+    },
+  },
+  "8003": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "8001",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "8004": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+    },
+  },
+  "8005": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "blue",
+      "image": [
+        "8004",
+        0,
+      ],
+    },
+  },
+  "8006": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "8005",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "8007": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "8006",
+        0,
+      ],
+    },
+  },
+  "8008": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "8007",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "8009": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "8008",
+        0,
+      ],
+    },
+  },
+  "8010": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "8009",
+        0,
+      ],
+      "samples": [
+        "8003",
+        0,
+      ],
+    },
+  },
+  "8011": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "8001",
+        1,
+      ],
+      "image": [
+        "8001",
+        0,
+      ],
+    },
+  },
+  "8012": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "8011",
+        0,
+      ],
+      "mask": [
+        "8009",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "8021",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "8020": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 7,
+      "denoise": 1,
+      "latent_image": [
+        "8010",
+        0,
+      ],
+      "model": [
+        "15",
+        0,
+      ],
+      "negative": [
+        "11",
+        0,
+      ],
+      "positive": [
+        "8023",
+        0,
+      ],
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "8021": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "8020",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "8023": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "remove the lamp",
+    },
+  },
+}
+`;

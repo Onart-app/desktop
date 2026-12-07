@@ -1,0 +1,22 @@
+{
+  "id": "anima-preview",
+  "label": "Anima preview",
+  "short": "anima",
+  "template": "image_anima_preview",
+  "maker": "CircleStone Labs",
+  "params": "2B",
+  "card": "circlestone-labs/Anima",
+  "rank": 130,
+  "date": "2026-01-29",
+  "license": {
+    "name": "CircleStone Labs Non-Commercial License v1.2",
+    "commercial": "outputs",
+    "note": "Read from LICENSE.md of circlestone-labs/Anima, 2026-10-20: the model may not be used for commercial or production purposes (section 5a), but Outputs may be used for any purpose including commercial (section 2e, 5a exception).",
+    "url": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "lighttaew2_1",
+  "limits": { "minSide": 512, "maxSide": 1536, "multipleOf": 16 },
+  "advanced": { "steps": [1, 60], "cfg": [0, 6, 0.1] },
+  "negative": "worst quality, low quality, score_1, score_2, score_3, artist name, blurry, jpeg artifacts, chromatic aberration"
+}

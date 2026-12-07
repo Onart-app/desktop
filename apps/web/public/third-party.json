@@ -1,0 +1,2083 @@
+{
+  "packages": [
+    {
+      "name": "@babel/helper-string-parser",
+      "version": "7.29.7, 8.0.6",
+      "license": "MIT",
+      "url": "https://babel.dev/docs/en/next/babel-helper-string-parser",
+      "source": "npm"
+    },
+    {
+      "name": "@babel/helper-validator-identifier",
+      "version": "7.29.7, 8.0.6",
+      "license": "MIT",
+      "url": "https://github.com/babel/babel#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@babel/parser",
+      "version": "7.29.9, 8.0.7",
+      "license": "MIT",
+      "url": "https://babel.dev/docs/en/next/babel-parser",
+      "source": "npm"
+    },
+    {
+      "name": "@babel/types",
+      "version": "7.29.8, 8.0.6",
+      "license": "MIT",
+      "url": "https://babel.dev/docs/en/next/babel-types",
+      "source": "npm"
+    },
+    {
+      "name": "@electron-internal/extract-zip",
+      "version": "1.0.5",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/electron/extract-zip#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@electron/get",
+      "version": "5.1.0",
+      "license": "MIT",
+      "url": "https://github.com/electron/get#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@hono/node-server",
+      "version": "2.1.5",
+      "license": "MIT",
+      "url": "https://github.com/honojs/node-server",
+      "source": "npm"
+    },
+    {
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://github.com/lovell/colour#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@jridgewell/gen-mapping",
+      "version": "0.3.13",
+      "license": "MIT",
+      "url": "https://github.com/jridgewell/sourcemaps/tree/main/packages/gen-mapping",
+      "source": "npm"
+    },
+    {
+      "name": "@jridgewell/remapping",
+      "version": "2.3.5",
+      "license": "MIT",
+      "url": "https://github.com/jridgewell/sourcemaps/tree/main/packages/remapping",
+      "source": "npm"
+    },
+    {
+      "name": "@jridgewell/resolve-uri",
+      "version": "3.1.2",
+      "license": "MIT",
+      "url": "https://github.com/jridgewell/resolve-uri#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@jridgewell/sourcemap-codec",
+      "version": "1.6.0",
+      "license": "MIT",
+      "url": "https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec",
+      "source": "npm"
+    },
+    {
+      "name": "@jridgewell/trace-mapping",
+      "version": "0.3.31",
+      "license": "MIT",
+      "url": "https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping",
+      "source": "npm"
+    },
+    {
+      "name": "@leichtgewicht/ip-codec",
+      "version": "2.0.5",
+      "license": "MIT",
+      "url": "https://github.com/martinheidegger/ip-codec#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/client",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/contract",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/interop",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/server",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/shared",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server-aws-lambda",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server-fastify",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server-fetch",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server-node",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/standard-server-peer",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.com",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/tanstack-query",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@orpc/vue-query",
+      "version": "1.15.7",
+      "license": "MIT",
+      "url": "https://orpc.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@pinojs/redact",
+      "version": "0.4.0",
+      "license": "MIT",
+      "url": "https://github.com/pinojs/redact#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@standard-schema/spec",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://standardschema.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@tanstack/match-sorter-utils",
+      "version": "9.2.6",
+      "license": "MIT",
+      "url": "https://tanstack.com/table",
+      "source": "npm"
+    },
+    {
+      "name": "@tanstack/query-core",
+      "version": "5.104.3",
+      "license": "MIT",
+      "url": "https://tanstack.com/query",
+      "source": "npm"
+    },
+    {
+      "name": "@tanstack/vue-query",
+      "version": "5.104.3",
+      "license": "MIT",
+      "url": "https://tanstack.com/query",
+      "source": "npm"
+    },
+    {
+      "name": "@types/estree",
+      "version": "1.0.9",
+      "license": "MIT",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree",
+      "source": "npm"
+    },
+    {
+      "name": "@types/node",
+      "version": "24.19.2",
+      "license": "MIT",
+      "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node",
+      "source": "npm"
+    },
+    {
+      "name": "@vue-macros/common",
+      "version": "3.1.4",
+      "license": "MIT",
+      "url": "https://vue-macros.dev",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/compiler-core",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/compiler-core#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/compiler-dom",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/compiler-dom#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/compiler-sfc",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/compiler-sfc#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/compiler-ssr",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/compiler-ssr#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/devtools-api",
+      "version": "6.6.4, 8.2.1",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/devtools#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/devtools-kit",
+      "version": "8.2.1",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/devtools#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/devtools-shared",
+      "version": "8.2.1",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/devtools#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/reactivity",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/reactivity#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/runtime-core",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/runtime-core#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/runtime-dom",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/runtime-dom#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/server-renderer",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/server-renderer#readme",
+      "source": "npm"
+    },
+    {
+      "name": "@vue/shared",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://github.com/vuejs/core/tree/main/packages/shared#readme",
+      "source": "npm"
+    },
+    {
+      "name": "acorn",
+      "version": "8.19.0",
+      "license": "MIT",
+      "url": "https://github.com/acornjs/acorn",
+      "source": "npm"
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "license": "PSF-2.0",
+      "url": "https://github.com/aio-libs/aiohappyeyeballs",
+      "source": "python"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.13.3",
+      "license": "Apache-2.0 AND MIT",
+      "url": "https://github.com/aio-libs/aiohttp",
+      "source": "python"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/aio-libs/aiosignal",
+      "source": "python"
+    },
+    {
+      "name": "albucore",
+      "version": "0.0.24",
+      "license": "MIT",
+      "url": "https://pypi.org/project/albucore/",
+      "source": "python"
+    },
+    {
+      "name": "albumentations",
+      "version": "2.0.8",
+      "license": "MIT",
+      "url": "https://albumentations.ai",
+      "source": "python"
+    },
+    {
+      "name": "alembic",
+      "version": "1.20.0",
+      "license": "MIT",
+      "url": "https://alembic.sqlalchemy.org",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1010",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1011",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1012",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1030",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1031",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1032",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1033",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1034",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1035",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1036",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1100",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1101",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1102",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1103",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx110x",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1150",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1151",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1152",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1153",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx115x",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx12-0",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1200",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx1201",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx908",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "amd-torch-device-gfx90a",
+      "version": "2.11.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.5",
+      "license": "MIT",
+      "url": "https://github.com/fastapi/annotated-doc",
+      "source": "python"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "license": "MIT",
+      "url": "https://github.com/annotated-types/annotated-types",
+      "source": "python"
+    },
+    {
+      "name": "anyio",
+      "version": "4.15.1",
+      "license": "MIT",
+      "url": "https://github.com/agronholm/anyio",
+      "source": "python"
+    },
+    {
+      "name": "ast-kit",
+      "version": "2.2.0, 3.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sxzz/ast-kit#readme",
+      "source": "npm"
+    },
+    {
+      "name": "ast-walker-scope",
+      "version": "0.10.0",
+      "license": "MIT",
+      "url": "https://github.com/sxzz/ast-walker-scope#readme",
+      "source": "npm"
+    },
+    {
+      "name": "atomic-sleep",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://github.com/davidmarkclements/atomic-sleep#readme",
+      "source": "npm"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "license": "MIT",
+      "url": "https://github.com/python-attrs/attrs",
+      "source": "python"
+    },
+    {
+      "name": "av",
+      "version": "19.0.0",
+      "license": "BSD-3-Clause",
+      "url": "https://pyav.basswood.io",
+      "source": "python"
+    },
+    {
+      "name": "beautifulsoup4",
+      "version": "4.15.0",
+      "license": "MIT",
+      "url": "https://www.crummy.com/software/BeautifulSoup/bs4/",
+      "source": "python"
+    },
+    {
+      "name": "birpc",
+      "version": "2.9.0",
+      "license": "MIT",
+      "url": "https://github.com/antfu-collective/birpc#readme",
+      "source": "npm"
+    },
+    {
+      "name": "blake3",
+      "version": "1.0.11",
+      "license": "CC0-1.0 OR Apache-2.0",
+      "url": "https://github.com/oconnor663/blake3-py",
+      "source": "python"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.7.22",
+      "license": "MPL-2.0",
+      "url": "https://github.com/certifi/python-certifi",
+      "source": "python"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "license": "MIT",
+      "url": "https://pypi.org/project/charset-normalizer/",
+      "source": "python"
+    },
+    {
+      "name": "chokidar",
+      "version": "5.0.0",
+      "license": "MIT",
+      "url": "https://github.com/paulmillr/chokidar",
+      "source": "npm"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/tartley/colorama",
+      "source": "python"
+    },
+    {
+      "name": "comfy-aimdo",
+      "version": "0.6.0",
+      "license": "Unknown",
+      "url": "https://github.com/Comfy-Org/comfy-aimdo",
+      "source": "python"
+    },
+    {
+      "name": "comfy-angle",
+      "version": "0.1.1",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/Comfy-Org/comfy-angle",
+      "source": "python"
+    },
+    {
+      "name": "comfy-kitchen",
+      "version": "0.2.40",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Comfy-Org/comfy-kitchen",
+      "source": "python"
+    },
+    {
+      "name": "confbox",
+      "version": "0.1.8, 0.3.1",
+      "license": "MIT",
+      "url": "https://github.com/unjs/confbox#readme",
+      "source": "npm"
+    },
+    {
+      "name": "cookie",
+      "version": "1.1.1",
+      "license": "MIT",
+      "url": "https://github.com/jshttp/cookie#readme",
+      "source": "npm"
+    },
+    {
+      "name": "csstype",
+      "version": "3.2.3",
+      "license": "MIT",
+      "url": "https://github.com/frenic/csstype#readme",
+      "source": "npm"
+    },
+    {
+      "name": "debug",
+      "version": "4.4.3",
+      "license": "MIT",
+      "url": "https://github.com/debug-js/debug#readme",
+      "source": "npm"
+    },
+    {
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/lovell/detect-libc#readme",
+      "source": "npm"
+    },
+    {
+      "name": "dns-packet",
+      "version": "5.6.1",
+      "license": "MIT",
+      "url": "https://github.com/mafintosh/dns-packet",
+      "source": "npm"
+    },
+    {
+      "name": "dom-serializer",
+      "version": "3.1.1",
+      "license": "MIT",
+      "url": "https://github.com/cheeriojs/dom-serializer#readme",
+      "source": "npm"
+    },
+    {
+      "name": "domelementtype",
+      "version": "3.0.0",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/fb55/domelementtype#readme",
+      "source": "npm"
+    },
+    {
+      "name": "domhandler",
+      "version": "6.0.1",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/fb55/domhandler#readme",
+      "source": "npm"
+    },
+    {
+      "name": "domutils",
+      "version": "4.0.2",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/fb55/domutils#readme",
+      "source": "npm"
+    },
+    {
+      "name": "dpcpp-cpp-rt",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/dpc-compiler.html",
+      "source": "python"
+    },
+    {
+      "name": "easydict",
+      "version": "1.13",
+      "license": "LGPL-3.0-only",
+      "url": "https://github.com/makinacorpus/easydict",
+      "source": "python"
+    },
+    {
+      "name": "einops",
+      "version": "0.8.2",
+      "license": "MIT",
+      "url": "https://github.com/arogozhnikov/einops",
+      "source": "python"
+    },
+    {
+      "name": "electron",
+      "version": "44.9.0",
+      "license": "MIT",
+      "url": "https://github.com/electron/electron#readme",
+      "source": "npm"
+    },
+    {
+      "name": "entities",
+      "version": "7.0.1, 8.1.0",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/fb55/entities#readme",
+      "source": "npm"
+    },
+    {
+      "name": "env-paths",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/env-paths#readme",
+      "source": "npm"
+    },
+    {
+      "name": "estree-walker",
+      "version": "2.0.2, 3.0.3",
+      "license": "MIT",
+      "url": "https://github.com/Rich-Harris/estree-walker#readme",
+      "source": "npm"
+    },
+    {
+      "name": "exsolve",
+      "version": "1.1.3",
+      "license": "MIT",
+      "url": "https://github.com/unjs/exsolve#readme",
+      "source": "npm"
+    },
+    {
+      "name": "fdir",
+      "version": "6.5.0",
+      "license": "MIT",
+      "url": "https://github.com/thecodrr/fdir#readme",
+      "source": "npm"
+    },
+    {
+      "name": "filelock",
+      "version": "4.1.1",
+      "license": "MIT",
+      "url": "https://github.com/tox-dev/py-filelock",
+      "source": "python"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/aio-libs/frozenlist",
+      "source": "python"
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/fsspec/filesystem_spec",
+      "source": "python"
+    },
+    {
+      "name": "gdown",
+      "version": "6.4.2",
+      "license": "MIT",
+      "url": "https://github.com/wkentaro/gdown",
+      "source": "python"
+    },
+    {
+      "name": "gguf",
+      "version": "0.19.0",
+      "license": "MIT",
+      "url": "https://ggml.ai",
+      "source": "python"
+    },
+    {
+      "name": "graceful-fs",
+      "version": "4.2.11",
+      "license": "ISC",
+      "url": "https://github.com/isaacs/node-graceful-fs#readme",
+      "source": "npm"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "license": "MIT",
+      "url": "https://github.com/python-hyper/h11",
+      "source": "python"
+    },
+    {
+      "name": "hf-xet",
+      "version": "1.7.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/xet-core",
+      "source": "python"
+    },
+    {
+      "name": "hono",
+      "version": "4.13.13",
+      "license": "MIT",
+      "url": "https://hono.dev",
+      "source": "npm"
+    },
+    {
+      "name": "hookable",
+      "version": "5.5.3",
+      "license": "MIT",
+      "url": "https://github.com/unjs/hookable#readme",
+      "source": "npm"
+    },
+    {
+      "name": "htmlparser2",
+      "version": "12.0.0",
+      "license": "MIT",
+      "url": "https://github.com/fb55/htmlparser2#readme",
+      "source": "npm"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "license": "BSD-3-Clause",
+      "url": "https://www.encode.io/httpcore/",
+      "source": "python"
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/encode/httpx",
+      "source": "python"
+    },
+    {
+      "name": "huggingface-hub",
+      "version": "1.3.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/huggingface_hub",
+      "source": "python"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/kjd/idna",
+      "source": "python"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "license": "MIT",
+      "url": "https://github.com/pytest-dev/iniconfig",
+      "source": "python"
+    },
+    {
+      "name": "intel-cmplr-lib-rt",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/base-toolkit.html",
+      "source": "python"
+    },
+    {
+      "name": "intel-cmplr-lib-ur",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/base-toolkit.html",
+      "source": "python"
+    },
+    {
+      "name": "intel-cmplr-lic-rt",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/base-toolkit.html",
+      "source": "python"
+    },
+    {
+      "name": "intel-opencl-rt",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/opencl-sdk/overview.html",
+      "source": "python"
+    },
+    {
+      "name": "intel-openmp",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/dpc-compiler.html",
+      "source": "python"
+    },
+    {
+      "name": "intel-pti",
+      "version": "0.15.0",
+      "license": "Other/Proprietary License",
+      "url": "https://software.intel.com/en-us/articles/empowering-science-with-high-performance-python",
+      "source": "python"
+    },
+    {
+      "name": "intel-sycl-rt",
+      "version": "2025.3.1",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/dpc-compiler.html",
+      "source": "python"
+    },
+    {
+      "name": "jinja2",
+      "version": "3.1.6",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/jinja/",
+      "source": "python"
+    },
+    {
+      "name": "kornia",
+      "version": "0.8.2",
+      "license": "Apache-2.0",
+      "url": "https://kornia.github.io/",
+      "source": "python"
+    },
+    {
+      "name": "kornia-rs",
+      "version": "0.2.0",
+      "license": "Apache-2.0",
+      "url": "http://kornia.org",
+      "source": "python"
+    },
+    {
+      "name": "llvmlite",
+      "version": "0.49.0",
+      "license": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+      "url": "http://llvmlite.readthedocs.io",
+      "source": "python"
+    },
+    {
+      "name": "Lobe Icons (logos Simple Icons lacks: agent tools, the fal mark)",
+      "version": "1.102.0",
+      "license": "MIT",
+      "url": "https://github.com/lobehub/lobe-icons",
+      "source": "bundled"
+    },
+    {
+      "name": "local-pkg",
+      "version": "1.2.1",
+      "license": "MIT",
+      "url": "https://github.com/antfu-collective/local-pkg#readme",
+      "source": "npm"
+    },
+    {
+      "name": "magic-string",
+      "version": "0.30.21, 1.4.3",
+      "license": "MIT",
+      "url": "https://github.com/Rich-Harris/magic-string#readme",
+      "source": "npm"
+    },
+    {
+      "name": "magic-string-ast",
+      "version": "1.0.3",
+      "license": "MIT",
+      "url": "https://github.com/sxzz/magic-string-ast#readme",
+      "source": "npm"
+    },
+    {
+      "name": "mako",
+      "version": "1.4.3",
+      "license": "MIT",
+      "url": "https://www.makotemplates.org/",
+      "source": "python"
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.2.0",
+      "license": "MIT",
+      "url": "https://github.com/executablebooks/markdown-it-py",
+      "source": "python"
+    },
+    {
+      "name": "marked",
+      "version": "18.2.0",
+      "license": "MIT",
+      "url": "https://marked.js.org",
+      "source": "npm"
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/pallets/markupsafe/",
+      "source": "python"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "license": "MIT",
+      "url": "https://github.com/executablebooks/mdurl",
+      "source": "python"
+    },
+    {
+      "name": "Microsoft Visual C++ runtime (msvcp140, vcruntime140)",
+      "version": "14",
+      "license": "Microsoft Visual C++ Redistributable terms",
+      "url": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist",
+      "source": "bundled"
+    },
+    {
+      "name": "mkl",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "mlly",
+      "version": "1.8.2",
+      "license": "MIT",
+      "url": "https://github.com/unjs/mlly#readme",
+      "source": "npm"
+    },
+    {
+      "name": "mpmath",
+      "version": "1.3.0",
+      "license": "BSD-3-Clause",
+      "url": "http://mpmath.org/",
+      "source": "python"
+    },
+    {
+      "name": "ms",
+      "version": "2.1.3",
+      "license": "MIT",
+      "url": "https://github.com/vercel/ms#readme",
+      "source": "npm"
+    },
+    {
+      "name": "muggle-string",
+      "version": "0.4.1",
+      "license": "MIT",
+      "url": "https://github.com/johnsoncodehk/muggle-string#readme",
+      "source": "npm"
+    },
+    {
+      "name": "multicast-dns",
+      "version": "7.2.5",
+      "license": "MIT",
+      "url": "https://github.com/mafintosh/multicast-dns",
+      "source": "npm"
+    },
+    {
+      "name": "multidict",
+      "version": "6.9.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/aio-libs/multidict",
+      "source": "python"
+    },
+    {
+      "name": "nanoid",
+      "version": "3.3.20",
+      "license": "MIT",
+      "url": "https://github.com/ai/nanoid#readme",
+      "source": "npm"
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "license": "BSD-3-Clause",
+      "url": "https://networkx.org/",
+      "source": "python"
+    },
+    {
+      "name": "nobg (FeyNobg cut-out model code, ported into the engine’s node pack)",
+      "version": "0.3.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/feyninc/nobg",
+      "source": "bundled"
+    },
+    {
+      "name": "nostics",
+      "version": "1.3.0",
+      "license": "MIT",
+      "url": "https://github.com/vercel-labs/nostics#readme",
+      "source": "npm"
+    },
+    {
+      "name": "numba",
+      "version": "0.67.0",
+      "license": "BSD License",
+      "url": "https://numba.pydata.org",
+      "source": "python"
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.1",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "url": "https://numpy.org",
+      "source": "python"
+    },
+    {
+      "name": "on-exit-leak-free",
+      "version": "2.1.2",
+      "license": "MIT",
+      "url": "https://github.com/mcollina/on-exit-or-gc#readme",
+      "source": "npm"
+    },
+    {
+      "name": "onemkl-license",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "onemkl-sycl-blas",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "onemkl-sycl-dft",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "onemkl-sycl-lapack",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "onemkl-sycl-rng",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "onemkl-sycl-sparse",
+      "version": "2025.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html",
+      "source": "python"
+    },
+    {
+      "name": "openapi-types",
+      "version": "12.1.3",
+      "license": "MIT",
+      "url": "https://github.com/kogosoftwarellc/open-api/tree/master/packages/openapi-types#readme",
+      "source": "npm"
+    },
+    {
+      "name": "opencv-python",
+      "version": "4.13.0.92",
+      "license": "Apache-2.0",
+      "url": "https://github.com/opencv/opencv-python",
+      "source": "python"
+    },
+    {
+      "name": "opencv-python-headless",
+      "version": "4.13.0.92",
+      "license": "Apache-2.0",
+      "url": "https://github.com/opencv/opencv-python",
+      "source": "python"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "url": "https://github.com/pypa/packaging",
+      "source": "python"
+    },
+    {
+      "name": "pathe",
+      "version": "2.0.3",
+      "license": "MIT",
+      "url": "https://github.com/unjs/pathe#readme",
+      "source": "npm"
+    },
+    {
+      "name": "perfect-debounce",
+      "version": "2.1.0",
+      "license": "MIT",
+      "url": "https://github.com/unjs/perfect-debounce#readme",
+      "source": "npm"
+    },
+    {
+      "name": "picocolors",
+      "version": "1.1.1",
+      "license": "ISC",
+      "url": "https://github.com/alexeyraspopov/picocolors#readme",
+      "source": "npm"
+    },
+    {
+      "name": "picomatch",
+      "version": "4.0.7",
+      "license": "MIT",
+      "url": "https://github.com/micromatch/picomatch",
+      "source": "npm"
+    },
+    {
+      "name": "pillow",
+      "version": "12.1.0",
+      "license": "MIT-CMU",
+      "url": "https://python-pillow.github.io",
+      "source": "python"
+    },
+    {
+      "name": "pinia",
+      "version": "4.1.0",
+      "license": "MIT",
+      "url": "https://pinia.vuejs.org",
+      "source": "npm"
+    },
+    {
+      "name": "pino",
+      "version": "10.4.0",
+      "license": "MIT",
+      "url": "https://getpino.io",
+      "source": "npm"
+    },
+    {
+      "name": "pino-abstract-transport",
+      "version": "3.0.0",
+      "license": "MIT",
+      "url": "https://github.com/pinojs/pino-abstract-transport#readme",
+      "source": "npm"
+    },
+    {
+      "name": "pino-std-serializers",
+      "version": "7.1.0",
+      "license": "MIT",
+      "url": "https://github.com/pinojs/pino-std-serializers#readme",
+      "source": "npm"
+    },
+    {
+      "name": "pkg-types",
+      "version": "1.3.1, 2.3.3",
+      "license": "MIT",
+      "url": "https://github.com/unjs/pkg-types#readme",
+      "source": "npm"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.6.0",
+      "license": "MIT",
+      "url": "https://pypi.org/project/pluggy/",
+      "source": "python"
+    },
+    {
+      "name": "postcss",
+      "version": "8.5.30",
+      "license": "MIT",
+      "url": "https://postcss.org/",
+      "source": "npm"
+    },
+    {
+      "name": "process-warning",
+      "version": "5.1.1",
+      "license": "MIT",
+      "url": "https://github.com/fastify/fastify-warning#readme",
+      "source": "npm"
+    },
+    {
+      "name": "progress",
+      "version": "2.0.3",
+      "license": "MIT",
+      "url": "https://github.com/visionmedia/node-progress#readme",
+      "source": "npm"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "license": "Apache-2.0",
+      "url": "https://github.com/aio-libs/propcache",
+      "source": "python"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "license": "BSD-3-Clause",
+      "url": "https://developers.google.com/protocol-buffers/",
+      "source": "python"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/giampaolo/psutil",
+      "source": "python"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.1",
+      "license": "MIT",
+      "url": "https://github.com/pydantic/pydantic",
+      "source": "python"
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.1",
+      "license": "MIT",
+      "url": "https://github.com/pydantic",
+      "source": "python"
+    },
+    {
+      "name": "pydantic-settings",
+      "version": "2.15.0",
+      "license": "MIT",
+      "url": "https://github.com/pydantic/pydantic-settings",
+      "source": "python"
+    },
+    {
+      "name": "pyelftools",
+      "version": "0.33",
+      "license": "Public Domain",
+      "url": "https://github.com/eliben/pyelftools",
+      "source": "python"
+    },
+    {
+      "name": "pygments",
+      "version": "2.21.0",
+      "license": "BSD-2-Clause",
+      "url": "https://pygments.org",
+      "source": "python"
+    },
+    {
+      "name": "pymatting",
+      "version": "1.1.15",
+      "license": "MIT",
+      "url": "https://pymatting.github.io",
+      "source": "python"
+    },
+    {
+      "name": "pyopengl",
+      "version": "3.1.10",
+      "license": "BSD License",
+      "url": "https://mcfletch.github.io/pyopengl/",
+      "source": "python"
+    },
+    {
+      "name": "pysocks",
+      "version": "1.7.1",
+      "license": "BSD",
+      "url": "https://github.com/Anorov/PySocks",
+      "source": "python"
+    },
+    {
+      "name": "pytest",
+      "version": "9.1.1",
+      "license": "MIT",
+      "url": "https://docs.pytest.org/en/latest/",
+      "source": "python"
+    },
+    {
+      "name": "python-dotenv",
+      "version": "1.2.4",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/theskumar/python-dotenv",
+      "source": "python"
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "license": "MIT",
+      "url": "https://pyyaml.org/",
+      "source": "python"
+    },
+    {
+      "name": "quansync",
+      "version": "0.2.11",
+      "license": "MIT",
+      "url": "https://github.com/quansync-dev/quansync#readme",
+      "source": "npm"
+    },
+    {
+      "name": "quick-format-unescaped",
+      "version": "4.0.4",
+      "license": "MIT",
+      "url": "https://github.com/davidmarkclements/quick-format#readme",
+      "source": "npm"
+    },
+    {
+      "name": "radash",
+      "version": "12.1.1",
+      "license": "MIT",
+      "url": "https://github.com/rayepps/radash#readme",
+      "source": "npm"
+    },
+    {
+      "name": "readdirp",
+      "version": "5.1.1",
+      "license": "MIT",
+      "url": "https://github.com/paulmillr/readdirp",
+      "source": "npm"
+    },
+    {
+      "name": "real-require",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://github.com/pinojs/real-require",
+      "source": "npm"
+    },
+    {
+      "name": "regex",
+      "version": "2026.9.29",
+      "license": "Apache-2.0 AND CNRI-Python",
+      "url": "https://github.com/mrabarnett/mrab-regex",
+      "source": "python"
+    },
+    {
+      "name": "remove-accents",
+      "version": "0.5.0",
+      "license": "MIT",
+      "url": "https://github.com/tyxla/remove-accents",
+      "source": "npm"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/psf/requests",
+      "source": "python"
+    },
+    {
+      "name": "rich",
+      "version": "15.0.0",
+      "license": "MIT",
+      "url": "https://github.com/Textualize/rich",
+      "source": "python"
+    },
+    {
+      "name": "rocm",
+      "version": "10.0.0",
+      "license": "Unknown",
+      "url": "https://pypi.org/project/rocm/",
+      "source": "python"
+    },
+    {
+      "name": "rocm-bootstrap",
+      "version": "0.3.0",
+      "license": "MIT",
+      "url": "https://pypi.org/project/rocm-bootstrap/",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-core",
+      "version": "10.0.0",
+      "license": "Unknown",
+      "url": "https://pypi.org/project/rocm-sdk-core/",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1010",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1011",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1012",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1030",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1031",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1032",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1033",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1034",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1035",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1036",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1100",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1101",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1102",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1103",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1150",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1151",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1152",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1153",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1200",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx1201",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx908",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-device-gfx90a",
+      "version": "10.0.0",
+      "license": "MIT",
+      "url": "https://example.com",
+      "source": "python"
+    },
+    {
+      "name": "rocm-sdk-libraries",
+      "version": "10.0.0",
+      "license": "Unknown",
+      "url": "https://pypi.org/project/rocm-sdk-libraries/",
+      "source": "python"
+    },
+    {
+      "name": "safe-stable-stringify",
+      "version": "2.5.0",
+      "license": "MIT",
+      "url": "https://github.com/BridgeAR/safe-stable-stringify#readme",
+      "source": "npm"
+    },
+    {
+      "name": "safetensors",
+      "version": "0.8.0rc1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/safetensors",
+      "source": "python"
+    },
+    {
+      "name": "scipy",
+      "version": "1.17.0",
+      "license": "BSD-3-Clause",
+      "url": "https://scipy.org/",
+      "source": "python"
+    },
+    {
+      "name": "scule",
+      "version": "1.3.0",
+      "license": "MIT",
+      "url": "https://github.com/unjs/scule#readme",
+      "source": "npm"
+    },
+    {
+      "name": "semver",
+      "version": "7.8.5",
+      "license": "ISC",
+      "url": "https://github.com/npm/node-semver#readme",
+      "source": "npm"
+    },
+    {
+      "name": "sentencepiece",
+      "version": "0.2.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google/sentencepiece",
+      "source": "python"
+    },
+    {
+      "name": "setuptools",
+      "version": "81.0.0, 84.0.0",
+      "license": "MIT",
+      "url": "https://github.com/pypa/setuptools",
+      "source": "python"
+    },
+    {
+      "name": "sharp",
+      "version": "0.35.5",
+      "license": "Apache-2.0",
+      "url": "https://sharp.pixelplumbing.com",
+      "source": "npm"
+    },
+    {
+      "name": "shellingham",
+      "version": "1.5.4",
+      "license": "ISC",
+      "url": "https://github.com/sarugaku/shellingham",
+      "source": "python"
+    },
+    {
+      "name": "Simple Icons (agent tool logos)",
+      "version": "16.37.0",
+      "license": "CC0-1.0",
+      "url": "https://simpleicons.org",
+      "source": "bundled"
+    },
+    {
+      "name": "simpleeval",
+      "version": "1.0.8",
+      "license": "MIT",
+      "url": "https://github.com/danthedeckie/simpleeval",
+      "source": "python"
+    },
+    {
+      "name": "simsimd",
+      "version": "6.5.16",
+      "license": "Apache-2.0",
+      "url": "https://github.com/ashvardanian/simsimd",
+      "source": "python"
+    },
+    {
+      "name": "sonic-boom",
+      "version": "4.2.1",
+      "license": "MIT",
+      "url": "https://github.com/pinojs/sonic-boom#readme",
+      "source": "npm"
+    },
+    {
+      "name": "soupsieve",
+      "version": "3.0.3",
+      "license": "MIT",
+      "url": "https://github.com/facelessuser/soupsieve",
+      "source": "python"
+    },
+    {
+      "name": "source-map-js",
+      "version": "1.2.2",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/7rulnik/source-map-js",
+      "source": "npm"
+    },
+    {
+      "name": "spandrel",
+      "version": "0.4.1",
+      "license": "MIT",
+      "url": "https://pypi.org/project/spandrel/",
+      "source": "python"
+    },
+    {
+      "name": "split2",
+      "version": "4.2.0",
+      "license": "ISC",
+      "url": "https://github.com/mcollina/split2#readme",
+      "source": "npm"
+    },
+    {
+      "name": "sqlalchemy",
+      "version": "2.1.4",
+      "license": "MIT",
+      "url": "https://www.sqlalchemy.org",
+      "source": "python"
+    },
+    {
+      "name": "stringzilla",
+      "version": "5.2.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/ashvardanian/StringZilla",
+      "source": "python"
+    },
+    {
+      "name": "sumchecker",
+      "version": "3.0.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/malept/sumchecker#readme",
+      "source": "npm"
+    },
+    {
+      "name": "sympy",
+      "version": "1.14.0",
+      "license": "BSD License",
+      "url": "https://sympy.org",
+      "source": "python"
+    },
+    {
+      "name": "tagged-tag",
+      "version": "1.0.0",
+      "license": "MIT",
+      "url": "https://github.com/sindresorhus/tagged-tag#readme",
+      "source": "npm"
+    },
+    {
+      "name": "tbb",
+      "version": "2022.3.0",
+      "license": "Other/Proprietary License",
+      "url": "https://github.com/oneapi-src/oneTBB",
+      "source": "python"
+    },
+    {
+      "name": "tcmlib",
+      "version": "1.4.1",
+      "license": "Other/Proprietary License",
+      "url": "https://oneapi-src.github.io/oneTBB/GSG/next_steps.html",
+      "source": "python"
+    },
+    {
+      "name": "thread-stream",
+      "version": "4.2.0",
+      "license": "MIT",
+      "url": "https://github.com/mcollina/thread-stream#readme",
+      "source": "npm"
+    },
+    {
+      "name": "thunky",
+      "version": "1.1.0",
+      "license": "MIT",
+      "url": "https://github.com/mafintosh/thunky#readme",
+      "source": "npm"
+    },
+    {
+      "name": "timm",
+      "version": "1.0.27",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/pytorch-image-models",
+      "source": "python"
+    },
+    {
+      "name": "tinyglobby",
+      "version": "0.2.17",
+      "license": "MIT",
+      "url": "https://superchupu.dev/tinyglobby",
+      "source": "npm"
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.22.2",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/tokenizers",
+      "source": "python"
+    },
+    {
+      "name": "torch",
+      "version": "2.10.0, 2.11.0",
+      "license": "BSD-3-Clause",
+      "url": "https://pytorch.org",
+      "source": "python"
+    },
+    {
+      "name": "torchsde",
+      "version": "0.2.6",
+      "license": "Apache-2.0",
+      "url": "https://github.com/google-research/torchsde",
+      "source": "python"
+    },
+    {
+      "name": "torchvision",
+      "version": "0.25.0, 0.26.0",
+      "license": "BSD",
+      "url": "https://github.com/pytorch/vision",
+      "source": "python"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "license": "MPL-2.0 AND MIT",
+      "url": "https://tqdm.github.io",
+      "source": "python"
+    },
+    {
+      "name": "trampoline",
+      "version": "0.1.2",
+      "license": "MIT",
+      "url": "https://gitlab.com/ferreum/trampoline",
+      "source": "python"
+    },
+    {
+      "name": "transformers",
+      "version": "5.0.0",
+      "license": "Apache-2.0",
+      "url": "https://github.com/huggingface/transformers",
+      "source": "python"
+    },
+    {
+      "name": "transparent-background",
+      "version": "1.3.4",
+      "license": "MIT",
+      "url": "https://github.com/plemeri/transparent-background",
+      "source": "python"
+    },
+    {
+      "name": "triton-xpu",
+      "version": "3.6.0",
+      "license": "MIT",
+      "url": "https://github.com/triton-lang/triton/",
+      "source": "python"
+    },
+    {
+      "name": "type-fest",
+      "version": "5.10.0",
+      "license": "(MIT OR CC0-1.0)",
+      "url": "https://github.com/sindresorhus/type-fest#readme",
+      "source": "npm"
+    },
+    {
+      "name": "typer",
+      "version": "0.27.3",
+      "license": "MIT",
+      "url": "https://github.com/fastapi/typer",
+      "source": "python"
+    },
+    {
+      "name": "typer-slim",
+      "version": "0.24.0",
+      "license": "MIT",
+      "url": "https://github.com/fastapi/typer",
+      "source": "python"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "license": "PSF-2.0",
+      "url": "https://github.com/python/typing_extensions",
+      "source": "python"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.4",
+      "license": "MIT",
+      "url": "https://github.com/pydantic/typing-inspection",
+      "source": "python"
+    },
+    {
+      "name": "ufo",
+      "version": "1.6.4",
+      "license": "MIT",
+      "url": "https://github.com/unjs/ufo#readme",
+      "source": "npm"
+    },
+    {
+      "name": "umf",
+      "version": "1.0.2",
+      "license": "Other/Proprietary License",
+      "url": "https://github.com/oneapi-src/unified-memory-framework",
+      "source": "python"
+    },
+    {
+      "name": "undici-types",
+      "version": "7.24.6",
+      "license": "MIT",
+      "url": "https://undici.nodejs.org",
+      "source": "npm"
+    },
+    {
+      "name": "unplugin",
+      "version": "3.4.0",
+      "license": "MIT",
+      "url": "https://unplugin.unjs.io",
+      "source": "npm"
+    },
+    {
+      "name": "unplugin-utils",
+      "version": "0.3.2",
+      "license": "MIT",
+      "url": "https://github.com/sxzz/unplugin-utils#readme",
+      "source": "npm"
+    },
+    {
+      "name": "uqr",
+      "version": "0.1.3",
+      "license": "MIT",
+      "url": "https://github.com/unjs/uqr#readme",
+      "source": "npm"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "license": "MIT",
+      "url": "https://pypi.org/project/urllib3/",
+      "source": "python"
+    },
+    {
+      "name": "uv",
+      "version": "0.13.7",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/astral-sh/uv",
+      "source": "bundled"
+    },
+    {
+      "name": "vue",
+      "version": "3.5.44",
+      "license": "MIT",
+      "url": "https://vuejs.org/",
+      "source": "npm"
+    },
+    {
+      "name": "vue-demi",
+      "version": "0.14.10",
+      "license": "MIT",
+      "url": "https://github.com/antfu/vue-demi#readme",
+      "source": "npm"
+    },
+    {
+      "name": "vue-router",
+      "version": "5.4.0",
+      "license": "MIT",
+      "url": "https://router.vuejs.org",
+      "source": "npm"
+    },
+    {
+      "name": "webpack-virtual-modules",
+      "version": "0.6.2",
+      "license": "MIT",
+      "url": "https://github.com/sysgears/webpack-virtual-modules#readme",
+      "source": "npm"
+    },
+    {
+      "name": "wget",
+      "version": "3.2",
+      "license": "Public Domain",
+      "url": "http://bitbucket.org/techtonik/python-wget/",
+      "source": "python"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/aio-libs/yarl",
+      "source": "python"
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "license": "MIT",
+      "url": "https://zod.dev",
+      "source": "npm"
+    }
+  ]
+}

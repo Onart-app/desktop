@@ -1,0 +1,21 @@
+{
+  "id": "sdxl-turbo",
+  "label": "SDXL Turbo",
+  "short": "sdxlt",
+  "template": "sdxlturbo_example",
+  "maker": "Stability AI",
+  "params": "3.5B",
+  "card": "stabilityai/sdxl-turbo",
+  "rank": 140,
+  "date": "2023-11-27",
+  "license": {
+    "name": "Stability AI Community License",
+    "commercial": "restricted",
+    "note": "Read from LICENSE.md of stabilityai/sdxl-turbo (Stability AI Community License, dated 2024-07-05), 2026-10-20: free for research and non-commercial use; commercial use only below USD 1,000,000 annual revenue and after registering with Stability AI (section 3). The card's licence tag is sai-nc-community, but the text in the repo grants the commercial tier.",
+    "url": "https://huggingface.co/stabilityai/sdxl-turbo/blob/main/LICENSE.md"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taesdxl_decoder",
+  "limits": { "minSide": 256, "maxSide": 1024, "multipleOf": 8 },
+  "advanced": { "steps": [1, 1], "cfg": [1, 1, 0.1] }
+}

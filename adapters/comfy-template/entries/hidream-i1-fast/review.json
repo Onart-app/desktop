@@ -1,0 +1,21 @@
+{
+  "id": "hidream-i1-fast",
+  "label": "HiDream-I1 Fast",
+  "short": "hdfast",
+  "template": "hidream_i1_fast",
+  "maker": "HiDream.ai",
+  "params": "17B",
+  "card": "HiDream-ai/HiDream-I1-Fast",
+  "rank": 90,
+  "date": "2025-04-06",
+  "license": {
+    "name": "MIT License",
+    "commercial": "yes",
+    "note": "Read from the front matter of the model card of HiDream-ai/HiDream-I1-Fast (license: mit), 2026-10-20.",
+    "url": "https://opensource.org/license/mit"
+  },
+  "defaultsSource": "template",
+  "previewDecoder": "taef1_decoder",
+  "limits": { "minSide": 512, "maxSide": 1536, "multipleOf": 16 },
+  "advanced": { "steps": [16, 16], "cfg": [1, 1, 0.5] }
+}

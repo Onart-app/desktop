@@ -1,0 +1,4 @@
+# torch for Intel Arc (XPU), from the PyTorch xpu index.
+# Only the torch lines of requirements.in change; uv --override swaps them when requirements.xpu.lock is compiled.
+torch==2.10.0+xpu
+torchvision==0.25.0+xpu

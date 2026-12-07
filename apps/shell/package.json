@@ -1,0 +1,14 @@
+{
+  "name": "@onart/shell",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "@onart/i18n": "workspace:*",
+    "@onart/test-kit": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "electron": "catalog:"
+  }
+}

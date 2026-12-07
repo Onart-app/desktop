@@ -1,0 +1,11 @@
+{
+  "adapters": [
+    {
+      "name": "Intel(R) Arc(TM) A770 Graphics",
+      "pnp": "PCI\\VEN_8086&DEV_56A0&SUBSYS_10201849&REV_08\\4&1F3A22B1&0&0008",
+      "driver": "32.0.101.6078",
+      "ram": 4293918720
+    }
+  ],
+  "classes": [{ "id": "PCI\\VEN_8086&DEV_56A0", "memory": 17179869184 }]
+}

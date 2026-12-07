@@ -1,0 +1,458 @@
+// Readers of variables.sass: components never touch a map or a literal directly. Every colour role is a CSS custom property: the
+// role function answers `var(--color-...)`, and `theme-colours()` computes the value of every such property from a theme's column of the
+// base table (the ramp, the lifts, the ink, the tint, the signal tones, the backing, the states, the shades, the overlay), as a plain
+// rgb / rgba colour, once per theme; `theme.sass` writes them. A component never knows the theme, and no component does colour maths of its own:
+// a colour that is a layer of another (a state, the glass, the overlay) is a property of its own, computed here.
+//
+// The role functions:
+//   ramp($k)                     the k-th grey of the ramp, 1 to 8: the greys as bytes, three surfaces and five control steps
+//   surface($name, $part: surface)  a surface of the table (gallery, panel, bar, idea, raised, nested) and what stands on it: $part is surface (its own
+//                                grey), control (the fill of a control on it: two steps up, the gallery's the panel's), control-hover, control-pressed (that fill lifted), lit-hover (a lit item under the pointer: two hover lifts),
+//                                row-hover, row-pressed (the surface lifted, for what has no fill at rest), line (its divider), track and runner (the table's bytes, two fine steps below and above it: a slider, progress bar or toggle) or runner-hover
+//   level($n), line($n)         the old names of the surfaces and their lines, 0 to 4 and 1 to 4: black, gallery, panel, raised, nested
+//   text-ink($n)                 text, 1 data and content, 2 labels, 3 placeholders, units, meta and disabled
+//   placeholder-ink()            the placeholder of a cell field: one step below text-ink(3)
+//   icon-ink($n)                 an icon, 1 under the pointer and chosen, 2 at rest, 3 disabled
+//   state($name)                 the layer of a pointer state (hover, pressed, drag): text-ink(1) at the state's alpha; only over a picture and for a drag
+//   state-dark($name)            the same layer on the accent's fill: on-light() at the state's alpha
+//   accent()                     the fill of the primary button, focus and selection (white in dark)
+//   on-light()                   text and icons on accent() and on the orange tone: a step of the ramp the table names (the gallery's grey in dark)
+//   signal($name, $step: tone)   danger, success or warning; $step tone (icon, dot, bar) or backing (the fill that carries text-ink(1))
+//   shade()                      a layer over a picture, behind its icons and labels
+//   scrim()                      the same behind the viewer
+//   overlay()                    the panel's grey at the table's alpha, behind a modal (`+overlay` adds the blur)
+//   overlay-blur()               the blur amount under that veil
+//   mask-stripe($name)           the inpainting mask's stripes: their angle or alpha; they lie on a picture, so they are no theme's
+//   mask-tone($kind, $name)      a kind of area's stripes (remove, edit, detail): its light tone or the dark one shaded toward black
+//   ring($line: var(--line))     a 1 px ring round a box in a line colour (a floating bar's edge)
+//   glass-ring($name: raised)    the inner edge of a floating bar: the surface's line over its glass, as a layer
+//   shadow($level: 3)            the one floating shadow, with a 1 px ring of line($level) of the floating layer's level
+//   exception($name)             a value the table cannot serve, kept as it was (variables.sass)
+// and the scales: space($step), radius($name), size($name), fs($level), fw($name), lh($level), glass($name, $level: 3),
+// blur-radius($name), dur($name), ease($name), z($name), vh($name), safe-bottom($min), overhang($outer, $inner), workspace-tone($name), row-h($fallback), stage-foot(), toast-lift($bar-offset, $bar-h, $host-offset, $gap), area-bar-h($row-h), foot-inset().
+// A tint other than 0 in a theme's column tints every grey of it.
+@use 'sass:color'
+@use 'sass:list'
+@use 'sass:map'
+@use 'sass:math'
+@use 'sass:string'
+@use 'variables' as *
+
+@function lookup($map, $key, $what)
+  @if not map.has-key($map, $key)
+    @error 'Unknown #{$what} "#{$key}": it is not a token in variables.sass.'
+  @return map.get($map, $key)
+
+// ---- colour arithmetic (private): each takes the theme's column `$t` of the base table ----
+
+// an sRGB byte (0 to 255) to its linear light
+@function _linear($byte)
+  $c: math.div($byte, 255)
+  @if $c <= .04045
+    @return math.div($c, 12.92)
+  @return math.pow(math.div($c + .055, 1.055), 2.4)
+
+// a channel value to a whole byte inside 0 to 255
+@function _byte($value)
+  @return math.round(math.clamp(0, $value, 255))
+
+// an OKLCH colour as a plain rgb colour (out-of-gamut channels are clipped)
+@function _from-oklch($lightness, $chroma, $hue)
+  $rgb: color.to-space(oklch($lightness $chroma $hue), rgb)
+  @return rgb(_byte(color.channel($rgb, 'red', $space: rgb)) _byte(color.channel($rgb, 'green', $space: rgb)) _byte(color.channel($rgb, 'blue', $space: rgb)))
+
+// the OKLCH lightness (%) of a grey byte: an untinted grey has no chroma, so its lightness is the cube root of its linear light
+@function _lightness($byte)
+  @return 100 * math.pow(_linear(math.clamp(0, $byte, 255)), math.div(1, 3))
+
+// a grey of the table (a byte value), tinted when the theme has a tint: the grey's OKLCH lightness with the tint's chroma and hue
+@function _grey($t, $value, $chroma-share: 1)
+  $tint: map.get($t, tint)
+  $chroma: map.get($tint, chroma) * $chroma-share
+  $grey: math.clamp(0, $value, 255)
+  @if $chroma == 0
+    @return rgb($grey $grey $grey)
+  @return _from-oklch(math.div(_lightness($grey), 100), $chroma, map.get($tint, hue))
+
+// a grey by its OKLCH lightness (%), tinted when the theme has a tint
+@function _ramp-grey($t, $lightness)
+  $tint: map.get($t, tint)
+  @return _from-oklch(math.div($lightness, 100), map.get($tint, chroma), map.get($tint, hue))
+
+// a grey byte lifted by a lift of the table (hover, pressed, line), in lightness; a lift below zero darkens
+@function _lifted($t, $byte, $name, $times: 1)
+  @return _ramp-grey($t, _lightness($byte) + $times * lookup(map.get($t, lifts), $name, 'lift'))
+
+// the byte of the k-th grey of the ramp
+@function _ramp-byte($t, $k)
+  @return list.nth(map.get(map.get($t, ramp), greys), $k)
+
+// the k-th step of the ink, from the top down (a negative step of the table goes from near-black up)
+@function _ink-grey($t, $k)
+  $ink: map.get($t, ink)
+  @return _grey($t, map.get($ink, start) - $k * map.get($ink, step), math.div(1, 3))
+
+@function _signal-tone($t, $name)
+  $parts: lookup(map.get($t, signals), $name, 'signal')
+  @return rgb(list.nth($parts, 1) list.nth($parts, 2) list.nth($parts, 3))
+
+// the largest chroma inside sRGB at a lightness and hue, searched below `$cap` (a bisection)
+@function _max-chroma($lightness, $hue, $cap)
+  $low: 0
+  $high: $cap
+  @for $i from 1 through 24
+    $mid: math.div($low + $high, 2)
+    @if color.is-in-gamut(oklch($lightness $mid $hue), srgb)
+      $low: $mid
+    @else
+      $high: $mid
+  @return $low
+
+// the backing of a signal: the tone's hue at the table's lightness, at its share of the chroma sRGB holds there
+@function _backing($t, $name)
+  $tone: _signal-tone($t, $name)
+  $hue: color.channel($tone, 'hue', $space: oklch)
+  $cap: color.channel($tone, 'chroma', $space: oklch)
+  $backing: map.get($t, backing)
+  $lightness: map.get($backing, lightness)
+  @return _from-oklch($lightness, map.get($backing, chroma) * _max-chroma($lightness, $hue, $cap), $hue)
+
+// the parts of a surface's context, in the order `surface()` names them
+$-surface-parts: surface, control, control-line, control-hover, control-pressed, lit-hover, row-hover, row-pressed, line, track, runner, runner-hover
+
+// a surface of the table (gallery, panel, bar, idea, raised, nested) and what stands on it, by `$part`: surface (its own grey), control (the fill of a
+// control on it, two steps up), control-hover, control-pressed and lit-hover (that fill lifted once, more, twice), row-hover and row-pressed (the surface
+// lifted, for what has no fill at rest), line (its divider), track (the well of a slider, a progress bar or a toggle: the table's byte, by default two fine steps below the surface),
+// runner (what runs in a track, a slider's fill or a toggle's sliding item: the table's byte, by default two fine steps above the surface) or runner-hover (that lifted by the hover)
+@function _surface($t, $name, $part)
+  $spec: lookup($surfaces, $name, 'surface')
+  // a step of the ramp, or a step and a few bytes more (`idea: 3 4`: the bar's grey and 4 bytes lighter, a control on it 4 lighter too)
+  $step: list.nth($spec, 1)
+  $shift: 0
+  @if list.length($spec) > 1
+    $shift: list.nth($spec, 2)
+  $own: _ramp-byte($t, $step) + $shift
+  $well: lookup(map.get($t, wells), $name, 'surface')
+  // a control stands two steps up, but never below the first control step: the gallery's is the panel's, so its line stays below it
+  $control: _ramp-byte($t, math.max($step + 2, map.get(map.get($t, ramp), surfaces) + 1)) + $shift
+  @if $part == surface
+    @return _grey($t, $own)
+  @if $part == control
+    @return _grey($t, $control)
+  @if $part == control-hover
+    @return _lifted($t, $control, hover)
+  @if $part == control-pressed
+    @return _lifted($t, $control, pressed)
+  @if $part == lit-hover
+    @return _lifted($t, $control, hover, 2)
+  @if $part == row-hover
+    @return _lifted($t, $own, hover)
+  @if $part == row-pressed
+    @return _lifted($t, $own, pressed)
+  @if $part == control-line
+    @return _lifted($t, $control, line)
+  @if $part == line
+    @return _lifted($t, $own, line)
+  @if $part == track
+    @return _grey($t, list.nth($well, 1))
+  @if $part == runner
+    @return _grey($t, list.nth($well, 2))
+  @if $part == runner-hover
+    @return _lifted($t, list.nth($well, 2), hover)
+  @error 'surface(#{$name}, #{$part}): the part is surface, control, control-line, control-hover, control-pressed, lit-hover, row-hover, row-pressed, line, track, runner or runner-hover.'
+
+// the surfaces the old level numbers name: 1 gallery, 2 panel, 3 raised, 4 nested
+$-levels: gallery, panel, raised, nested
+
+// a floating bar's inner edge: the surface's line over its fill, as a layer of black or white (towards the line) at the alpha that takes the fill's grey to its line, so it
+// reads as the separators' colour on the bar's fill over a picture of the theme's own kind and stays visible over the other (a ring outside would melt into a mid grey)
+@function _glass-ring($t, $name)
+  $fill: color.channel(_surface($t, $name, surface), 'red', $space: rgb)
+  $line: color.channel(_surface($t, $name, line), 'red', $space: rgb)
+  $toward: 0
+  @if $line > $fill
+    $toward: 255
+  @return color.change(rgb($toward $toward $toward), $alpha: math.div(math.abs($line - $fill), math.abs($toward - $fill)))
+
+// ---- the property of every role ----
+
+// the name of the custom property of a surface or one of its parts
+@function _surface-key($name, $part)
+  @if $part == surface
+    @return $name
+  @return '#{$name}-#{$part}'
+
+// a role as the custom property that carries it
+@function _ref($key)
+  @return string.unquote('var(--color-#{$key})')
+
+// every colour role of a theme as a map of its custom property's name (after `--color-`) to its value: what `theme.sass` writes under that theme's selector
+@function theme-colours($theme)
+  $t: lookup($themes, $theme, 'theme')
+  $on-light: _grey($t, _ramp-byte($t, map.get($t, on-accent)))
+  $text: _ink-grey($t, 0)
+  $out: ('black': _grey($t, 0))
+  @for $k from 1 through list.length(map.get(map.get($t, ramp), greys))
+    $out: map.set($out, 'ramp-#{$k}', _grey($t, _ramp-byte($t, $k)))
+  @each $name in map.keys($surfaces)
+    @each $part in $-surface-parts
+      $out: map.set($out, _surface-key($name, $part), _surface($t, $name, $part))
+    $out: map.set($out, 'glass-ring-#{$name}', _glass-ring($t, $name))
+  @each $name, $alpha in $glass
+    @each $level in $-levels
+      $out: map.set($out, 'glass-#{$name}-#{$level}', color.change(_surface($t, $level, surface), $alpha: $alpha))
+  @each $n in 1 2 3
+    $out: map.set($out, 'text-#{$n}', _ink-grey($t, 2 * ($n - 1)))
+    $out: map.set($out, 'icon-#{$n}', _ink-grey($t, 2 * ($n - 1) + 1))
+  $out: map.set($out, 'placeholder', _ink-grey($t, 6))
+  @each $name, $alpha in map.get($t, states)
+    $out: map.set($out, 'state-#{$name}', color.change($text, $alpha: $alpha))
+    $out: map.set($out, 'state-dark-#{$name}', color.change($on-light, $alpha: $alpha))
+  $accent: map.get($t, accent)
+  $out: map.set($out, 'accent', rgb($accent $accent $accent))
+  $out: map.set($out, 'on-light', $on-light)
+  @each $name in map.keys(map.get($t, signals))
+    $out: map.set($out, $name, _signal-tone($t, $name))
+    $out: map.set($out, '#{$name}-backing', _backing($t, $name))
+  $base: map.get($t, shade-base)
+  $out: map.set($out, 'shade', color.change(rgb($base $base $base), $alpha: map.get(map.get($t, shades), shade)))
+  $out: map.set($out, 'scrim', color.change(rgb($base $base $base), $alpha: map.get(map.get($t, shades), scrim)))
+  $out: map.set($out, 'overlay', color.change(_surface($t, panel, surface), $alpha: map.get(map.get($t, overlay), alpha)))
+  $out: map.set($out, 'shadow', color.change(rgb(0 0 0), $alpha: map.get($t, shadow-alpha)))
+  @each $name, $parts in map.get($t, workspace)
+    $out: map.set($out, $name, rgb(list.nth($parts, 1) list.nth($parts, 2) list.nth($parts, 3)))
+  @return $out
+
+// the `color-scheme` a theme asks for, so the browser's own controls (a scrollbar, a form field, the canvas) follow it
+@function theme-scheme($theme)
+  @return map.get(lookup($themes, $theme, 'theme'), scheme)
+
+// ---- the role functions ----
+
+// the k-th grey of the ramp (1 to 8): the one primitive every surface, control and line is a step or a lift of
+@function ramp($k)
+  $count: list.length(map.get($ramp, greys))
+  @if $k < 1 or $k > $count
+    @error 'ramp(#{$k}): the ramp has #{$count} greys.'
+  @return _ref('ramp-#{$k}')
+
+// a surface of the table and what stands on it (`_surface` above names the parts)
+@function surface($name, $part: surface)
+  @if not list.index($-surface-parts, $part)
+    @error 'surface(#{$name}, #{$part}): the part is surface, control, control-line, control-hover, control-pressed, lit-hover, row-hover, row-pressed, line, track, runner or runner-hover.'
+  @if not map.has-key($surfaces, $name)
+    @error 'Unknown surface "#{$name}": it is not a token in variables.sass.'
+  @return _ref(_surface-key($name, $part))
+
+// the surface of level $n, the old name of a surface of the table: 0 black, 1 the gallery, 2 the panel, 3 what is raised on them, 4 what is nested in that
+@function level($n)
+  @if $n < 0 or $n > 4
+    @error 'level(#{$n}): the levels are 0 to 4.'
+  @if $n == 0
+    @return _ref('black')
+  @return surface(list.nth($-levels, $n))
+
+// the line of level $n (1 to 4), the old name of `surface($name, line)`
+@function line($n)
+  @if $n < 1 or $n > 4
+    @error 'line(#{$n}): the lines are 1 to 4.'
+  @return surface(list.nth($-levels, $n), line)
+
+// text: 1 data and content, 2 labels, 3 placeholders, units, minor meta and disabled
+@function text-ink($n)
+  @if $n < 1 or $n > 3
+    @error 'text-ink(#{$n}): the text steps are 1 to 3.'
+  @return _ref('text-#{$n}')
+
+// the placeholder of a cell field: one step below text-ink(3), so an empty value reads as not entered
+@function placeholder-ink()
+  @return _ref('placeholder')
+
+// an icon: 1 under the pointer and chosen, 2 at rest, 3 disabled
+@function icon-ink($n)
+  @if $n < 1 or $n > 3
+    @error 'icon-ink(#{$n}): the icon steps are 1 to 3.'
+  @return _ref('icon-#{$n}')
+
+// the layer of a pointer state over whatever lies beneath: state(hover)
+@function state($name)
+  @if not map.has-key($states, $name)
+    @error 'Unknown state "#{$name}": it is not a token in variables.sass.'
+  @return _ref('state-#{$name}')
+
+// the same layer on the accent's fill
+@function state-dark($name)
+  @if not map.has-key($states, $name)
+    @error 'Unknown state "#{$name}": it is not a token in variables.sass.'
+  @return _ref('state-dark-#{$name}')
+
+// the fill of the primary button, of focus and of selection
+@function accent()
+  @return _ref('accent')
+
+// text and icons on accent() and on the orange tone
+@function on-light()
+  @return _ref('on-light')
+
+// a signal: its tone (an icon, a dot, a bar; green also text) or its backing (the fill that carries text-ink(1))
+@function signal($name, $step: tone)
+  @if not map.has-key($signals, $name)
+    @error 'Unknown signal "#{$name}": it is not a token in variables.sass.'
+  @if $step == tone
+    @return _ref($name)
+  @if $step == backing
+    @return _ref('#{$name}-backing')
+  @error 'signal(#{$name}, #{$step}): the step is tone or backing.'
+
+// a layer over a picture, so its icons and labels read on any one
+@function shade()
+  @return _ref('shade')
+
+// the same behind the viewer
+@function scrim()
+  @return _ref('scrim')
+
+// the veil behind a modal: the panel's grey at the table's alpha (the blur under it is the table's, added by `+overlay`)
+@function overlay()
+  @return _ref('overlay')
+
+// the background blur under that veil: the table's amount
+@function overlay-blur()
+  @return map.get($overlay, blur)
+
+// a 1 px ring round a box, in a line colour (the line of the surface it stands as, `--line`, unless given): the end of the floating shadow
+@function ring($line: var(--line))
+  @return 0 0 0 size(hairline) $line
+
+// a floating bar's edge: a 1 px line inside its glass, at the alpha that takes the surface's grey to its line (`_glass-ring`)
+@function glass-ring($name: raised)
+  @if not map.has-key($surfaces, $name)
+    @error 'Unknown surface "#{$name}": it is not a token in variables.sass.'
+  @return inset ring(_ref('glass-ring-#{$name}'))
+
+// the one floating shadow: two soft drops, then the ring in the line of the floating layer's level
+@function shadow($level: 3)
+  $black-alpha: _ref('shadow')
+  @return (0 list.nth(map.get($shadow, drop), 1) list.nth(map.get($shadow, drop), 2) $black-alpha), (0 list.nth(map.get($shadow, near), 1) list.nth(map.get($shadow, near), 2) $black-alpha), ring(line($level))
+
+// a value the table cannot serve, kept as it was
+@function exception($name)
+  @return lookup($exceptions, $name, 'exception')
+
+// ---- the scales ----
+
+// spacing: space(3) is 12 px
+@function space($step)
+  @return lookup($space, $step, 'space step')
+
+// a control, icon or panel size: size(icon-btn)
+@function size($name)
+  @return lookup($sizes, $name, 'size')
+
+// the height a control takes from the row it stands in (`+row` sets `--row-h`), or the step of its own where it stands in none: row-h(icon-btn).
+// A control that sits in rows reads its height through this and sets no other, so a row cannot hold two heights
+@function row-h($fallback)
+  @return var(--row-h, #{size($fallback)})
+
+// the viewer's footer strip under the picture: its one row (`+row(slider)`) and 12 px above and below
+@function stage-foot()
+  @return 2 * space(3) + size(slider)
+
+// how far a toast is lifted above its host's own bottom (`--toast-lift`) to stand `$gap` above the top of a floating bar: the bar's offset from the
+// edge it stands off, its height and the gap, less where the host's bottom already is from that edge. The viewer's bar uses it on the PC and the phone
+@function toast-lift($bar-offset, $bar-h, $host-offset, $gap: space(2))
+  @return $bar-offset + $bar-h + $gap - $host-offset
+
+// the viewer's bar around the area tools' row of `$row-h`: the row with `area-bar-pad` above and below (the 8 px its sides have, the bar's own
+// 4 px and the row's 4 px); the versions' bar has its own `viewer-bar-h`
+@function area-bar-h($row-h)
+  @return $row-h + 2 * size(area-bar-pad)
+
+// the parameters foot's padding around its buttons (the square and «Згенерувати»), and so the inset of «Додати зображення» from the
+// gallery's right and bottom edges and of the floating bars from its bottom: one owner, so a change of the foot moves the door
+@function foot-inset()
+  @return space(4)
+
+@function radius($name)
+  @return lookup($radii, $name, 'radius')
+
+// a type level's size (1 to 4)
+@function fs($name)
+  @return lookup($font-sizes, $name, 'font size')
+
+@function fw($name)
+  @return lookup($font-weights, $name, 'font weight')
+
+// a type level's line height (1 to 4)
+@function lh($name)
+  @return lookup($line-heights, $name, 'line height')
+
+// the colour of a level at a glass opacity, for a bar that floats over the pictures: glass(float)
+@function glass($name, $level: 3)
+  @if not map.has-key($glass, $name)
+    @error 'Unknown glass "#{$name}": it is not a token in variables.sass.'
+  @if $level < 1 or $level > 4
+    @error 'glass(#{$name}, #{$level}): the levels are 1 to 4.'
+  @return _ref('glass-#{$name}-#{list.nth($-levels, $level)}')
+
+// a background blur amount: blur-radius(float)
+@function blur-radius($name)
+  @return lookup($blurs, $name, 'blur')
+
+// the same amount as a share of a container's larger side, in `cqmax`: the blur of a box whose size is $of (a length) when the box
+// is that large, scaling with the box: blur-share(focus, 420px)
+@function blur-share($name, $of)
+  @return math.div(blur-radius($name), $of) * 100 * 1cqmax
+
+@function dur($name)
+  @return lookup($durations, $name, 'duration')
+
+@function ease($name: out)
+  @return lookup($easings, $name, 'easing')
+
+@function z($name)
+  @return lookup($layers, $name, 'layer')
+
+// a viewport height: vh(page) is 100dvh
+@function vh($name)
+  @return lookup($viewport, $name, 'viewport height')
+
+// bottom padding that never drops below `$min` and clears the device's bottom inset (a phone's home
+// bar): safe-bottom(space(2))
+@function safe-bottom($min)
+  @return max(#{$min}, env(safe-area-inset-bottom, 0px))
+
+
+// the margin that lets a box of height `$outer` hang over a line `$inner` high, centred on it: overhang(size(icon-btn), lh(2))
+@function overhang($outer, $inner)
+  @return math.div($inner - $outer, 2)
+
+// the inpainting mask's stripes: mask-stripe(angle) across the picture, mask-stripe(alpha) how much of the area shows through. They lie on a
+// picture, never on a surface, so they are plain colours and the same in every theme
+@function mask-stripe($name)
+  @if $name != angle and $name != alpha
+    @error 'Unknown mask stripe "#{$name}": it is not a token in variables.sass.'
+  @return map.get($mask-stripes, $name)
+
+// how much of the text ink a kind of what takes the disk wears in the bar and its legend (the models bright, the caches dim): kind-tone(engine), the same in both themes
+@function kind-tone($kind)
+  @if not map.has-key($kind-tones, $kind)
+    @error 'Unknown disk kind "#{$kind}": it is not a token in variables.sass.'
+  @return map.get($kind-tones, $kind)
+
+// a kind of area's stripes: mask-tone(remove, light) is the kind's tone (remove red, edit teal, detail violet), mask-tone(remove, dark) the tone shaded toward black
+@function mask-tone($kind, $name)
+  @if not map.has-key($mask-kinds, $kind)
+    @error 'Unknown mask kind "#{$kind}": it is not a token in variables.sass.'
+  $tone: workspace-tone(map.get($mask-kinds, $kind))
+  @if $name == light
+    @return $tone
+  @if $name == dark
+    @return string.unquote('color-mix(in oklab, #{$tone} #{100% - map.get($mask-stripes, shade)}, black)')
+  @error 'Unknown mask tone "#{$name}": it is not a token in variables.sass.'
+
+// a workspace's colour: workspace-tone(ws-teal), workspace-tone(ws-glyph)
+@function workspace-tone($name)
+  @if not map.has-key($tones-accent-workspace, $name)
+    @error 'Unknown workspace tone "#{$name}": it is not a token in variables.sass.'
+  @return _ref($name)

@@ -1,0 +1,8 @@
+# Template of the engine's extra_model_paths.yaml.
+# scripts/engine-install.ts renders it into <home>/extra_model_paths.yaml (gitignored),
+# filling each double-brace placeholder with an absolute Windows path (quotes doubled).
+# It names no model folder: the studio's server writes the model roots (its own models folder, the
+# only one) into this file before every engine start. Values are strings.
+
+onart:
+  custom_nodes: '{{CUSTOM_NODES}}'

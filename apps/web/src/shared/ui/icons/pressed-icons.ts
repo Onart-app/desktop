@@ -1,0 +1,65 @@
+import type { BaseName, IconName } from './registry.ts';
+
+/**
+ * The icons that have a pressed form, the toggles: while on they show the same glyph at FILL 1 (an own drawing, its filled nodes), registered
+ * as `<name>-filled`. A selected choice of a segmented control or an icon menu shows it too, in white (never the outline).
+ */
+export const FILL_FORMS = [
+  'thumb-up',
+  'thumb-down',
+  'favorite',
+  'notifications',
+  'comment',
+  'info',
+  'settings',
+  'preview',
+  'on-disk',
+  'edit',
+  'edit-area',
+  'transparent',
+  'image',
+  'menu',
+  'more',
+  'queue-idle',
+  'queue-running',
+  'queue-paused',
+  'qr-code',
+  'keyboard',
+  'sidebar-left',
+  'history',
+  'tune',
+  'cpu',
+  'memory-stick',
+  'gpu',
+  'play',
+  'stop',
+  'lock',
+  'link',
+  'versions',
+  'gallery',
+  'hand',
+  'terminal',
+  'mask-brush',
+  'mask-eraser',
+  'view-rows',
+  'view-tiles',
+  'profile-sketch',
+  'profile-standard',
+  'profile-detail',
+  'profile-turbo',
+  'profile-own',
+  'recommended-file',
+  'verified',
+  'ratio-16-9',
+  'ratio-4-3',
+  'ratio-1-1',
+  'ratio-3-4',
+  'ratio-9-16',
+] as const satisfies readonly BaseName[];
+
+/** Where the pressed form is another glyph by design: the pause becomes the play (a paused queue offers to resume), the open lock the closed one, the broken chain the whole one. */
+export const PRESSED_SWAPS: Partial<Record<string, IconName>> = {
+  pause: 'play',
+  'lock-open': 'lock-filled',
+  'link-off': 'link-filled',
+};

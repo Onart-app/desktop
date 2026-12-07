@@ -1,0 +1,2367 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`entry anima-preview > builds the default job as the snapshot says 1`] = `
+{
+  "46": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "60:8",
+        0,
+      ],
+    },
+  },
+  "60:11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "60:45",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "60:12": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "60:45",
+        0,
+      ],
+      "text": "worst quality, low quality, score_1, score_2, score_3, artist name, blurry, jpeg artifacts, chromatic aberration",
+    },
+  },
+  "60:15": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors",
+    },
+  },
+  "60:19": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 4,
+      "denoise": 1,
+      "latent_image": [
+        "60:28",
+        0,
+      ],
+      "model": [
+        "60:44",
+        0,
+      ],
+      "negative": [
+        "60:12",
+        0,
+      ],
+      "positive": [
+        "60:11",
+        0,
+      ],
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 30,
+    },
+  },
+  "60:28": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "60:44": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "anima-preview3-base.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "60:45": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_06b_base.safetensors",
+      "device": "default",
+      "type": "stable_diffusion",
+    },
+  },
+  "60:8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "60:19",
+        0,
+      ],
+      "vae": [
+        "60:15",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry flux1-dev > builds the default job as the snapshot says 1`] = `
+{
+  "194:45": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "194:46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "194:47": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "device": "default",
+      "type": "flux",
+    },
+  },
+  "194:48": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "194:49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "194:47",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "194:50": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "194:48",
+        0,
+      ],
+      "model": [
+        "194:46",
+        0,
+      ],
+      "negative": [
+        "194:52",
+        0,
+      ],
+      "positive": [
+        "194:49",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "194:51": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "194:50",
+        0,
+      ],
+      "vae": [
+        "194:45",
+        0,
+      ],
+    },
+  },
+  "194:52": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "194:49",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "194:51",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry flux1-krea-dev > builds the default job as the snapshot says 1`] = `
+{
+  "200:195": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "200:63",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "200:196": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "200:197": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "200:196",
+        0,
+      ],
+      "model": [
+        "200:65",
+        0,
+      ],
+      "negative": [
+        "200:199",
+        0,
+      ],
+      "positive": [
+        "200:195",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "200:198": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "200:197",
+        0,
+      ],
+      "vae": [
+        "200:64",
+        0,
+      ],
+    },
+  },
+  "200:199": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "200:195",
+        0,
+      ],
+    },
+  },
+  "200:63": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "device": "default",
+      "type": "flux",
+    },
+  },
+  "200:64": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "200:65": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-krea-dev_fp8_scaled.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "200:198",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry flux1-schnell > builds the default job as the snapshot says 1`] = `
+{
+  "27": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "30": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux1-schnell-fp8.safetensors",
+    },
+  },
+  "31": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "27",
+        0,
+      ],
+      "model": [
+        "30",
+        0,
+      ],
+      "negative": [
+        "33",
+        0,
+      ],
+      "positive": [
+        "6",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 4,
+    },
+  },
+  "33": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "30",
+        1,
+      ],
+      "text": "",
+    },
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "30",
+        1,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "31",
+        0,
+      ],
+      "vae": [
+        "30",
+        2,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "8",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry hidream-i1-dev > builds the default job as the snapshot says 1`] = `
+{
+  "16": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "54",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "53",
+        0,
+      ],
+      "model": [
+        "70",
+        0,
+      ],
+      "negative": [
+        "40",
+        0,
+      ],
+      "positive": [
+        "16",
+        0,
+      ],
+      "sampler_name": "lcm",
+      "scheduler": "normal",
+      "seed": 1234,
+      "steps": 28,
+    },
+  },
+  "40": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "54",
+        0,
+      ],
+      "text": "bad ugly jpeg artifacts",
+    },
+  },
+  "53": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "54": {
+    "class_type": "QuadrupleCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l_hidream.safetensors",
+      "clip_name2": "clip_g_hidream.safetensors",
+      "clip_name3": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "clip_name4": "llama_3.1_8b_instruct_fp8_scaled.safetensors",
+    },
+  },
+  "55": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "70": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "model": [
+        "76",
+        0,
+      ],
+      "shift": 6.000000000000001,
+    },
+  },
+  "76": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "hidream_i1_dev_fp8.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3",
+        0,
+      ],
+      "vae": [
+        "55",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "8",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry hidream-i1-fast > builds the default job as the snapshot says 1`] = `
+{
+  "81": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "82": {
+    "class_type": "QuadrupleCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l_hidream.safetensors",
+      "clip_name2": "clip_g_hidream.safetensors",
+      "clip_name3": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "clip_name4": "llama_3.1_8b_instruct_fp8_scaled.safetensors",
+    },
+  },
+  "84": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "85": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "82",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "86": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "94",
+        0,
+      ],
+      "vae": [
+        "81",
+        0,
+      ],
+    },
+  },
+  "88": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "86",
+        0,
+      ],
+    },
+  },
+  "90": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "82",
+        0,
+      ],
+      "text": "bad ugly jpeg artifacts",
+    },
+  },
+  "91": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "model": [
+        "93",
+        0,
+      ],
+      "shift": 3,
+    },
+  },
+  "93": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "hidream_i1_fast_fp8.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "94": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "84",
+        0,
+      ],
+      "model": [
+        "91",
+        0,
+      ],
+      "negative": [
+        "90",
+        0,
+      ],
+      "positive": [
+        "85",
+        0,
+      ],
+      "sampler_name": "lcm",
+      "scheduler": "normal",
+      "seed": 1234,
+      "steps": 16,
+    },
+  },
+}
+`;
+
+exports[`entry hidream-i1-full > builds the default job as the snapshot says 1`] = `
+{
+  "81": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "82": {
+    "class_type": "QuadrupleCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l_hidream.safetensors",
+      "clip_name2": "clip_g_hidream.safetensors",
+      "clip_name3": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "clip_name4": "llama_3.1_8b_instruct_fp8_scaled.safetensors",
+    },
+  },
+  "84": {
+    "class_type": "ModelSamplingSD3",
+    "inputs": {
+      "model": [
+        "94",
+        0,
+      ],
+      "shift": 3,
+    },
+  },
+  "85": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "82",
+        0,
+      ],
+      "text": "",
+    },
+  },
+  "86": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "89": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "93",
+        0,
+      ],
+      "vae": [
+        "81",
+        0,
+      ],
+    },
+  },
+  "90": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "89",
+        0,
+      ],
+    },
+  },
+  "91": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "82",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "93": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 5,
+      "denoise": 1,
+      "latent_image": [
+        "86",
+        0,
+      ],
+      "model": [
+        "84",
+        0,
+      ],
+      "negative": [
+        "85",
+        0,
+      ],
+      "positive": [
+        "91",
+        0,
+      ],
+      "sampler_name": "uni_pc",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 50,
+    },
+  },
+  "94": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "hidream_i1_full_fp8.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+}
+`;
+
+exports[`entry image-qwen-image-2-1-turbo-t2i > builds the default job as the snapshot says 1`] = `
+{
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "a lighthouse on a cliff at dusk",
+      "resolution": 1280,
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:456": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1280,
+      "width": 1280,
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:486",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:484": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
+    },
+  },
+  "459:486": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "guider": [
+        "459:489",
+        0,
+      ],
+      "latent_image": [
+        "459:456",
+        0,
+      ],
+      "noise": [
+        "459:488",
+        0,
+      ],
+      "sampler": [
+        "459:487",
+        0,
+      ],
+      "sigmas": [
+        "459:484",
+        0,
+      ],
+    },
+  },
+  "459:487": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler",
+    },
+  },
+  "459:488": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 1234,
+    },
+  },
+  "459:489": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "cfg": 1,
+      "model": [
+        "459:490",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+    },
+  },
+  "459:490": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry omnigen2 > builds the default job as the snapshot says 1`] = `
+{
+  "42:10": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_fp16.safetensors",
+      "device": "default",
+      "type": "omnigen2",
+    },
+  },
+  "42:11": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "42:12": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "omnigen2_fp16.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "42:13": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "42:20": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler",
+    },
+  },
+  "42:21": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 1234,
+    },
+  },
+  "42:23": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "denoise": 1,
+      "model": [
+        "42:12",
+        0,
+      ],
+      "scheduler": "simple",
+      "steps": 20,
+    },
+  },
+  "42:27": {
+    "class_type": "DualCFGGuider",
+    "inputs": {
+      "cfg_cond2_negative": 2,
+      "cfg_conds": 5,
+      "cond1": [
+        "42:6",
+        0,
+      ],
+      "cond2": [
+        "42:7",
+        0,
+      ],
+      "model": [
+        "42:12",
+        0,
+      ],
+      "negative": [
+        "42:7",
+        0,
+      ],
+      "style": "regular",
+    },
+  },
+  "42:28": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "guider": [
+        "42:27",
+        0,
+      ],
+      "latent_image": [
+        "42:11",
+        0,
+      ],
+      "noise": [
+        "42:21",
+        0,
+      ],
+      "sampler": [
+        "42:20",
+        0,
+      ],
+      "sigmas": [
+        "42:23",
+        0,
+      ],
+    },
+  },
+  "42:6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "42:10",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "42:7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "42:10",
+        0,
+      ],
+      "text": "",
+    },
+  },
+  "42:8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "42:28",
+        0,
+      ],
+      "vae": [
+        "42:13",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "42:8",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry ovis-image > builds the default job as the snapshot says 1`] = `
+{
+  "57:39": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "ovis_2.5.safetensors",
+      "device": "default",
+      "type": "ovis",
+    },
+  },
+  "57:40": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "57:41": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "57:43": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "57:44",
+        0,
+      ],
+      "vae": [
+        "57:40",
+        0,
+      ],
+    },
+  },
+  "57:44": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 5,
+      "denoise": 1,
+      "latent_image": [
+        "57:41",
+        0,
+      ],
+      "model": [
+        "57:47",
+        0,
+      ],
+      "negative": [
+        "57:49",
+        0,
+      ],
+      "positive": [
+        "57:45",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "57:45": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "57:39",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "57:46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ovis_image_bf16.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "57:47": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "57:46",
+        0,
+      ],
+      "shift": 3,
+    },
+  },
+  "57:49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "57:39",
+        0,
+      ],
+      "text": "",
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "57:43",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1 > builds the default job as the snapshot says 1`] = `
+{
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "a lighthouse on a cliff at dusk",
+      "resolution": 1280,
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:456": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1280,
+      "width": 1280,
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "459:456",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1, mode by mode > builds its edit graph as the golden says 1`] = `
+{
+  "1010": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1.png",
+    },
+  },
+  "1020": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2.jpg",
+    },
+  },
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "images.image_1": [
+        "1010",
+        0,
+      ],
+      "images.image_2": [
+        "1020",
+        0,
+      ],
+      "negative_prompt": "blurry, extra fingers",
+      "prompt": "Make the coat red",
+      "resolution": 1024,
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:456": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 928,
+      "width": 1152,
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 2.5,
+      "denoise": 1,
+      "latent_image": [
+        "459:456",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 25,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000002",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1, mode by mode > builds its img2img graph as the golden says 1`] = `
+{
+  "1011": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3.png",
+    },
+  },
+  "1012": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1011",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "A yellow coin on a flat yellow background. Ultra HD, 4K, cinematic composition.",
+      "resolution": 1024,
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 0.65,
+      "latent_image": [
+        "1012",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 25,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000004",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1, mode by mode > builds its inpaint graph as the golden says 1`] = `
+{
+  "1301": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1919191919191919191919191919191919191919191919191919191919191919.png",
+    },
+  },
+  "1303": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "1301",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "1304": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a.png",
+    },
+  },
+  "1305": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1304",
+        0,
+      ],
+    },
+  },
+  "1306": {
+    "class_type": "GrowMask",
+    "inputs": {
+      "expand": 8,
+      "mask": [
+        "1305",
+        0,
+      ],
+      "tapered_corners": true,
+    },
+  },
+  "1307": {
+    "class_type": "MaskToImage",
+    "inputs": {
+      "mask": [
+        "1306",
+        0,
+      ],
+    },
+  },
+  "1308": {
+    "class_type": "ImageBlur",
+    "inputs": {
+      "blur_radius": 24,
+      "image": [
+        "1307",
+        0,
+      ],
+      "sigma": 8,
+    },
+  },
+  "1309": {
+    "class_type": "ImageToMask",
+    "inputs": {
+      "channel": "red",
+      "image": [
+        "1308",
+        0,
+      ],
+    },
+  },
+  "1310": {
+    "class_type": "SetLatentNoiseMask",
+    "inputs": {
+      "mask": [
+        "1309",
+        0,
+      ],
+      "samples": [
+        "1303",
+        0,
+      ],
+    },
+  },
+  "1311": {
+    "class_type": "JoinImageWithAlpha",
+    "inputs": {
+      "alpha": [
+        "1301",
+        1,
+      ],
+      "image": [
+        "1301",
+        0,
+      ],
+    },
+  },
+  "1312": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": [
+        "1311",
+        0,
+      ],
+      "mask": [
+        "1309",
+        0,
+      ],
+      "resize_source": false,
+      "source": [
+        "459:457",
+        0,
+      ],
+      "x": 0,
+      "y": 0,
+    },
+  },
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "images.image_1": [
+        "1301",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "Make the coat red",
+      "resolution": 0,
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "1310",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 25,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000013",
+      "images": [
+        "1312",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1, mode by mode > builds its ref graph as the golden says 1`] = `
+{
+  "1010": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1.png",
+    },
+  },
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "images.image_1": [
+        "1010",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "The same coat on a mannequin",
+      "resolution": 672,
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:456": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 768,
+      "width": 608,
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "459:456",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 20,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000003",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry qwen-image-2.1, mode by mode > builds its t2i graph as the golden says 1`] = `
+{
+  "459:451": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "459:452": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "459:453",
+        0,
+      ],
+      "negative_prompt": "",
+      "prompt": "A yellow coin on a flat yellow background. Ultra HD, 4K, cinematic composition.",
+      "resolution": 1024,
+    },
+  },
+  "459:453": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "qwen_image",
+    },
+  },
+  "459:454": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+    },
+  },
+  "459:456": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "459:457": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "459:458",
+        0,
+      ],
+      "vae": [
+        "459:454",
+        0,
+      ],
+    },
+  },
+  "459:458": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "459:456",
+        0,
+      ],
+      "model": [
+        "459:480",
+        0,
+      ],
+      "negative": [
+        "459:452",
+        1,
+      ],
+      "positive": [
+        "459:452",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "seed": 42,
+      "steps": 25,
+    },
+  },
+  "459:480": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "459:451",
+        0,
+      ],
+    },
+  },
+  "461": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "459:457",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry sd35-large > builds the default job as the snapshot says 1`] = `
+{
+  "16": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "4",
+        1,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 4.01,
+      "denoise": 1,
+      "latent_image": [
+        "53",
+        0,
+      ],
+      "model": [
+        "4",
+        0,
+      ],
+      "negative": [
+        "40",
+        0,
+      ],
+      "positive": [
+        "16",
+        0,
+      ],
+      "sampler_name": "euler",
+      "scheduler": "sgm_uniform",
+      "seed": 1234,
+      "steps": 20,
+    },
+  },
+  "4": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd3.5_large_fp8_scaled.safetensors",
+    },
+  },
+  "40": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "4",
+        1,
+      ],
+      "text": "",
+    },
+  },
+  "53": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "3",
+        0,
+      ],
+      "vae": [
+        "4",
+        2,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "8",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry sdxl-base > builds the default job as the snapshot says 1`] = `
+{
+  "10": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "15",
+        1,
+      ],
+      "text": "",
+    },
+  },
+  "12": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 7,
+      "denoise": 1,
+      "latent_image": [
+        "13",
+        0,
+      ],
+      "model": [
+        "15",
+        0,
+      ],
+      "negative": [
+        "11",
+        0,
+      ],
+      "positive": [
+        "10",
+        0,
+      ],
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "seed": 1234,
+      "steps": 25,
+    },
+  },
+  "13": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "12",
+        0,
+      ],
+      "vae": [
+        "15",
+        2,
+      ],
+    },
+  },
+  "15": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors",
+    },
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "14",
+        0,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry sdxl-turbo > builds the default job as the snapshot says 1`] = `
+{
+  "13": {
+    "class_type": "SamplerCustom",
+    "inputs": {
+      "add_noise": true,
+      "cfg": 1,
+      "latent_image": [
+        "5",
+        0,
+      ],
+      "model": [
+        "20",
+        0,
+      ],
+      "negative": [
+        "7",
+        0,
+      ],
+      "noise_seed": 1234,
+      "positive": [
+        "6",
+        0,
+      ],
+      "sampler": [
+        "14",
+        0,
+      ],
+      "sigmas": [
+        "22",
+        0,
+      ],
+    },
+  },
+  "14": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler_ancestral",
+    },
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sd_xl_turbo_1.0_fp16.safetensors",
+    },
+  },
+  "22": {
+    "class_type": "SDTurboScheduler",
+    "inputs": {
+      "denoise": 1,
+      "model": [
+        "20",
+        0,
+      ],
+      "steps": 1,
+    },
+  },
+  "27": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "8",
+        0,
+      ],
+    },
+  },
+  "5": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 512,
+      "width": 512,
+    },
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "20",
+        1,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "20",
+        1,
+      ],
+      "text": "text, watermark",
+    },
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "13",
+        0,
+      ],
+      "vae": [
+        "20",
+        2,
+      ],
+    },
+  },
+}
+`;
+
+exports[`entry z-image-turbo > builds the default job as the snapshot says 1`] = `
+{
+  "57:11": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "57:28",
+        0,
+      ],
+      "shift": 3,
+    },
+  },
+  "57:13": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024,
+    },
+  },
+  "57:27": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "57:30",
+        0,
+      ],
+      "text": "a lighthouse on a cliff at dusk",
+    },
+  },
+  "57:28": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "z_image_turbo_bf16.safetensors",
+      "weight_dtype": "default",
+    },
+  },
+  "57:29": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors",
+    },
+  },
+  "57:3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "cfg": 1,
+      "denoise": 1,
+      "latent_image": [
+        "57:13",
+        0,
+      ],
+      "model": [
+        "57:11",
+        0,
+      ],
+      "negative": [
+        "57:33",
+        0,
+      ],
+      "positive": [
+        "57:27",
+        0,
+      ],
+      "sampler_name": "res_multistep",
+      "scheduler": "simple",
+      "seed": 1234,
+      "steps": 8,
+    },
+  },
+  "57:30": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_4b.safetensors",
+      "device": "default",
+      "type": "lumina2",
+    },
+  },
+  "57:33": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "57:27",
+        0,
+      ],
+    },
+  },
+  "57:8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "57:3",
+        0,
+      ],
+      "vae": [
+        "57:29",
+        0,
+      ],
+    },
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "onart/job_0000000001",
+      "images": [
+        "57:8",
+        0,
+      ],
+    },
+  },
+}
+`;

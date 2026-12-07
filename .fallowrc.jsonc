@@ -1,0 +1,85 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // fallow is the gate's dead-code, duplication and import-cycle check.
+  // Everything below differs from fallow's defaults; each setting says why.
+
+  // A parse failure would hide a file from every check without a word.
+  "failOnParseError": true,
+
+  // Entry exports are checked too: a dead public export of a package fails the gate.
+  "includeEntryExports": true,
+
+  // The cache lives with the other tool caches in the gitignored .cache/, not in .fallow/.
+  "cache": { "dir": ".cache/fallow" },
+
+  // Design prototypes reviewed in a browser (the motion studio): plain files, no package imports them.
+  "ignorePatterns": [".claude/skills/add-motion/studio/**"],
+
+  "entry": [
+    // fallow's Vitest plugin does not expand the root `projects` globs, so tests are entries here.
+    "**/*.test.ts",
+    // Tool scripts and root tool configs are run by node, not imported.
+    "scripts/*.ts",
+    "*.config.ts",
+    // The kept live scripts' page helpers are read by path (`eval @lib/x.js`, `rig batch`), never imported.
+    "scripts/live/lib/*.js",
+    // The style ratchet is a stylelint plugin named by path in stylelint.config.js, never imported.
+    "scripts/checks/spacing-ratchet.ts",
+    // The clean-PC check's inside script is copied into Windows Sandbox and run there by path, never imported.
+    "scripts/clean-pc/inside.mjs",
+    // The studio launcher is started by path from the CLI and the .cmd shortcuts.
+    "apps/server/src/launcher/main.ts",
+    // The test world's process entry is spawned by path (the agent broker), never imported.
+    "apps/server/src/testing/world/main.ts",
+    // vitest's globalSetup names it by path, through splitByWorker in apps/server/vitest.config.ts, which fallow's plugin does not read.
+    "apps/server/src/testing/models-folder-guard.ts",
+    // The shell's preload is loaded by Electron from the bundle, by path (apps/shell/src/preload.ts).
+    "apps/shell/src/preload.ts",
+    // The SPA's Sass partials are injected into every component by Vite (`additionalData`), never imported.
+    "apps/web/src/app/styles/{variables,functions,mixins}.sass",
+  ],
+
+  "ignoreDependencies": [
+    // Named as a string in eslint-plugin-boundaries' `import/resolver` setting, never imported.
+    "eslint-import-resolver-typescript",
+    // Named as strings in stylelint.config.js (`customSyntax`), never imported.
+    "postcss-html",
+    "postcss-sass",
+    // The words guard (scripts/checks/words-guard.ts) parses single-file components with `vue/compiler-sfc`: a tool of the gate, so a devDependency.
+    "vue",
+  ],
+
+  "ignoreExports": [
+    // stylelint loads its config by file name and reads the default export.
+    { "file": "stylelint.config.js", "exports": ["default"] },
+    // vitest's globalSetup calls `setup` and `teardown` by name (apps/server/vitest.config.ts).
+    { "file": "apps/server/src/testing/models-folder-guard.ts", "exports": ["setup", "teardown"] },
+    // The English tree is the Ukrainian one's twin by design: `en/web/x.ts` and `uk/web/x.ts` both export `x`.
+    { "file": "packages/i18n/src/en/**", "exports": ["*"] },
+  ],
+
+  "overrides": [
+    {
+      // The wire shapes of `contracts` are its API: agents, the CLI and the SPA read them
+      // before every consumer exists. Its entry exports are not checked.
+      "files": ["packages/contracts/src/index.ts"],
+      "rules": { "unused-exports": "off", "unused-types": "off" },
+    },
+  ],
+
+  "duplicates": {
+    // Zero clone groups: `weak` blinds string literals, so a copy whose words were changed still counts, and the gate
+    // fails on any group (`dupes --fail-on-issues`). A share of a growing repo let 63 groups in under 1.25 %.
+    "mode": "weak",
+    // Written by `scripts/draw-start-intro.ts`: the builder's SVG and CSS output, not code anyone copies.
+    // The English tree has the Ukrainian one's shape (same keys, same functions), which `weak` mode reads as a copy: a twin by design,
+    // typed by the Ukrainian tree (`satisfies Words<…>`), whose words differ.
+    "ignore": ["apps/shell/src/start-intro.generated.ts", "packages/i18n/src/en/**"],
+  },
+
+  "rules": {
+    // eslint-plugin-boundaries owns layering; one tool per job.
+    "boundary-violation": "off",
+    "policy-violation": "off",
+  },
+}

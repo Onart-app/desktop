@@ -1,0 +1,93 @@
+import type { ui as ukSibling } from '../../../uk/web/shared/ui.ts';
+import type { Words } from '../../../words.ts';
+
+/** The English words of `web/shared/ui`. */
+export const ui = {
+  back: 'Back',
+  close: 'Close',
+  remove: 'Remove',
+  rename: 'Rename',
+  more: 'More',
+  filters: 'Filters',
+  frame: 'Frame',
+  fit: 'Fit',
+  zoomOut: 'Zoom out',
+  actions: 'Actions',
+  qrAddress: 'Address QR code',
+  keySpace: 'Space',
+
+  addressCell: {
+    noNetwork: 'no network',
+    copyAddress: 'Copy the address',
+  },
+  agentStrip: 'agent at work',
+  catalogStats: { likes: 'Likes' },
+  catalogHead: {
+    sort: 'Sort',
+    installedOnly: 'Installed only',
+    removed: (tag: string): string => `Removed: ${tag}`,
+    removeTag: (tag: string): string => `Remove: ${tag}`,
+    reset: 'Reset',
+  },
+  chip: { valueOf: (label: string): string => `${label}: value` },
+  field: {
+    cleared: 'Cleared',
+    clearedNamed: (name: string): string => `Cleared: ${name}`,
+  },
+  filterPopover: {
+    fields: 'Filter fields',
+    search: (field: string): string => `Search: ${field}`,
+  },
+  hub: {
+    waitDetail: 'Fetching the data',
+    waitList: 'Fetching the list',
+    waitDefault: 'Fetching',
+    nothingFound: 'Nothing found',
+    notInSaved: 'Nothing found in the saved list',
+    noModelsForFilters: 'No models for these filters',
+    readme: 'Description',
+    viewImage: (n: number): string => `View image ${String(n)}`,
+    previousPage: 'Previous',
+    nextPage: 'Next',
+    searchAll: (text: string): string => `Search “${text}” on all of Hugging Face`,
+  },
+  imageStage: {
+    compareCurtain: 'Curtain',
+    compareSide: 'Side by side',
+    previousFrame: 'Previous frame',
+    nextFrame: 'Next frame',
+    normalView: 'Normal view',
+    fullArea: 'Fill the area',
+    boundary: 'Divider',
+    compare: 'Comparison',
+    swap: 'Swap sides',
+    scale: 'Scale',
+  },
+  imageViewer: {
+    dialog: (args: { title: string; index: number; total: number }): string =>
+      `${args.title}: image ${String(args.index)} of ${String(args.total)}`,
+    previous: 'Previous image',
+    next: 'Next image',
+    originalUnavailable: 'The original is unavailable',
+    unavailable: 'The image is unavailable',
+  },
+  menu: {
+    name: 'Name',
+    otherServer: 'Other server',
+  },
+  refCircleRemove: (name: string): string => `${name}: Remove`,
+  restoreDialog: { pickCollection: 'Choose a collection' },
+  sliderNumber: (label: string): string => `${label}: number`,
+  stepper: { less: 'Less', more: 'More' },
+  toast: {
+    nothingToUndo: 'Nothing to undo',
+    nothingToRedo: 'Nothing to redo',
+    undone: (label: string): string => `Undone — ${label}`,
+    cannotUndo: (label: string): string => `Could not undo: ${label}`,
+    cannotRedo: (label: string): string => `Could not redo: ${label}`,
+    notCopied: 'Not copied',
+    copied: 'Copied',
+    orderChanged: 'Order changed',
+    orderFailed: 'Could not change the order',
+  },
+} satisfies Words<typeof ukSibling>;

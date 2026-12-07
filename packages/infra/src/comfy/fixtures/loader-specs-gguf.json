@@ -1,0 +1,39 @@
+{
+  "specs": {
+    "UnetLoaderGGUF": {
+      "input": { "required": { "unet_name": [[]] } },
+      "output": ["MODEL"]
+    },
+    "CLIPLoaderGGUF": {
+      "input": {
+        "required": { "clip_name": [[]], "type": [["stable_diffusion", "flux2", "qwen_image"]] }
+      },
+      "output": ["CLIP"]
+    },
+    "DualCLIPLoaderGGUF": {
+      "input": {
+        "required": {
+          "clip_name1": [[]],
+          "clip_name2": [[]],
+          "type": [["sdxl", "sd3", "flux"]]
+        }
+      },
+      "output": ["CLIP"]
+    },
+    "TripleCLIPLoaderGGUF": {
+      "input": { "required": { "clip_name1": [[]], "clip_name2": [[]], "clip_name3": [[]] } },
+      "output": ["CLIP"]
+    },
+    "QuadrupleCLIPLoaderGGUF": {
+      "input": {
+        "required": {
+          "clip_name1": [[]],
+          "clip_name2": [[]],
+          "clip_name3": [[]],
+          "clip_name4": [[]]
+        }
+      },
+      "output": ["CLIP"]
+    }
+  }
+}

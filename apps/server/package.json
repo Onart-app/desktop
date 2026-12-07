@@ -1,0 +1,27 @@
+{
+  "name": "@onart/server",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "catalog:",
+    "@onart/comfy-template": "workspace:*",
+    "@onart/contracts": "workspace:*",
+    "@onart/core": "workspace:*",
+    "@onart/fal": "workspace:*",
+    "@onart/i18n": "workspace:*",
+    "@onart/infra": "workspace:*",
+    "@onart/stub": "workspace:*",
+    "@onart/test-kit": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/server": "catalog:",
+    "hono": "catalog:",
+    "multicast-dns": "catalog:",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@orpc/contract": "catalog:",
+    "@types/multicast-dns": "catalog:"
+  }
+}

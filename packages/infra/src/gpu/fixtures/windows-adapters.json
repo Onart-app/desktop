@@ -1,0 +1,20 @@
+{
+  "adapters": [
+    {
+      "name": "NVIDIA GeForce RTX 3090",
+      "pnp": "PCI\\VEN_10DE\u0026DEV_2204\u0026SUBSYS_161319DA\u0026REV_A1\\4\u002600000000\u00260\u00260019",
+      "driver": "32.0.16.1742",
+      "ram": 4293918720
+    },
+    {
+      "name": "SuperDisplay Virtual Adapter",
+      "pnp": "SUPERDISPLAY\\DISPLAY\\1\u002600000000\u00261\u00261234",
+      "driver": "1.37.24.257",
+      "ram": null
+    }
+  ],
+  "classes": [
+    { "id": "pci\\ven_10de\u0026dev_2204", "memory": 25769803776 },
+    { "id": "SuperDisplay\\Display", "memory": null }
+  ]
+}

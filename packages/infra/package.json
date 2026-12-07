@@ -1,0 +1,17 @@
+{
+  "name": "@onart/infra",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "@onart/core": "workspace:*",
+    "@onart/test-kit": "workspace:*",
+    "sharp": "catalog:",
+    "zod": "catalog:"
+  }
+}

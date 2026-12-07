@@ -1,0 +1,29 @@
+{
+  "1": {
+    "class_type": "OnartLoadMemory",
+    "inputs": { "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png" }
+  },
+  "2": {
+    "class_type": "OnartDegrid",
+    "inputs": { "image": ["1", 0], "period": 8, "radius": 2.5 }
+  },
+  "3": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": { "model_name": "4x_foolhardy_Remacri.pth" }
+  },
+  "4": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": { "upscale_model": ["3", 0], "image": ["2", 0] }
+  },
+  "5": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["4", 0],
+      "upscale_method": "lanczos",
+      "width": 1638,
+      "height": 2048,
+      "crop": "disabled"
+    }
+  },
+  "6": { "class_type": "OnartSaveMemory", "inputs": { "images": ["5", 0] } }
+}

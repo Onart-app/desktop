@@ -1,0 +1,207 @@
+// Loaded once (main.ts). Everything looks right before any component: a reset, the page tones,
+// squircle corners and the helpers. The only place where bare tags are styled. variables,
+// functions and mixins are injected by Vite, as in every component.
+
+// the custom properties of every colour role, once per theme (`theme.sass`, which sets each theme's `color-scheme` too)
+@use 'theme' as *
+
+*,
+*::before,
+*::after
+  box-sizing: border-box
+  // a tap paints no browser highlight (a blue square, a hue the monochrome rule forbids): the `:active` pressed form is the feedback
+  -webkit-tap-highlight-color: transparent
+  // Figma-like squircles on top of the radius tokens
+  corner-shape: squircle
+
+html
+  height: 100%
+  -webkit-text-size-adjust: 100%
+
+// a page whose `<html>` names no theme follows the system («Як у системі»): the light theme when the system's is light (dark is the root's own, in theme.sass)
+@media (prefers-color-scheme: light)
+  :root:not([data-theme])
+    +theme-properties(light)
+
+// the page is the gallery's surface: its context (`--control`, `--row-hover`, `--line`, ...) is what every box without a surface of its own inherits
+:root
+  +surface(gallery)
+
+body
+  height: 100%
+  margin: 0
+  font-family: $font-sans
+  letter-spacing: $tracking
+  -webkit-font-smoothing: antialiased
+  +text(body)
+
+#app
+  min-height: 100%
+
+// The studio's ONE scrollbar, for every scroll area including the page's: a thin
+// strip `size(scrollbar)` wide, one thumb tone, near-sharp ends (`exception(scrollbar-radius)`, never a capsule or a
+// squircle), no arrow buttons, a transparent track. Drawn with the ::-webkit-scrollbar parts and NEVER with the
+// standard `scrollbar-width` / `scrollbar-color`: since Chromium 121 any non-auto value of those switches the parts
+// off and leaves the system's Fluent bar, whose width and pill thumb we cannot set. The one standard value we use is
+// `scrollbar-width: none`, on strips that hide their bar on purpose; it wins over the parts. Gecko and Safari 18.2
+// (no such parts) get the standard thin bar in the same tone.
+*::-webkit-scrollbar
+  width: size(scrollbar)
+  height: size(scrollbar)
+
+*::-webkit-scrollbar-button
+  display: none
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner
+  background: transparent
+
+// the track stops one `radius(sm)` short of each end, so a thumb that scrolls to the end never meets the rounded corner
+// of the modal, menu or popover it sits in (a 12 px corner would cut it on a diagonal); the track is invisible
+*::-webkit-scrollbar-track:vertical
+  margin: radius(sm) 0
+
+*::-webkit-scrollbar-track:horizontal
+  margin: 0 radius(sm)
+
+*::-webkit-scrollbar-thumb
+  background: line(4)
+  // a hairline of transparent border keeps the thumb off the box edge; the radius is the token's, minus that border
+  border: size(hairline) solid transparent
+  border-radius: exception(scrollbar-radius)
+  corner-shape: round
+  background-clip: padding-box
+
+// a 4 px thumb is easy to lose: it lights up under the pointer and while it is dragged
+*::-webkit-scrollbar-thumb:active
+  background: icon-ink(3)
+  background-clip: padding-box
+
++can-hover()
+  *::-webkit-scrollbar-thumb:hover
+    background: icon-ink(3)
+    background-clip: padding-box
+
+@supports not selector(::-webkit-scrollbar)
+  *
+    scrollbar-width: thin
+    scrollbar-color: line(4) transparent
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure
+  margin: 0
+
+ul,
+ol
+  padding: 0
+  list-style: none
+
+a
+  color: inherit
+  text-decoration: none
+
+img,
+svg,
+video
+  display: block
+  max-width: 100%
+
+// Controls carry no background, border or radius of their own; components add their look.
+button,
+input,
+textarea,
+select
+  margin: 0
+  padding: 0
+  border: 0
+  border-radius: 0
+  background: none
+  color: inherit
+  font: inherit
+  letter-spacing: inherit
+
+// The hand is by construction: whatever acts on a press shows it, by its tag or its role, so a `div` row with a role needs no rule of its own
+// and its children inherit it (the cursor inherits). `:where` keeps the specificity at zero: a component's own cursor (a field's text
+// cursor, a drag's grab) wins. An element that cannot act now (`aria-disabled`, `:disabled`) shows the arrow, its children with it; a text
+// field keeps the text cursor wherever it stands (an input is not a child that inherits).
+:where(button),
+:where(a[href]),
+:where(summary),
+:where(input[type='checkbox']),
+:where(input[type='radio']),
+:where([role='button']),
+:where([role='link']),
+:where([role='menuitem']),
+:where([role='menuitemcheckbox']),
+:where([role='menuitemradio']),
+:where([role='option']),
+:where([role='tab']),
+:where([role='switch']),
+:where([role='checkbox']),
+:where([role='radio'])
+  cursor: pointer
+
+:where(input:not([type='checkbox'], [type='radio'])),
+:where(textarea)
+  cursor: text
+
+:where(button:disabled),
+:where(input:disabled),
+:where(textarea:disabled),
+:where([aria-disabled='true'])
+  cursor: default
+
+textarea
+  resize: none
+
+input::placeholder,
+textarea::placeholder
+  color: text-ink(3)
+
+::selection
+  background: state(drag)
+  color: inherit
+
+[hidden]
+  display: none !important
+
+// The ring for keyboard focus on interactive elements only; fields show the caret instead.
+:focus
+  outline: none
+
+:is(button, a, [tabindex], [role='button'], [role='menuitem'], [role='slider']):focus-visible
+  +focus-ring
+
+// A window that was opened by a pointer puts focus on its first control without a ring (`data-ring-off` on its root); the first Tab or
+// arrow inside takes the attribute off and the ring shows from then on. A control pressed or dragged with the mouse (a slider) sets it on itself.
+[data-ring-off]:focus-visible,
+[data-ring-off] :focus-visible
+  outline: none !important
+
+@media (prefers-reduced-motion: reduce)
+  *
+    scroll-behavior: auto !important
+
+.scroll-lock
+  overflow: hidden
+
+// While the user carries frames with the pointer (`pointer-drag.ts` sets `html[data-drag]`): the closed hand everywhere, the
+// open one over a target that takes the drop, never the red sign. `!important` beats every `cursor: pointer`
+// of the controls under the pointer; the carry has the pointer captured, so the cursor is the one of the whole page.
+html[data-drag='carry'],
+html[data-drag='carry'] *
+  cursor: grabbing !important
+  user-select: none
+
+html[data-drag='over'],
+html[data-drag='over'] *
+  cursor: grab !important
+  user-select: none

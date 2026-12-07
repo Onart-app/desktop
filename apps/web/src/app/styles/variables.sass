@@ -1,0 +1,196 @@
+// The design tokens, one table for the whole interface. A literal value (a colour, a size, a radius, a shadow, a
+// duration, a z-index) appears ONLY here: components and mixins read them through functions.sass (`surface(panel)`,
+// `text-ink(1)`, `space(3)`, `size(icon-btn)`, `radius(sm)`). Injected into every component by Vite's `additionalData`.
+//
+// The colours are NOT listed per role: the base table below holds a few round numbers (the ramp, the lifts, the ink, the
+// tint, the signal tones, the backing, the state layers, the shades, the overlay) and functions.sass computes every role
+// from them, so a theme is this table alone. The first table is the dark theme's; the light table after it has the same keys and
+// other numbers, and `$themes` names the columns. A colour role is a CSS custom property (`--color-panel`, `--color-text-1`): `theme.sass`
+// writes each theme's values from its table, a role function reads `var(--color-...)`, so a component never knows the theme.
+// A map that grows (`$sizes`, `$text-roles`) is several short maps by area merged
+// at the end of its block, one line each (stylelint's Sass parser cannot read a map that spans lines): a token goes into its
+// area's line, so two lanes that add tokens merge without a conflict.
+@use 'sass:map'
+
+// ---- the base table: the dark theme's column ----
+// the ramp of greys, in sRGB bytes: `ramp(k)`, k = 1 to 8. The first `surfaces` of them are the surfaces (the gallery #0e0e0e, the side panels
+// #141414, the bar level #181818), the rest the greys of the controls (#242424 on a panel, #323232 on the bar level) and of what is raised.
+// Each grey is one number here
+$ramp: (greys: 14 20 24 36 50 64 78 93, surfaces: 3)
+// lightness (OKLCH, %) added to the colour under it: a line, the hover of a control, a row or a runner, a press (the hover and a little more)
+$lifts: (line: 7.8, hover: 5.4, pressed: 7.65)
+// the surfaces, each a step of the ramp: the gallery, the side panels, the bar level (the top bar, a modal's body), what is raised on them (menus,
+// popovers, toasts, sheets, the floating bars) and what is nested in that; `idea` (the parameters panel's foot) is the bar's step and one fine step
+// (4 bytes) more. A control on a surface stands two steps above it
+$surfaces: (gallery: 1, panel: 2, bar: 3, raised: 4, nested: 5, idea: 3 4)
+// the track and the runner of each surface, in the same bytes, each set on its own: the track (the well of a slider, a progress bar or a toggle)
+// and the runner (what runs in it: a slider's fill, a toggle's sliding item) stand two fine steps (8 bytes) below and above the surface's grey, so on a
+// panel #141414 the track is #0c0c0c and the runner #1c1c1c; any one number can move without the rest
+$wells: (gallery: 6 22, panel: 12 28, bar: 16 32, raised: 28 44, nested: 42 58, idea: 20 36)
+// the veil behind a modal: the panel's grey at this opacity over this background blur
+$overlay: (alpha: .8, blur: 6px)
+// text and icons, from the top down: the k-th step is start - k * step
+$ink: (start: 240, step: 16)
+// a coloured theme tints every grey (OKLCH chroma and hue); the inks take a third of the chroma
+$tint: (chroma: 0, hue: 0)
+// the signal tones: red 9, green 11, orange 9 of the Radix dark scales; red's green channel is one step up (72 to 73) so its
+// marks hold 3 : 1 on every surface (the nested one, the lightest, is the tightest: 3.28)
+$signals: (danger: 229 73 77, success: 61 214 140, warning: 247 107 21)
+// the dark backing of a signal: the tone's hue at this OKLCH lightness, at this share of the chroma sRGB holds there
+$backing: (lightness: .45, chroma: .85)
+// the grey of the one filled button
+$accent-grey: 255
+// the step of the ramp that text and icons take on that button and on the orange tone: the gallery's grey
+$on-accent: 1
+// the layers a pointer state paints over any surface: the content colour (or the dark one on a light fill) at this alpha
+$states: (hover: .06, pressed: .1, drag: .16)
+// a layer over a picture (60 % holds text-ink(1) at 4.5 : 1 over the picture that is worst for it) and behind the viewer, in the grey below
+$shade-alphas: (shade: .6, scrim: .9)
+// the grey of that layer: black, so text-ink(1) reads on it over any picture
+$shade-base: 0
+// the alpha of the floating shadow's black (its drops are `$shadow`, in the elevation block)
+$shadow-alpha: .5
+// the painted area of an inpainting mask: two-tone stripes at this angle (CSS's: 135deg runs from top-left to bottom-right), the area
+// showing through at this alpha, the dark band being the kind's tone this much (%) of the way to black; it lies on a picture, so it is the
+// same in every theme
+$mask-stripes: (alpha: .6, angle: 135deg, shade: 45%)
+$kind-tones: (diffusion: 1, lora: .8, llm: .7, helper: .6, engine: .5, project: .4, cache: .3, trash: .2)
+// the colour of each kind of area, a workspace tone (`$ws-*`): the remove areas wear red, the fix areas teal, the detail areas violet
+$mask-kinds: (remove: ws-red, edit: ws-teal, detail: ws-violet)
+
+// a workspace's colour, the fill of its tile (`c-color-tile`) with a black glyph (`$ws-glyph`): nine hues and a grey, all at one
+// OKLCH lightness (.81, the highest at which every neighbour stays .07 apart in OKLab; blue and violet hold little chroma up there) and each
+// hue at the chroma it holds inside sRGB (the grey has none); the glyph reads 7 : 1 and more on each and the tile 3 : 1 and more on levels 2 and 3
+// (a test measures them all). The names are the contract's `WORKSPACE_COLORS`, in hue order.
+$ws-red: 255, 165, 158
+$ws-orange: 255, 172, 94
+$ws-yellow: 218, 194, 1
+$ws-green: 2, 232, 67
+$ws-teal: 2, 223, 200
+$ws-cyan: 2, 214, 255
+$ws-blue: 150, 196, 255
+$ws-violet: 197, 179, 255
+$ws-pink: 255, 154, 222
+$ws-grey: 193, 193, 193
+$ws-glyph: 0, 0, 0
+$workspace-colors: 'red', 'orange', 'yellow', 'green', 'teal', 'cyan', 'blue', 'violet', 'pink', 'grey'
+$tones-accent-workspace: (ws-red: $ws-red, ws-orange: $ws-orange, ws-yellow: $ws-yellow, ws-green: $ws-green, ws-teal: $ws-teal, ws-blue: $ws-blue, ws-violet: $ws-violet, ws-pink: $ws-pink, ws-grey: $ws-grey, ws-glyph: $ws-glyph, ws-cyan: $ws-cyan)
+// the dark column: the tables above, each under its key (`scheme` is the CSS `color-scheme` the theme asks the browser's own controls to follow)
+$dark: (ramp: $ramp, lifts: $lifts, wells: $wells, overlay: $overlay, ink: $ink, tint: $tint, signals: $signals, backing: $backing, accent: $accent-grey, on-accent: $on-accent, states: $states, shades: $shade-alphas, shade-base: $shade-base, shadow-alpha: $shadow-alpha, workspace: $tones-accent-workspace, scheme: dark)
+
+// ---- the light column: the same table, the same keys, other numbers ----
+// Light is not the dark one turned over: the surfaces still rise toward the eye, and in light the eye is white. The gallery is the deepest grey, the panels, the bar and
+// what is raised lighter; a control on a surface stands two steps above it in the ramp, as in dark (so it is lighter on the gallery, the panel and the bar, and,
+// where the surfaces come near white and no step is left, a step below the surface it stands on); a line, a hover and a press darken (a lift below zero). The ink goes
+// from near-black down (a negative step), the accent is near-black with the lightest step of the ramp on it, the shade and the viewer's scrim are white, so
+// the ink that reads on a picture in dark reads on it here, the signals take their light-scale tones (a text green and the orange that carries light text are the darkest)
+// and their backing is a pale tint under dark text.
+$light: (ramp: (greys: 216 224 230 246 251 241 236 255, surfaces: 3), scheme: light)
+$light: map.merge($light, (lifts: (line: -9, hover: -3.2, pressed: -5.4)))
+$light: map.merge($light, (wells: (gallery: 202 232, panel: 210 238, bar: 216 242, raised: 232 252, nested: 236 255, idea: 220 244)))
+$light: map.merge($light, (overlay: (alpha: .8)))
+$light: map.merge($light, (ink: (start: 20, step: -16), tint: (chroma: 0, hue: 0)))
+$light: map.merge($light, (signals: (danger: 220 50 56, success: 16 108 67, warning: 190 78 14), backing: (lightness: .88, chroma: .5)))
+$light: map.merge($light, (accent: 20, on-accent: 8, states: (hover: .06, pressed: .1, drag: .16)))
+$light: map.merge($light, (shades: (shade: .6, scrim: .9), shade-base: 255, shadow-alpha: .16))
+// the workspace tiles in light: one OKLCH lightness (.54, the cyan's .48 so it stands .07 from the teal) at nine tenths of the chroma sRGB holds there, a white glyph that reads 4.5 : 1 on each
+// and the tile 3 : 1 on the panel, the bar and the raised surface (a test measures them all)
+$light: map.merge($light, (workspace: (ws-red: 202 32 44, ws-orange: 157 93 23, ws-yellow: 125 112 23, ws-green: 28 133 44, ws-teal: 28 127 114, ws-cyan: 15 104 125, ws-blue: 24 109 203, ws-violet: 129 44 244, ws-pink: 185 30 148, ws-grey: 112 112 112, ws-glyph: 255 255 255)))
+// the themes by the name `data-theme` carries (a page with none follows the system's: `general.sass`)
+$themes: (dark: $dark, light: $light)
+
+// ---- exceptions: a value the table cannot serve, kept as it was, one line each, read through `exception(name)` ----
+$exceptions: ()
+// the scrollbar thumb's end: a 4 px thumb with a radius near its half-width but short of a capsule
+$exceptions: map.merge($exceptions, (scrollbar-radius: 2px))
+// the light dim under a job's live preview: the picture is the progress, so it is dimmed far less than shade() dims a backing
+$exceptions: map.merge($exceptions, (picture-dim: rgba(0, 0, 0, .18)))
+// an icon button that refuses (disabled with its reason in the tooltip): the icon alone carries the state, so it is dimmed past the disabled ink step
+$exceptions: map.merge($exceptions, (refused-icon: .5))
+// a keycap's height and least width: a 12/16 label with a pixel of room above and below, between the 16 and 20 steps
+$exceptions: map.merge($exceptions, (keycap: 18px))
+// the wordmark's height in the top bar: the glyphs' own proportion against the bar's 48 px, between the 20 and 24 steps
+$exceptions: map.merge($exceptions, (onart-mark: 22px))
+// the wordmark at the head of a page's main block, 24 px, the smallest control step: the credits' project block
+$exceptions: map.merge($exceptions, (onart-mark-block: 24px))
+// the black half of the mask circle's glyph: solid, so the white under it cannot grey it as shade() and scrim() would
+$exceptions: map.merge($exceptions, (mask-black: rgb(0, 0, 0)))
+// the inset before a button's caption (a size before the icon), between the 8 and 12 steps: the caption sits a touch further in than the icon's end
+$exceptions: map.merge($exceptions, (caption-lead: 10px))
+
+
+// ---- type: four levels, two weights ----
+$font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif
+$font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'SFMono-Regular', monospace
+$font-sizes: (1: 12px, 2: 14px, 3: 16px, 4: 20px)
+$line-heights: (1: 16px, 2: 20px, 3: 24px, 4: 28px)
+$font-weights: (regular: 400, semibold: 600)
+$tracking: .003em
+// the text roles of `+text`: type level, weight, default text-ink step (`code` is also mono)
+$text-roles: (title: 3 semibold 1, value: 2 semibold 1, body: 2 regular 1, label: 1 regular 2, hint: 1 regular 3, small-value: 1 semibold 1, code: 1 regular 2, figure: 4 semibold 1)
+
+// ---- space: 2 4 8 12 16 24 32 40 px; space(3) is the 12 px gap ----
+$space: (.5: 2px, 1: 4px, 2: 8px, 3: 12px, 4: 16px, 6: 24px, 8: 32px, 10: 40px)
+
+// ---- radii: 4 a keycap, a badge, a chip; 8 a button, a field, a row, a tile; 12 a menu, a popover, a toast, a modal, a block ----
+$radii: (xs: 4px, sm: 8px, lg: 12px, round: 50%)
+
+// ---- sizes: controls 24 / 32 / 36 / 40 / 48, icons 16 / 20 / 24, the top bar 48 ----
+// the five steps of a control's height, the only pixel values of one: xs the × inside a chip, sm the default row, md sliders and toggles and the rows that hold
+// them, lg the primary and a two-line row, xl a finger's target
+$sizes-controls: (control-xs: 24px, control-sm: 32px, control-md: 36px, control-lg: 40px, control-xl: 48px)
+// each use of a control height names its step; a call site reads the use (`size(icon-btn)`), never a number
+$sizes-uses: (icon-btn: map.get($sizes-controls, control-sm), chip: map.get($sizes-controls, control-sm), menu-row: map.get($sizes-controls, control-sm), queue-row-wait: map.get($sizes-controls, control-sm), icon-btn-sm: map.get($sizes-controls, control-xs), slider: map.get($sizes-controls, control-md), generate: map.get($sizes-controls, control-lg), memory-btn: map.get($sizes-controls, control-lg), queue-row: map.get($sizes-controls, control-lg), menu-row-sheet: map.get($sizes-controls, control-xl), queue-row-sheet: map.get($sizes-controls, control-xl), touch-target: map.get($sizes-controls, control-xl), engine-logo: map.get($sizes-controls, control-xl))
+$sizes-icons: (icon: 20px, icon-lg: 24px, icon-mark: 18px, icon-sm: 16px, icon-empty: 48px)
+$sizes-sliders: (slider-compact-w: 240px, slider-compact-min-w: 120px)
+$sizes-queue: (queue-project-w: 120px, bar-travel: 32%, menu-min-w: 240px, menu-fit-max-w: 480px)
+$sizes-chrome: (topbar: 48px, panel-head: 52px, panel-head-phone: 60px, thumb: 20px, note-thumb: 48px, toolbar-title-min: 120px, sheet-handle-w: 36px, sheet-handle-h: 4px, tooltip-max-w: 300px, tooltip-card-w: 440px, field-max-h: 300px)
+$sizes-floats: (toast-max-w: 720px, confirm-w: 360px, toast-offset-phone: 64px, float-bar-h: 56px, cell-min-h: 64px, setting-note-max-w: 40%)
+$sizes-panels: (panel-left: 260px, panel-rail: 88px, panel-right: 420px, panel-right-min: 416px, panel-right-max: 600px, drawer: 280px, resizer: 8px, dot: 6px)
+$sizes-switches: (switch-w: 36px, switch-h: 20px, switch-thumb: 16px)
+$sizes-pages: (about-w: 432px, page-w: 768px, settings-w: 1200px, settings-h: 1000px, keys-sheet-w: 720px, first-run-w: 544px, first-run-h: 604px, first-run-art: 120px, first-run-art-phone: 88px, prompt-text-h: 192px)
+$sizes-hub: (readme-fold-h: 84px, icon-cell-w: 112px, hub-thumb: 56px, hub-card-thumb: 77px, fit-bar-w: 4px, filter-fields-w: 180px, filter-values-h: 320px,agent-head-text-w: 240px)
+$sizes-cards: (hub-tile: 160px)
+// how many pictures of a card's strip fit its width: two whole ones and the half of the third, which says the row goes on
+$hub-strip-tiles: 2.5
+$sizes-refs: (scrollbar: 6px, viewer-bar-h: 68px, area-bar-pad: 8px, ref-circle: 60px, ref-overlap: 20px, ref-circle-sm: 40px, ref-overlap-sm: 10px, provider-circle: 18px, provider-overlap: 6px, provider-glyph: 14px)
+$sizes-stage: (ring: 2px, hairline: 1px, crop-handle: 12px, box-card-w: 296px,agent-line: 2px, stroke: 1.5, preview-side: 380px, preview-max-w: 1680px, stage-gutter: 60px)
+$sizes-marks: (share-ring-lg: 52px, checker-cell: 24px, onart-splash: 216px, guard-w: 320px, ping-dot: 5px, ref-ring: 4px)
+$sizes: map.merge($sizes-controls, $sizes-uses)
+$sizes: map.merge($sizes, $sizes-icons)
+$sizes: map.merge($sizes, $sizes-sliders)
+$sizes: map.merge($sizes, $sizes-queue)
+$sizes: map.merge($sizes, $sizes-chrome)
+$sizes: map.merge($sizes, $sizes-floats)
+$sizes: map.merge($sizes, $sizes-panels)
+$sizes: map.merge($sizes, $sizes-switches)
+$sizes: map.merge($sizes, $sizes-pages)
+$sizes: map.merge($sizes, $sizes-hub)
+$sizes: map.merge($sizes, $sizes-cards)
+$sizes: map.merge($sizes, $sizes-refs)
+$sizes: map.merge($sizes, $sizes-stage)
+$sizes: map.merge($sizes, $sizes-marks)
+
+// ---- viewport heights: the page, and the tallest bottom sheet ----
+$viewport: (page: 100dvh, sheet-max: 80vh, history-max: 36vh)
+
+// ---- glass: the bars that float over the gallery wear the raised surface's colour at this opacity, over this background blur ----
+// (`focus`: the blur of a forming picture at the start of its frame, falling to none at the end)
+$glass: (float: .8)
+$blurs: (float: 16px, focus: 24px)
+
+// ---- elevation: the one floating shadow (a menu, a popover, a tooltip, a toast, a modal): two soft drops in black, then a ring of the floating layer's line ----
+$shadow: (drop: 8px 32px, near: 2px 8px)
+
+// ---- motion ----
+$durations: (none: 0ms, fast: 100ms, base: 150ms, slow: 200ms, swipe: 240ms, jelly-lead: 320ms, jelly-trail: 280ms, jelly-lag: 70ms, pulse: 700ms, focus: 300ms, beat: 1200ms, travel: 1600ms, toast: 260ms, ping: 300ms)
+$easings: (out: cubic-bezier(.2, 0, 0, 1), in: cubic-bezier(.4, 0, 1, 1), inout: cubic-bezier(.4, 0, .2, 1), splash-out: cubic-bezier(.4, 0, .6, 1), jelly-lead: cubic-bezier(.3, 1.35, .5, 1), jelly-trail: cubic-bezier(.3, .7, .35, 1), ping: cubic-bezier(.3, .2, .4, 1), toast: cubic-bezier(.16, .84, .3, 1))
+
+// ---- layers ----
+$layers: (raised: 1, overlay: 2, modal: 60, sheet-scrim: 79, menu: 80, toast: 90, tooltip: 100, drag: 110, agent: 120, splash: 130)
+
+// ---- breakpoints, shaped for an app: `wide` and `ultrawide` are min-widths, the rest are max-widths ----
+$breakpoints: (ultrawide: 2201px, wide: 1600px, compact: 1279px, tablet: 1023px, phone: 767px)
+
+// ---- container widths for `+container-below(panel, narrow)`: panels and tiles respond to themselves ----
+$container-widths: (keys-tabs: 357px, stage-compare-tight: 879px, files-columns: 799px, stage-no-level: 519px, stage-no-count: 459px, panel-model: 389px, card-stack: 479px, panel-narrow: 359px, panel-tight: 319px, side-narrow: 119px, tile-narrow: 139px, tile-skip: 213px, tile-tiny: 87px)

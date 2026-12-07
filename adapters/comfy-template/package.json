@@ -1,0 +1,13 @@
+{
+  "name": "@onart/comfy-template",
+  "version": "0.8.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@onart/contracts": "workspace:*",
+    "zod": "catalog:"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  // One root type check for every package: no emit, run as `tsc -p .`.
+  // apps/web has its own tsconfig (DOM, .vue), checked by its own `vue-tsc -p` run in
+  // the gate. This one is for the Node-side code, apps/shell (Electron main and preload) included.
+  "compilerOptions": {
+    "module": "nodenext",
+    "lib": ["esnext"],
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    // Third-party .d.ts files are not ours to fix: pino's thread-stream (worker_threads
+    // TransferListItem) and hono/ws (generic DOM MessageEvent) fail under @types/node 26
+    // without DOM. Our sources are still checked in full.
+    "skipLibCheck": true
+  },
+  "include": [
+    "apps/*/src",
+    "apps/*/vitest.config.ts",
+    "packages/*/src",
+    "packages/*/vitest.config.ts",
+    "adapters",
+    "scripts",
+    "*.config.ts"
+  ],
+  "exclude": ["apps/web"]
+}

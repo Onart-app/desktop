@@ -1,0 +1,9 @@
+{
+  "adapters": {
+    "name": "Microsoft Hyper-V Video",
+    "pnp": "PCI\\VEN_1414&DEV_5353&SUBSYS_00000000&REV_00\\3&267A616A&0&F8",
+    "driver": "10.0.26100.1",
+    "ram": 4194304
+  },
+  "classes": []
+}
