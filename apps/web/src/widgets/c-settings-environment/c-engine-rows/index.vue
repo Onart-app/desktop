@@ -7,8 +7,7 @@ import CEnvironmentHero from '../c-environment-hero/index.vue';
 import type { useEngineView } from '../use-engine-view.ts';
 
 /**
- * `<c-engine-rows :engine="engine" @folder />` — the two engines of «Локальний рушій» as rows of one form, ComfyUI then llama.cpp, drawn alike on the page and in the
- * first run's engine screen: each row (`c-engine-line`) is the engine's logo, name, version (or its state), what it does (or its flags once installed) and its own
+ * `<c-engine-rows :engine="engine" @folder />` — the two engines of «Локальний рушій» as rows of one form, ComfyUI then llama.cpp, drawn alike: each row (`c-engine-line`) is the engine's logo, name, version (or its state), what it does (or its flags once installed) and its own
  * button at the end; while it installs or has failed the progress line or the failure stands under that row only (`c-environment-hero`), and a hairline parts the rows.
  * `engine` is what `useEngineView` gives the parent. The parent places the rows in its block.
  */

@@ -1,7 +1,7 @@
-import { basename, dirname } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { AppError } from '@onart/contracts';
-import { readEngineInstall } from '@onart/infra';
+import { isComfyHomeName, readEngineInstall, rootOfHome } from '@onart/infra';
 
 import type { StudioConfig } from './config.ts';
 import type { RuntimeLayout } from './runtime-layout.ts';
@@ -14,21 +14,25 @@ import type { RuntimeLayout } from './runtime-layout.ts';
 export const engineHomeOf = (config: StudioConfig, layout: RuntimeLayout): string =>
   config.paths.engine ?? layout.engineHome(config.dataDir);
 
-/** The names ComfyUI's home has in an engines root: `comfy`, or `comfy-v…` after an update built aside (the previous builds stay beside it). */
-const COMFY_HOME_NAME = /^comfy(-v.+)?$/i;
+export { isComfyHomeName, rootOfHome };
+
+/** The name of the folder ComfyUI's builds go in inside the Onart folder (`<Onart folder>\engines`). */
+export const ENGINES_FOLDER = 'engines';
+
+/** Whether `folder` is named as the engines folder of an Onart folder ({@link ENGINES_FOLDER}, any case). */
+export const isEnginesFolder = (folder: string): boolean =>
+  basename(folder).toLowerCase() === ENGINES_FOLDER;
 
 /**
- * Whether `name` is a folder name ComfyUI's home takes inside an engines root. The one test the root, the picker and the
- * scan of a picked folder share.
+ * The other end of an Onart folder's two layouts for the engines' root `root`: the Onart folder for its `engines` folder, the
+ * `engines` folder for any other root; undefined when that end is a drive's top, which is never a root of ours. Builds of the older
+ * layout (or of a copy on the newer one) stand there: they are spared, taken and offered as the root's own are.
  */
-export const isComfyHomeName = (name: string): boolean => COMFY_HOME_NAME.test(name);
-
-/**
- * The engines' root a ComfyUI home lies in: its parent when the home's name is ours ({@link isComfyHomeName}), else undefined (a home
- * the user made himself, wherever it is, has no root).
- */
-export const rootOfHome = (home: string): string | undefined =>
-  isComfyHomeName(basename(home)) ? dirname(home) : undefined;
+export const otherLayoutRoot = (root: string): string | undefined => {
+  const own = resolve(root);
+  const other = isEnginesFolder(own) ? dirname(own) : join(own, ENGINES_FOLDER);
+  return dirname(other) === other ? undefined : other;
+};
 
 /**
  * The engines' root (the folder that holds both engines): the parent of ComfyUI's home when the home's name is ours, else the

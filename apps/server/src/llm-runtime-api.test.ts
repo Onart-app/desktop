@@ -341,8 +341,9 @@ describe('settings.set on the studio-run models', () => {
     });
 
     await h.client.settings.set({ llm: { local: { models: { 'Other.gguf': null } } } });
+    // the old single server's model went into the servers' list with the section's first change
     expect(stored(h)).toMatchObject({
-      model: 'qwen',
+      servers: [{ model: 'qwen' }],
       local: { active: QWEN_ID, models: { [QWEN_ID]: { temperature: 0.3, topP: 0.5 } } },
     });
     expect(Object.keys((stored(h).local as { models: object }).models)).toEqual([QWEN_ID]);

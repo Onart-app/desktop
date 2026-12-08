@@ -1,7 +1,7 @@
 import { AppError, isHandedOver } from '@onart/contracts';
 import {
-  makeInstallerStore,
   makeUpdateRecord,
+  pruneInstallers,
   markUpdateCopiesStale,
   restoreUpdateCopies,
   updatesFolderOf,
@@ -96,7 +96,8 @@ export const openAfterUpdate = async (deps: UpdateBootDeps): Promise<UpdateBoot>
   try {
     markUpdateCopiesStale(deps.dataDir, stored.from);
     await record.settle('started');
-    await makeInstallerStore({ folder: updatesFolderOf(deps.dataDir) }).prune(
+    await pruneInstallers(
+      updatesFolderOf(deps.dataDir),
       stored.previous === null ? [stored.installer] : [stored.installer, stored.previous],
     );
   } catch (error) {

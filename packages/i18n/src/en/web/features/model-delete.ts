@@ -10,6 +10,12 @@ export const modelDelete = {
   modelDeleted: 'Model deleted',
   loraDeleted: 'LoRA deleted',
   fileDeleted: 'File deleted',
+  quantDeleted: 'Quant deleted',
+  nowChosen: (quant: string): string => `${quant} chosen`,
+  becomesChosen: (quant: string): string => `${quant} becomes the chosen one`,
+  assistantLeftEmpty: 'the assistant will have no model',
+  assistantEmpty: 'Assistant has no model',
+  choiceStuck: 'The choice was not changed',
   deletedFromProfiles: (base: string, n: number): string =>
     `${base} | in ${String(n)} ${count('en', n, { one: 'profile', other: 'profiles' })}`,
   keptShared: (n: number, users: string): string =>

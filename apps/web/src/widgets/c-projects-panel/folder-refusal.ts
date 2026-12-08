@@ -1,7 +1,6 @@
 import { isRecord } from '@onart/contracts';
 
-import { conflictLine } from '../../shared/lib/index.ts';
-import { invalidFolderLine } from '../../entities/settings/index.ts';
+import { conflictLine, invalidFolderLine } from '../../shared/lib/index.ts';
 
 /**
  * What a refused call that names a folder reads as, from the error's typed `data` (`details`), never its English message: the

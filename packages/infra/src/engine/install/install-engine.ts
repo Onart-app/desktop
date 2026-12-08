@@ -1,7 +1,9 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 
 import { AppError } from '@onart/contracts';
 
+import { ownedFolder } from '../../files/owned-folder.ts';
+import { rootOfHome } from '../comfy-home.ts';
 import { makeWindowsProcessInfo } from '../windows-processes.ts';
 
 import { ensureCheckout } from './checkout.ts';
@@ -11,8 +13,8 @@ import { acquireInstallLock, refuseHeldInstallLock } from './install-lock.ts';
 import { assertLocations, preflight } from './preflight.ts';
 import { readInstallRecord } from './record.ts';
 import {
+  checkLock,
   copyResources,
-  ensureLock,
   ensurePython,
   ensureVenv,
   resourcesInPlace,
@@ -50,12 +52,26 @@ const STEP_FUNCTIONS: Readonly<Record<InstallStepId, StepFn>> = {
   checkout: ensureCheckout,
   python: ensurePython,
   venv: ensureVenv,
-  lock: ensureLock,
+  lock: checkLock,
   packages: syncPackages,
   'model-paths': writeModelPaths,
   torch: verifyTorch,
   'node-list': captureNodeListStep,
   record: writeRecord,
+};
+
+/**
+ * Removes the work folders of the fetched files once the install is whole; one that cannot go is noted, never a failure. After a
+ * stop or a failure they stay, so the next install fetches only what is missing; the wheels left that way are bounded by
+ * `sweepWheels` and listed as cache in the disk section.
+ */
+const removeDownloads = async (ctx: InstallContext): Promise<void> => {
+  if (ctx.dryRun) return;
+  for (const folder of [ctx.layout.pythonMirror, ctx.layout.wheelsDir]) {
+    await rm(folder, { recursive: true, force: true }).catch((error: unknown) => {
+      ctx.note('record', `could not remove ${folder}: ${String(error)}`);
+    });
+  }
 };
 
 /** Runs one step between its `running` and its ending event; a failure is reported, then thrown. */
@@ -112,6 +128,10 @@ export const installEngine = async (options: InstallOptions): Promise<InstallOut
       ? { processStartedAt: windowsStartedAt }
       : { processAlive: options.processAlive };
   if (ctx.dryRun) await refuseHeldInstallLock(ctx.layout.installLock, alive);
+  const root = rootOfHome(ctx.home);
+  if (root !== undefined && !ctx.dryRun) {
+    await ownedFolder(root); // the engines' root, marked when this install makes it; a root that was there gets none
+  }
   // the first write: a stop from here on leaves a folder the next start removes
   const unmark = await markAsideBuild(ctx.home, options.aside, ctx.dryRun);
   const lock = ctx.dryRun
@@ -120,6 +140,7 @@ export const installEngine = async (options: InstallOptions): Promise<InstallOut
   try {
     ctx.state.record = await readInstallRecord(ctx.layout.installRecord);
     const steps = await runAll(ctx); // `install.json` is its last step
+    await removeDownloads(ctx);
     await unmark();
     return { dryRun: ctx.dryRun, steps };
   } catch (error) {

@@ -173,6 +173,7 @@ describe('onart models', () => {
         received: 40,
         total: 100,
         percent: 40,
+        run: { received: 40, total: 100, percent: 40 },
       },
     ];
     const failed = [

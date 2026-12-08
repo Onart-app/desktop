@@ -6,13 +6,20 @@ import { ownFileOf } from './downloads-model.ts';
 import { queueAgain } from './queue-again.ts';
 
 import type { QueueAgain } from './queue-again.ts';
-import type { DownloadLeftover, FailedDownload } from '@onart/contracts';
+import type { ActDownloadKind, DownloadLeftover, FailedDownload } from '@onart/contracts';
 
 /** A file the studio lists as ended without its file: a failure, or the `.part` of a stopped download. */
 export type EndedFile = FailedDownload | DownloadLeftover;
 
+/** An ended file of a catalog; an act's file is no such: its act runs again (`useActRetry`). */
+export type CatalogEndedFile = Exclude<EndedFile, { catalog: ActDownloadKind }>;
+
+/** Whether an ended file is an act's, which the act's own retry fetches again. */
+export const isActEnded = (file: EndedFile): file is Exclude<EndedFile, CatalogEndedFile> =>
+  'label' in file;
+
 /** What queues one ended file again. */
-function againOf(file: EndedFile): QueueAgain {
+function againOf(file: CatalogEndedFile): QueueAgain {
   if (file.catalog === 'models') {
     return {
       catalog: 'models',
@@ -39,7 +46,7 @@ export function useDownloadRetry() {
   const { client } = useStudioApi();
 
   /** Tries `file` again. */
-  async function retry(file: EndedFile): Promise<void> {
+  async function retry(file: CatalogEndedFile): Promise<void> {
     try {
       await queueAgain(client, againOf(file));
     } catch (error) {

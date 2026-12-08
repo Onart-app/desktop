@@ -190,7 +190,7 @@ const pageAttr = computed(() => secondPage.value ?? '');
             >
               <template #aside>
                 <c-button
-                  small
+                  compact
                   quiet
                   data-testid="network-root-steps-open"
                   @click="openPage('root-steps')"

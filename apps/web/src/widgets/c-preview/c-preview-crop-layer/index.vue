@@ -201,6 +201,14 @@ defineExpose({
 });
 
 const px = (value: number): string => `${String(value)}px`;
+
+/** The custom properties the layer's frame, picture and hole are drawn with, all in px of the new picture. */
+const layout = computed(() => ({
+  unit: String(1 / props.scale),
+  holeLeft: px(props.state.frame.left - placed.value.left),
+  holeTop: px(props.state.frame.top - placed.value.top),
+  spread: px(placed.value.width + placed.value.height),
+}));
 /** «+64px» or «−128px»: units Latin and tight to the number. */
 const signed = (value: number): string => `${value > 0 ? '+' : '−'}${String(Math.abs(value))}px`;
 const lit = (grip: Hot): boolean => (dragging.value ?? hot.value) === grip;
@@ -214,7 +222,7 @@ const showScale = computed(() => props.touch === true || active.value);
     class="c-preview-crop-layer"
     :class="{ 'c-preview-crop-layer_active': active }"
     :style="{
-      '--unit': String(1 / scale),
+      '--unit': layout.unit,
       '--crop-l': px(state.frame.left),
       '--crop-t': px(state.frame.top),
       '--crop-w': px(state.frame.width),
@@ -223,9 +231,9 @@ const showScale = computed(() => props.touch === true || active.value);
       '--pic-t': px(placed.top),
       '--pic-w': px(placed.width),
       '--pic-h': px(placed.height),
-      '--hole-l': px(state.frame.left - placed.left),
-      '--hole-t': px(state.frame.top - placed.top),
-      '--spread': px(placed.width + placed.height),
+      '--hole-l': layout.holeLeft,
+      '--hole-t': layout.holeTop,
+      '--spread': layout.spread,
     }"
     data-testid="crop-layer"
   >

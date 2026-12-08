@@ -2,15 +2,35 @@ import { common } from '../../common.ts';
 import { workspace } from '../entities/workspace.ts';
 import { hubWords } from '../shared/lib/hub-words.ts';
 
-/** The Ukrainian words of `web/widgets/c-settings-cloud`: the assistant's connection card (address, key, temperature). */
+/** The Ukrainian words of `web/widgets/c-settings-cloud`: the servers page (the assistant's servers, the image servers, their pages). */
 export const cSettingsCloud = {
-  /** The page's button that checks the connection. */
-  connect: 'Підключитися',
-  /** The address field: its label (the same word as the server icon's name), the refusal and the toasts and history row of a change. */
+  /** The two groups, named by what their servers do. */
+  assistantServers: 'Сервери асистента',
+  imageServers: 'Сервери зображень',
+  /** A group's act that checks the server typed in its add row and keeps it when it answers. */
+  connect: 'Підключити',
+  /** The add row's type cell: the type of the next connection. */
+  newService: 'Новий сервіс',
+  /** A connection row's price fact when the service names it before each frame, and when it names none. */
+  priceQuoted: 'ціна перед кожним кадром',
+  noPrice: 'без ціни',
+  /** A protocol connection's models: how many of the service's list are picked. */
+  picked: (n: number, of: number): string => `${String(n)} з ${String(of)}`,
+  /** The in-use mark's tooltip: an image service whose models stand in «Модель», the server the assistant runs on. */
+  inModelMenu: 'Його моделі стоять у меню «Модель» панелі',
+  inAssistant: 'Асистент працює на цьому сервері',
+  /** The mark of a row whose server is being asked. */
+  checking: 'Перевіряю…',
+  /** A service's page: the in-use switch and its note. */
+  useInMenu: 'У меню «Модель»',
+  useInMenuNote: 'Моделі цього сервісу стоять у меню «Модель» панелі',
+  /** An assistant server's page: the in-use switch and its note, and the mark of the model the panel's menu took. */
+  useInAssistant: 'Для асистента',
+  useInAssistantNote: 'Асистент пише промти на цьому сервері',
+  modelInUse: 'Обрана в меню «Асистент»',
+  /** A server's address field of the first run: its label, the same word as the server icon's name. */
   server: workspace.look.icons.server,
   badAddress: 'Невірна адреса',
-  urlChanged: 'Адресу сервера змінено',
-  urlNotSaved: 'Адресу не збережено',
   /** The key field: its label, what its placeholder says and the toasts. */
   apiKey: 'Ключ API',
   keySet: 'задано',
@@ -36,29 +56,7 @@ export const cSettingsCloud = {
   limitNotSaved: 'Ліміт не збережено',
   /** The toast of a connected type that was picked but not stored as the one whose models the «Модель» menu lists. */
   activeNotSaved: 'Сервіс не збережено',
-  /** A provider's row by its id: the one line under its name (what it is), and the tooltip of its name (what it brings). */
-  providerNotes: {
-    fal: 'Хмарний сервіс моделей зображень: оплата за кожен кадр з вашого рахунку fal',
-    openrouter:
-      'Один ключ до багатьох моделей зображень: оплата за кожен кадр з вашого рахунку OpenRouter',
-    openai: 'Моделі GPT Image від OpenAI: оплата за кожен кадр з вашого рахунку OpenAI',
-    together: 'Моделі FLUX та інші на серверах Together AI: оплата за кожен кадр з вашого рахунку',
-    recraft:
-      'Моделі Recraft для зображень і графіки: оплата за кожен кадр з вашого рахунку Recraft',
-    bfl: 'Моделі FLUX від їхнього автора: оплата за кожен кадр з вашого рахунку Black Forest Labs',
-    gemini:
-      'Nano Banana, моделі зображень Google: оплата за кожен кадр з вашого рахунку Gemini API',
-    ideogram:
-      'Ideogram 4.6: зображення з точним текстом і редагування з референсами, оплата за кожен кадр з вашого рахунку Ideogram',
-    runware:
-      'FLUX, Krea та інші швидкі моделі на серверах Runware: оплата за кожен кадр з вашого рахунку Runware',
-    replicate:
-      'FLUX, Ideogram, Recraft, Seedream і Qwen-Image на серверах Replicate: оплата за кожен кадр з вашого рахунку Replicate',
-    higgsfield:
-      'SOUL, Qwen Image, Ideogram, Recraft, Grok Imagine і Z-Image на серверах Higgsfield: оплата за кожен кадр з вашого рахунку Higgsfield',
-    'openai-compatible':
-      'Будь-який сервіс, що говорить мовою OpenAI для зображень: за його адресою і вашим ключем',
-  },
+  /** A service's tooltip on its «Де взяти ключ» link: where its models stand, how its frames are paid, what its key looks like. */
   providerTips: {
     fal: 'Моделі fal.ai стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку fal; ціна видна на кнопці до запуску.',
     openrouter:
@@ -107,7 +105,6 @@ export const cSettingsCloud = {
   serviceTimeout: 'Сервіс не відповів вчасно',
   serviceRedirects: 'Сервіс переадресовує на іншу адресу: впишіть її',
   connectionNotSaved: 'Підключення не збережено',
-  modelsCount: (n: number): string => `Моделі: ${String(n)}`,
   /** A connection's page: the models' head, their states, «Ще N», the name field for a model the list lacks and its «Додати», and the toasts. */
   models: common.models,
   modelsAsked: 'Запитую моделі…',
@@ -120,14 +117,10 @@ export const cSettingsCloud = {
   addModel: 'Додати',
   modelsNotSaved: 'Моделі не збережено',
   connectionNotRemoved: 'Підключення не видалено',
-  /** A connected service's row: what its key state says, the remove act's tooltip. */
-  keyIsSet: 'Ключ задано',
+  /** A connection page's remove act. */
   removeConnection: 'Видалити підключення',
   /** The link on a provider's key cell that opens the provider's own page where a key is made. */
   getKey: 'Де взяти ключ',
   /** What a provider's key cell says when its host refused the typed key. */
   keyRefused: hubWords.keys.civitai.refused,
-  /** The status tooltip once connected: where the helper is chosen next. */
-  nextOtherServer: 'Далі: «Інший сервер» у меню «Асистент» панелі',
-  nextPickModel: 'Далі: оберіть модель у меню «Асистент» панелі',
 };

@@ -122,7 +122,8 @@ export type StorageLock = z.infer<typeof StorageLockSchema>;
  * How a row is deleted: its owner's own procedure and that procedure's input, so a row goes the way its catalog deletes it.
  * `model-file` → `models.deleteFile` (sent with `force`: the models it breaks come back in `broken`); `llm` → `llm.delete`;
  * `llm-file` → `llm.deleteFile` (a projector); `lora` → `loras.delete`; `helper` → `helpers.delete`; `project` → `projects.delete`
- * without `purge` (its frames go to the gallery's trash); `engine-build` → `storage.removeBuild`.
+ * without `purge` (its frames go to the gallery's trash); `engine-build` → `storage.removeBuild`; `engine-cache` (the wheels a stopped
+ * engine install keeps so its retry fetches only what is missing) → `storage.removeBuild` too.
  */
 export const StorageFreeSchema = z.discriminatedUnion('via', [
   z.object({
@@ -137,6 +138,7 @@ export const StorageFreeSchema = z.discriminatedUnion('via', [
   z.object({ via: z.literal('helper'), id: z.string().min(1) }),
   z.object({ via: z.literal('project'), projectId: ProjectIdSchema }),
   z.object({ via: z.literal('engine-build'), key: z.string().min(1) }),
+  z.object({ via: z.literal('engine-cache'), key: z.string().min(1) }),
 ]);
 /** How a row is deleted. */
 export type StorageFree = z.infer<typeof StorageFreeSchema>;
@@ -211,7 +213,7 @@ export const BUILD_REMOVE_REFUSALS = ['in-use', 'busy', 'not-ours'] as const;
 /** Why `storage.removeBuild` refuses. */
 export type BuildRemoveRefusal = (typeof BUILD_REMOVE_REFUSALS)[number];
 
-/** Input of `storage.removeBuild`: the key of a row whose `free` is `engine-build`. */
+/** Input of `storage.removeBuild`: the key of a row whose `free` is `engine-build` or `engine-cache`. */
 export const StorageRemoveBuildInputSchema = z.strictObject({ key: z.string().min(1) });
 /** Input of `storage.removeBuild`. */
 export type StorageRemoveBuildInput = z.infer<typeof StorageRemoveBuildInputSchema>;

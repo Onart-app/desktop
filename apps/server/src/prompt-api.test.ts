@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { startFakeOpenAi } from './testing/fake-openai-server.ts';
 import { systemOf, usePromptStudio } from './testing/prompt-studio.ts';
+import { refusalOf } from './testing/refusal.ts';
 
 import type { FakeOpenAi } from './testing/fake-openai-server.ts';
 
@@ -96,6 +97,76 @@ describe('prompt.correct', () => {
     await client.prompt.correct({ positive: 'a fox' });
     expect(sent(fake)).toHaveLength(2);
     expect(sent(other)).toEqual([{ model: 'model-c', auth: 'Bearer sk-new' }]);
+  });
+
+  it('runs on the server llm.active names: a second one connected and chosen takes the next call, one that does not answer is not stored', async () => {
+    const { fake, client } = await start(
+      { answer: ANSWER, models: ['model-a'] },
+      { model: 'model-a' },
+    );
+    const chats = (from: FakeOpenAi) =>
+      from.requests
+        .filter((request) => request.method === 'POST')
+        .map((request) => request.authorization);
+    const gone = await startFakeOpenAi();
+    await gone.close();
+    const before = (await client.settings.get()).llm.servers;
+    const { error } = await safe(
+      client.settings.set({ llm: { connect: { address: gone.baseUrl, key: 'sk-gone' } } }),
+    );
+    expect(error).toMatchObject({ code: 'LLM_UNAVAILABLE', data: { reason: 'unreachable' } });
+    expect((await client.settings.get()).llm.servers).toEqual(before);
+
+    const other = await startFakeOpenAi({ answer: ANSWER, models: ['model-c'] });
+    fakes.push(other);
+    const linked = await client.settings.set({
+      llm: { connect: { address: other.baseUrl, key: 'sk-other' } },
+    });
+    // a second server joins the list; the first stays in use until one is chosen
+    expect(linked.llm.servers?.map((one) => [one.id, one.address])).toEqual([
+      ['llm-1', fake.baseUrl],
+      ['llm-2', other.baseUrl],
+    ]);
+    expect(linked.llm.active).toBe('llm-1');
+    await client.settings.set({ llm: { active: 'llm-2', model: 'model-c' } });
+    await client.prompt.correct({ positive: 'a fox' });
+    expect(chats(other)).toEqual(['Bearer sk-other']);
+    expect(chats(fake)).toEqual([]);
+  });
+
+  it('asks a connected server before it takes a new key, as connect does: a key it refuses and a server that is down are refused alike, and nothing is stored', async () => {
+    const { fake, client } = await start({ answer: ANSWER, models: ['model-a'] }, {});
+    fake.takes = 'sk-good';
+    const keySet = async () => (await client.settings.get()).llm.servers?.[0]?.keySet;
+    const bad = { id: 'llm-1', key: 'sk-bad' };
+
+    const refused = await refusalOf(client.settings.set({ llm: { serverKey: bad } }));
+    const connect = await refusalOf(
+      client.settings.set({ llm: { connect: { address: fake.baseUrl, key: bad.key } } }),
+    );
+    expect(refused).toMatchObject({
+      code: 'INVALID_INPUT',
+      data: { key: 'llm.serverKey', reason: 'auth' },
+    });
+    expect([refused.code, refused.message, refused.data.reason]).toEqual([
+      connect.code,
+      connect.message,
+      connect.data.reason,
+    ]);
+    expect(await keySet()).toBe(false);
+
+    await client.settings.set({ llm: { serverKey: { id: 'llm-1', key: 'sk-good' } } });
+    expect(await keySet()).toBe(true);
+
+    // a server that does not answer takes no new key either, but forgetting a key asks no one
+    await fake.close();
+    const down = await refusalOf(
+      client.settings.set({ llm: { serverKey: { id: 'llm-1', key: 'sk-other' } } }),
+    );
+    expect(down).toMatchObject({ code: 'LLM_UNAVAILABLE', data: { reason: 'unreachable' } });
+    expect(await keySet()).toBe(true);
+    await client.settings.set({ llm: { serverKey: { id: 'llm-1', key: '' } } });
+    expect(await keySet()).toBe(false);
   });
 });
 

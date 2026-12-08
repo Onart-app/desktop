@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { FrameSidecarSchema, ImportRefusedSchema, RPC_PREFIX } from '@onart/contracts';
+import { OWNED_FOLDER_FILE } from '@onart/infra';
 import { makeSampleImage } from '@onart/infra/testing';
 import { isDefinedError, safe } from '@orpc/client';
 import { describe, expect, it } from 'vitest';
@@ -350,7 +351,7 @@ describe('frames.import and assets.upload', () => {
     const failure = error as ORPCError<string, unknown>;
     expect(failure.code).toBe('INVALID_INPUT');
     expect(ImportRefusedSchema.parse(failure.data)).toEqual({ reason: 'too-large' });
-    expect(readdirSync(sandbox.outputRoot.win)).toEqual([]);
+    expect(readdirSync(sandbox.outputRoot.win)).toEqual([OWNED_FOLDER_FILE]);
   });
 
   it('refuses a multipart POST without the client header (a forged cross-site form)', async () => {
@@ -366,7 +367,7 @@ describe('frames.import and assets.upload', () => {
 
     expect(response.status).toBe(400);
     expect(((await response.json()) as { code: string }).code).toBe('INVALID_INPUT');
-    expect(readdirSync(sandbox.outputRoot.win)).toEqual([]);
+    expect(readdirSync(sandbox.outputRoot.win)).toEqual([OWNED_FOLDER_FILE]);
   });
 
   it('is open to a phone: a non-loopback Host may import and upload, while assets.import stays PC-only', async () => {

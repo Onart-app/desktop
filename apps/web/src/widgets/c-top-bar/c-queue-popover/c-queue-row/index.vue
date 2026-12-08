@@ -19,7 +19,7 @@ import type { RowView } from '../queue-labels.ts';
 
 /**
  * `<c-queue-row :view :frozen :first />` — one row of the queue popover: what (the job's prompt; for a call to the local LLM,
- * its label, with ✦ hanging in the left padding), and the right meta (the terminal when the request came from the
+ * its label, with ✦ before it), and the right meta (the terminal when the request came from the
  * CLI, its author in the tooltip — the user's own requests carry no mark and no name —, then the project's name
  * when it is not the open one and «×N» for a turn of several live jobs; for an LLM call the seconds) on the first line, so
  * every prompt starts at one x and the count takes its real width. A row with a
@@ -32,8 +32,7 @@ import type { RowView } from '../queue-labels.ts';
  * that gets focus on open. A generate request's row (`view.count`) carries «− n1/n2 +» (`c-stepper`: n1 the frames made, n2 the request's
  * frames that − and + change, a typed number settling on Enter or blur) in the count's place, left of the ×, at rest and under the pointer, or, on a row
  * with a state line (the request in work), at that line's end, its skip and × then standing on the first line above it; it emits `count` with
- * the new total, stands disabled while the stream is lost, and bumping `resync` shows the true total again after a refused change. A group row (`view.fold`: a model with several files) hangs a chevron where ✦ would, unfolds into its files when pressed and shows its second line's `detail` after the state. A job that waits for a model not in memory says «чекає модель» as a link that opens the memory window. On the phone's sheet the text edge is the sheet's 16 px gutter and
- * the marks (✦, the chevron, the thumbnail) stand in the line before the text instead of hanging in the gutter; the × box ends on the same gutter.
+ * the new total, stands disabled while the stream is lost, and bumping `resync` shows the true total again after a refused change. A group row (`view.fold`: a model with several files) shows a chevron where ✦ would and unfolds into its files when pressed. A job that waits for a model not in memory says «чекає модель» as a link that opens the memory window. The row keeps the top block's edges (the popover's `--queue-inset`) on the PC and on the phone: its mark of kind (✦, the diffusion mark, the chevron, or the thumbnail of the frame it works on) stands on the left edge in a column of its own, the text a gap after it, and the last box ends on the right edge.
  */
 const props = withDefaults(
   defineProps<{
@@ -179,10 +178,6 @@ onUpdated(measureClip);
       <span class="c-queue-row__state-word"
         ><c-queue-word :text="view.state" @memory="$emit('memory')"
       /></span>
-      <template v-for="(part, i) in view.detail" :key="i">
-        <c-divider class="c-queue-row__sep" variant="vertical" />
-        <span class="c-queue-row__detail">{{ part }}</span>
-      </template>
       <c-stepper
         v-if="stepper !== null && view.cancellable"
         :key="resync"
@@ -242,9 +237,8 @@ onUpdated(measureClip);
 </template>
 
 <style lang="sass" scoped>
-// the text column starts a gutter in from the row's edge: ✦ hangs in it, so every prompt starts at one x
-$gutter: size(icon-sm) + space(1)
-$hang: -$gutter
+// every row keeps the top block's edges (`+queue-popover(row)`): its mark stands on the left edge in a column the width of a thumbnail,
+// the text a gap after it, and the last box ends on the right edge
 
 // one row: who, what and how many on the first line, the state on the second, the × on the right; a «Далі» row
 // has no state (its section head says it), so it is one 32 px line
@@ -257,14 +251,13 @@ $hang: -$gutter
   column-gap: space(1)
   height: size(queue-row)
   overflow: hidden
-  padding: 0 space(1) 0 $hung-text-start
+  +queue-popover(row)
   +squircle(sm)
   +transition(background-color)
-  // the phone's sheet: the text column and the × box stand on the sheet's gutter (16) at both edges
+  // the phone's sheet: the × box is a touch target
   +phone
     grid-template-columns: minmax(0, 1fr) size(touch-target)
     height: size(queue-row-sheet)
-    padding-inline: space(4)
   +hover-layer
   // focus is a ring, not the hover's fill: with the pointer on another row two rows never look selected (Del acts on the focused one)
   &:focus-visible
@@ -332,13 +325,14 @@ $hang: -$gutter
 .c-queue-row_fold
   cursor: pointer
 
-// ✦ hangs in the left padding, on the first line's centre line
+// the row's kind mark (✦, the diffusion mark, the chevron) is centred in the mark column on the left edge
+// (the marks hang off the line, which starts at the text column: a thumbnail's column and a gap back)
 .c-queue-row__hang
-  +sheet-mark($hang)
+  +hung(-(size(thumb) + space(2)) + (size(thumb) - size(icon-sm)) * .5)
 
-// a post-processing row's source frame hangs one gap off the text column
+// a post-processing row's source frame fills that column
 .c-queue-row__thumb
-  +sheet-mark(-(size(thumb) + space(1)))
+  +hung(-(size(thumb) + space(2)))
 
 // the terminal of a request from the CLI, at the 16 px text-icon size like ✦, in the trailing meta (never before the prompt)
 .c-queue-row__who
@@ -423,13 +417,6 @@ $hang: -$gutter
   max-width: 100%
   +truncate
 
-.c-queue-row__detail
-  flex: 0 1 auto
-  min-width: 0
-  +truncate
-  // the line's items stand apart from the stepper at its end
-  margin-right: space(3)
-
 // the stepper of the request in work ends its state line, its buttons at the small control height (a touch target on the phone)
 .c-queue-row .c-queue-row__stepper_state
   --stepper-h: #{size(icon-btn-sm)}
@@ -476,9 +463,10 @@ $hang: -$gutter
     opacity: 1
     pointer-events: auto
 
-// the bar of what runs, under its state line, to the row's end
+// the bar of what runs, under its state line: one plain bar from the row's left edge (the mark's column) to its right edge, as wide as the top block's line
 .c-queue-row__bar
   grid-area: bar
+  +queue-popover(bar)
 
 // the event stream is lost: what is shown may be stale, so it steps back to the third tone
 .c-queue-row_frozen .c-queue-row__mark

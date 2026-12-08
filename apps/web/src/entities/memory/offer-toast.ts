@@ -301,6 +301,24 @@ export function showHolderToast(unloadHelper: () => void): number {
   });
 }
 
+/**
+ * The toast of a frame whose working room no wait will free (`waitingFor.room.note` `no-fit`): other programs or the model itself
+ * hold the VRAM, so it says the way out at once, with «Памʼять», which opens the window where the model's place is set. It lives as
+ * long as the spell of waiting; the caller closes it with `dismissToast` when the spell ends. Answers the toast's id.
+ */
+export function showNoFitToast(): number {
+  return showToast({
+    text: words().offer.frameNoFit,
+    action: {
+      label: words().offer.window,
+      run: () => {
+        useMemoryWindowStore().show();
+      },
+    },
+    ttl: UNTIL_SETTLED_MS,
+  });
+}
+
 /** The act of an offer's button: `memory.load` for the parts; the answer's lack of room is the toast's own to word, other refusals are plain toasts. */
 function loadActOf(
   client: StudioClient,

@@ -42,6 +42,22 @@ describe('jobStateLabel', () => {
   });
 });
 
+describe('a frame whose room no wait will make', () => {
+  it('says it does not fit in place of «чекає GPU», on the queue row and on the tile', () => {
+    const room = { needMb: 1536, freeMb: 1128, holders: [], canOffload: false } as const;
+    const noFit = fakeJob({
+      state: 'waiting_gpu',
+      waitingFor: { kind: 'room', room: { ...room, note: 'no-fit' } },
+    });
+    expect(jobStateLabel(noFit, idle)).toBe(state().noFit);
+    expect(jobStateWord({ state: 'waiting_gpu', loading: false, noFit: true }, idle)).toBe(
+      state().noFit,
+    );
+    const waits = fakeJob({ state: 'waiting_gpu', waitingFor: { kind: 'room', room } });
+    expect(jobStateLabel(waits, idle)).toBe(state().waitingGpu);
+  });
+});
+
 describe('a job whose model failed to load', () => {
   it('says the failure’s word on the queue row and on the tile, and only while it is not loading', () => {
     const failed = { ...idle, failure: 'failed to load' };

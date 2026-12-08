@@ -396,8 +396,10 @@ $button-overhang: -((size(icon-btn) - size(icon)) * .5)
   align-items: center
   align-self: center
 
+// in the flow, yet its own box: the phone's touch layer around the × is measured from it, so it never spreads over the cells beside
 .c-field_cell .c-field__clear
-  position: static
+  position: relative
+  inset: auto
   grid-area: trailing
   align-self: center
   margin: $button-overhang 0

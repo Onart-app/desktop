@@ -20,6 +20,8 @@ export interface QueueFile<M> {
   readonly root: string;
   /** Set for a newer revision of an installed file: see `DownloadItem.makeRoom`. */
   readonly makeRoom?: (() => Promise<() => Promise<void>>) | undefined;
+  /** Headers its requests carry besides the downloader's own: see `DownloadItem.headers`. */
+  readonly headers?: Readonly<Record<string, string>> | undefined;
 }
 
 /** One file queued or downloading, as `publish` and the listings see it. */
@@ -80,6 +82,23 @@ export interface DownloadQueueDeps<M> {
    * recorded, and the database stays open until the queue's `stop` has resolved. Must not throw.
    */
   readonly onDownloaded?: (entry: QueueEntry<M>, outcome: DownloadOutcome) => void;
+  /**
+   * What a file belongs to (a model's id): the files of one owner are one download, and {@link DownloadQueue.runOf} says how far
+   * that whole download is. Absent, every file is its own owner.
+   */
+  readonly ownerOf?: (meta: M) => string;
+  /** The queue holds an act's files: they go before every catalog file still waiting on the chain (`DownloadModelsRequest.first`). */
+  readonly first?: boolean;
+  /** A file failed: the downloader's error, before its `failed` is published; not silenced by `stop`. Must not throw. */
+  readonly onFailed?: (entry: QueueEntry<M>, error: AppError | undefined) => void;
+}
+
+/** The bytes of a whole download and how far it is: what `run` carries on every event and listing of a model's files. */
+export interface QueueRun {
+  readonly received: number;
+  readonly total: number;
+  /** `received / total` as a whole percent, 100 only when all has come. */
+  readonly percent: number;
 }
 
 /** The queue's own record of an entry: the public fields plus the batch that holds it. */
@@ -104,6 +123,8 @@ export class DownloadQueue<M> {
   private readonly controllers = new Set<AbortController>();
   private readonly running = new Set<Promise<unknown>>();
   private halted = false;
+  /** Bytes of the files that landed in the owner's current download (since none of its files was queued or running), by owner. */
+  private readonly landed = new Map<string, number>();
 
   private readonly deps: DownloadQueueDeps<M>;
 
@@ -131,6 +152,38 @@ export class DownloadQueue<M> {
     return [...this.pending.values()];
   }
 
+  private ownerKey(entry: QueueEntry<M>): string {
+    return this.deps.ownerOf?.(entry.meta) ?? entry.key;
+  }
+
+  /**
+   * How far the whole download of the entry's owner is: the bytes of its files that landed since it was last idle, and of its files
+   * queued or running now. A file that failed or was stopped has left it, so a figure never counts bytes that will not come; a file
+   * that is not queued at all (already on disk) is in no side of it.
+   */
+  runOf(entry: QueueEntry<M>): QueueRun {
+    const owner = this.ownerKey(entry);
+    let received = this.landed.get(owner) ?? 0;
+    let total = received;
+    for (const other of this.pending.values()) {
+      if (this.ownerKey(other) === owner) {
+        received += other.received;
+        total += other.total;
+      }
+    }
+    return {
+      received,
+      total,
+      percent: total === 0 ? 0 : Math.min(100, Math.floor((received / total) * 100)),
+    };
+  }
+
+  /** The whole download of the owner `owner` (see {@link DownloadQueue.runOf}), or undefined while none of its files is queued or running. */
+  runOfOwner(owner: string): QueueRun | undefined {
+    const entry = this.entries().find((one) => this.ownerKey(one) === owner);
+    return entry === undefined ? undefined : this.runOf(entry);
+  }
+
   /** Queues the files that are not queued yet as one batch on core's shared chain. */
   enqueue(files: readonly QueueFile<M>[]): void {
     const fresh = [...new Map(files.map((file) => [file.key, file])).values()].filter(
@@ -138,6 +191,14 @@ export class DownloadQueue<M> {
     );
     if (fresh.length === 0) {
       return;
+    }
+    // an owner with nothing queued or running starts a download of its own: what landed in its last one is not part of this
+    const busy = new Set(this.entries().map((entry) => this.ownerKey(entry)));
+    for (const { key, meta } of fresh) {
+      const owner = this.deps.ownerOf?.(meta) ?? key;
+      if (!busy.has(owner)) {
+        this.landed.delete(owner);
+      }
     }
     const controller = new AbortController();
     this.controllers.add(controller);
@@ -155,8 +216,11 @@ export class DownloadQueue<M> {
       ended: Promise.resolve(),
       settled: false,
     }));
+    // every file of the batch joins before the first is announced, so each announcement says the whole download
     for (const entry of entries) {
       this.pending.set(entry.key, entry);
+    }
+    for (const entry of entries) {
       this.deps.publish(entry, 'queued');
     }
     this.launch(fresh, entries, controller);
@@ -173,14 +237,17 @@ export class DownloadQueue<M> {
     if (entry === undefined) {
       return false;
     }
-    entry.abort();
-    if (entry.state === 'queued') {
+    const waiting = entry.state === 'queued';
+    if (waiting) {
+      // settled before the abort: the chain ends a waiting file at once, and that end must not be reported a second time
       this.pending.delete(key);
       entry.settled = true;
       this.report(entry, 'cancelled');
-      return true;
     }
-    await entry.ended;
+    entry.abort();
+    if (!waiting) {
+      await entry.ended;
+    }
     return true;
   }
 
@@ -235,6 +302,8 @@ export class DownloadQueue<M> {
     if (outcome.status === 'downloaded') {
       entry.received = entry.total;
       entry.percent = 100;
+      const owner = this.ownerKey(entry);
+      this.landed.set(owner, (this.landed.get(owner) ?? 0) + entry.total);
       this.deps.onDownloaded?.(entry, outcome);
       this.report(entry, 'downloaded');
     } else if (outcome.status === 'failed') {
@@ -242,6 +311,7 @@ export class DownloadQueue<M> {
         { err: outcome.error, file: outcome.file },
         `a ${this.deps.what} download failed`,
       );
+      this.deps.onFailed?.(entry, outcome.error);
       this.report(entry, 'failed', failureOf(outcome.error));
     } else {
       this.report(entry, 'cancelled');
@@ -256,12 +326,14 @@ export class DownloadQueue<M> {
   ): void {
     const batch: Promise<unknown> = this.deps
       .run({
-        items: files.map(({ source, root, makeRoom }) => ({
+        items: files.map(({ source, root, makeRoom, headers }) => ({
           source,
           root,
           ...(makeRoom === undefined ? {} : { makeRoom }),
+          ...(headers === undefined ? {} : { headers }),
         })),
         signal: controller.signal,
+        ...(this.deps.first === true ? { first: true } : {}),
         onProgress: (index, update) => {
           const entry = entries[index];
           if (entry !== undefined) {
@@ -313,27 +385,42 @@ export const inChainOrder = (...lists: readonly (readonly OrderedDownload[])[]):
     .sort((a, b) => a.order - b.order)
     .map(({ download }) => download);
 
-/** The four queues on the studio's one download chain, each answering the files it holds with their place on the chain. */
+/**
+ * The queues on the studio's one download chain (the four catalogs' and the acts' files), each answering the files it holds with their
+ * place on the chain.
+ */
 export interface ChainQueues {
   readonly modelFiles: { downloads(): OrderedDownload[] };
   readonly loraHub: { downloads(): OrderedDownload[] };
   readonly llmHub: { downloads(): OrderedDownload[] };
   readonly helperHub: { downloads(): OrderedDownload[] };
+  readonly actDownloads: { downloads(): OrderedDownload[] };
 }
 
-/** Every file queued or downloading on the chain, of the four queues, in the order the chain runs them (the `models.downloads` answer): the one place the queues are joined. */
+/**
+ * Every file queued or downloading on the chain, in the order the chain runs them (the `models.downloads` answer): the one place the
+ * queues are joined. The file that runs comes first, then the acts' waiting files, which the chain takes before any catalog file.
+ */
 export const chainDownloads = ({
   modelFiles,
   loraHub,
   llmHub,
   helperHub,
-}: ChainQueues): ActiveDownload[] =>
-  inChainOrder(
+  actDownloads,
+}: ChainQueues): ActiveDownload[] => {
+  const catalogs = inChainOrder(
     modelFiles.downloads(),
     loraHub.downloads(),
     llmHub.downloads(),
     helperHub.downloads(),
   );
+  const acts = inChainOrder(actDownloads.downloads());
+  const all = [...acts, ...catalogs];
+  return [
+    ...all.filter((file) => file.state === 'downloading'),
+    ...all.filter((file) => file.state !== 'downloading'),
+  ];
+};
 
 /**
  * The part of an `ActiveDownload` every queue shares: the file's catalog `name` (its `meta.name`), whether it waits or runs and
@@ -376,6 +463,7 @@ export const hubActiveOf = <
       ...(entry.meta.title === undefined ? {} : { title: entry.meta.title }),
       ...(entry.meta.modelName === undefined ? {} : { modelName: entry.meta.modelName }),
       ...activeFieldsOf(entry),
+      run: queue.runOf(entry),
     },
   }));
 
@@ -387,6 +475,7 @@ export const hubDownloadsOf = <M>(
   queue: DownloadQueue<M>,
   keyOf: (repo: string, path: string) => string,
 ): HubDownloads => ({
+  runOf: (repo) => queue.runOfOwner(repo),
   stateOf: (repo, path) => {
     const entry = queue.get(keyOf(repo, path));
     if (entry === undefined) {

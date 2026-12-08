@@ -147,7 +147,7 @@ function unchosenFigures(part: MemoryPart): string[] {
   return part.chosen ? [] : [words().row.unchosen];
 }
 
-/** «потрібна черзі» after the size: waiting frames need this part and it is not in memory (the queue's own popover has the way out). */
+/** «потрібна для черги» after the size: waiting frames need this part and it is not in memory (the queue's own popover has the way out). */
 function neededFigures(part: MemoryPart): string[] {
   return part.neededBy > 0 ? [words().row.neededByQueue] : [];
 }

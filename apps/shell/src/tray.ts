@@ -14,6 +14,7 @@ import { ensureStudio, openServerLog } from './server-lifecycle.ts';
 import { errorText } from './shell-log.ts';
 import { startPage } from './start-page.ts';
 import { buildTrayMenu } from './tray-menu.ts';
+import { supportReport } from './tray-report.ts';
 import { studioOrigin } from './guards.ts';
 
 import type { ConfirmStop } from './busy-warning.ts';
@@ -235,6 +236,7 @@ export const installTray = (deps: TrayDeps): void => {
     'open-memory': openOn(openStudio, 'memory=1'),
     'restart-backend': () => lifecycle('restart'),
     'stop-backend': () => lifecycle('stop'),
+    'support-report': () => supportReport(ports, deps.config.dataDir, deps.owner.ask),
     'toggle-autostart': () => {
       ports.loginItem?.setEnabled(!ports.loginItem.isEnabled());
     },

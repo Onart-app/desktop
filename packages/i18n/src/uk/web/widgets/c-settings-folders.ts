@@ -1,3 +1,4 @@
+import { installer } from '../../installer.ts';
 import { environment } from '../entities/environment.ts';
 import { memory } from '../entities/memory.ts';
 import { workspace } from '../entities/workspace.ts';
@@ -10,7 +11,7 @@ export const cSettingsFolders = {
     models: memory.failure.models,
     engine: memory.engine.title,
     /** The row of the models and the engines together, where another row already holds the app's own folder. */
-    ownRoot: 'Моделі й рушії',
+    ownRoot: installer.folders.heavy,
   },
   /** The ask once a new folder is chosen while the old one holds files: what stays there (`what` as `3,9GB` or «3 проєкти»), and the two answers. */
   inOld: (what: string): string => `У старій теці ${what}`,

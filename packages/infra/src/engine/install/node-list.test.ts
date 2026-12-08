@@ -45,7 +45,8 @@ describe('the node-list step', () => {
     await installEngine(fakeInstall(box, {}, { captureNodeList: counting }).options);
     expect(asked).toBe(0);
 
-    writeFileSync(join(box.resources, 'requirements.lock'), '# lock v2\ntorch==2.11.0\n');
+    const lock = join(box.resources, 'requirements.lock');
+    writeFileSync(lock, `# lock v2\n${readFileSync(lock, 'utf8')}`);
     await installEngine(fakeInstall(box, {}, { captureNodeList: counting }).options);
     expect(asked).toBe(1);
     const older = JSON.parse(readFileSync(join(box.home, NODE_LIST_FILE), 'utf8')) as {

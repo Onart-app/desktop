@@ -63,15 +63,22 @@ export function knobRows(line: CheckLine, saved: LlmSettings): KnobRow[] {
 }
 
 /**
- * The one patch a slider's value is sent as: the temperature as it is; any other knob joins the values set for the server, and a value at the
- * reset one is forgotten instead, so the server's own default applies and nothing is sent that nobody moved.
+ * The one patch a slider's value is sent as: the temperature as it is; any other knob joins the values set for the server `server` (its page's
+ * own, named by its id so the values land on it whichever server the assistant runs on when the change arrives), and a value at the reset one
+ * is forgotten instead, so the server's own default applies and nothing is sent that nobody moved.
  */
-export function knobPatch(row: KnobRow, value: number, saved: LlmSettings): LlmSettingsPatch {
+export function knobPatch(
+  row: KnobRow,
+  value: number,
+  saved: LlmSettings,
+  server: string,
+): LlmSettingsPatch {
   if (row.key === 'temperature') {
     return { temperature: value };
   }
   const others = Object.fromEntries(
     Object.entries(saved.sampling ?? {}).filter(([key]) => key !== row.key),
   );
-  return { sampling: value === row.reset ? others : { ...others, [row.key]: value } };
+  const sampling = value === row.reset ? others : { ...others, [row.key]: value };
+  return { serverSampling: { id: server, sampling } };
 }

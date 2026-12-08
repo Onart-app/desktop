@@ -14,7 +14,6 @@ export const dataFolderBox = {
     gallery: 'Choose the gallery folder',
     models: 'Choose the models folder',
     engine: 'Choose the engine folder',
-    data: 'Choose the data folder',
     root: 'Choose the Onart folder',
     project: 'Choose the collection folder',
     place: 'Choose a location for collections',

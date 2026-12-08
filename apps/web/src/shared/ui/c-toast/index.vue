@@ -86,8 +86,10 @@ const emit = defineEmits<{ undo: []; action: []; close: [] }>();
 .c-toast:not(.c-toast_plain) .c-toast__text
   +phone(padding-block, space(2))
 
+// a toast that names several things puts each on its own line
 .c-toast__text
   min-width: 0
+  white-space: pre-line
 
 // how many times the same toast came: a figure beside the words, in the quieter tone
 .c-toast__count

@@ -21,6 +21,18 @@ export function formatProgress(received: number, total: number): string {
     : words().progress(formatMb(received).replace(/MB$/, ''), formatMb(total));
 }
 
+/** How far a starter model's download is, as the first run's row of it says. */
+export interface StarterProgress {
+  /** The part being fetched now («Кодувальник тексту»); null while none is told. */
+  part: string | null;
+  /** «6,1 з 16,6GB». */
+  amount: string;
+  /** «37 %». */
+  percent: string;
+  /** 0..1, for the bar. */
+  fraction: number;
+}
+
 /** What a row's or a file's trailing slot (and the word before it) says, decided from the file's state. */
 export interface SlotView {
   /** The word in the word slot: «у черзі», «42%», «не вдалося»; null when the check or the icon says it all. */
@@ -202,13 +214,25 @@ export const HUB_DOWNLOAD_ENDS: ReadonlySet<HubDownloadProgress['state']> = new 
   'cancelled',
 ]);
 
-/** How far a repo's files in flight are (`download` of a hub row): `received` of `total` bytes. */
+/** How far a repo's download is (`download` of a hub row, an event's `run`): the studio's figure over every file of the repo. */
 type RepoDownload = { received: number; percent: number } | undefined;
 
-/** The word of a repo's download on its row: «у черзі» before the first byte arrives, then «42%»; null when no file of the repo is in flight. */
+/** The word of a repo's download on its row: «у черзі» before the first byte arrives, then the studio's «42%»; null when no file of the repo is in flight. */
 export const repoDownloadWord = (download: RepoDownload): string | null =>
   download === undefined
     ? null
     : download.received === 0
       ? words().queued
       : formatPercent(download.percent);
+
+/**
+ * The slot of a repo's row with the word of the repo's download (`repoDownloadWord`): the studio's figure for the repo, the one the
+ * downloads list and the top bar say, never the percent of one of its files; the slot keeps its stop when it has one. With no word
+ * (no download in flight) the slot stays as it is.
+ */
+export function repoRunSlot(slot: SlotView, word: string | null | undefined): SlotView {
+  if (word === null || word === undefined) {
+    return slot;
+  }
+  return slot.running ? { ...slot, word } : { ...NO_SLOT, word, running: true };
+}

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { HARDWARE_CLASSES } from '@onart/core/testing';
+import { HARDWARE_CLASSES, installedTorchOn } from '@onart/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { setHardware } from './hardware-presets.ts';
@@ -60,6 +60,23 @@ describe('the cards of a two-card PC', () => {
       expect(status.gpu).toMatchObject({ name: 'NVIDIA GeForce RTX 3080 Ti', totalMb: 12_288 });
       expect(status.cards?.[0]?.index).toBe(1);
       expect((await world.client.system.hardware({ refresh: true })).budgetMb).toBe(12_288);
+    },
+  );
+});
+
+describe('the hardware classes one after another', () => {
+  it(
+    'each class reports its own card’s memory as the budget, whatever class came before it',
+    { timeout: 120_000 },
+    async () => {
+      const { world } = await kit.start('empty');
+      // a 24 GB NVIDIA card first: its reading stays the last good one unless the next class replaces it
+      await setHardware(world, HARDWARE_CLASSES.nvidia24);
+
+      for (const facts of Object.values(HARDWARE_CLASSES)) {
+        const report = await setHardware(world, facts);
+        expect(report.budgetMb).toBe(installedTorchOn(facts).device?.totalMb ?? null);
+      }
     },
   );
 });

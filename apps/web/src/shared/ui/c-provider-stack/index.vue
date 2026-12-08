@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import CProviderLogo from '../c-provider-logo/index.vue';
 
 import type { Provider } from '@onart/contracts';
@@ -9,16 +11,21 @@ import type { Provider } from '@onart/contracts';
  * overlapping by 6, the first on top. Each holds one logo as the cards draw it (`c-provider-logo`, never recoloured). Decorative: the control
  * around it carries the name. The parent places it and says the ring when the surface is not the panel.
  */
-defineProps<{ providers: readonly Provider[] }>();
+const props = defineProps<{ providers: readonly Provider[] }>();
+
+/** The providers with the layer each lies on: the first on top. */
+const layers = computed(() =>
+  props.providers.map((provider, at) => ({ provider, layer: props.providers.length - at })),
+);
 </script>
 
 <template>
   <span class="c-provider-stack" aria-hidden="true" data-testid="provider-stack">
     <span
-      v-for="(provider, at) in providers"
+      v-for="{ provider, layer } in layers"
       :key="provider"
       class="c-provider-stack__circle"
-      :style="{ '--c-provider-stack-z': providers.length - at }"
+      :style="{ '--c-provider-stack-z': layer }"
     >
       <c-provider-logo class="c-provider-stack__logo" :provider="provider" :tip="false" />
     </span>

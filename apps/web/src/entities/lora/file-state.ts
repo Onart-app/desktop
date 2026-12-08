@@ -3,6 +3,7 @@ import {
   INSTALLED_SLOT,
   NO_SLOT,
   repoDownloadWord,
+  repoRunSlot,
   formatFileSize,
   hubFileSlot,
 } from '../../shared/lib/index.ts';
@@ -29,23 +30,22 @@ export function fileSlot(repo: string, file: HubFile, ctx: SlotContext): SlotVie
 export function repoSlot(repo: HubRepo, ctx: SlotContext): SlotView {
   const files = repo.files ?? [];
   const only = files.length === 1 ? files[0] : undefined;
-  if (only !== undefined) {
-    return fileSlot(repo.repo, only, {
-      ...ctx,
-      needsKey: repo.needsKey,
-      keyLocked: repo.keyLocked,
-    });
-  }
+  // the row says the studio's figure for the repo (`download`), the one «Завантаження» says, never one file's own percent
+  return repoRunSlot(
+    only === undefined
+      ? severalFilesSlot(repo, files, ctx)
+      : fileSlot(repo.repo, only, { ...ctx, needsKey: repo.needsKey, keyLocked: repo.keyLocked }),
+    repoDownloadWord(repo.download),
+  );
+}
+
+/** The slot of a repo of several files, or whose files are not known yet: the word of a file in flight, else the check once some file is here. */
+function severalFilesSlot(repo: HubRepo, files: readonly HubFile[], ctx: SlotContext): SlotView {
   const moving = files
     .map((file) => fileSlot(repo.repo, file, { ...ctx, phone: true }))
     .find((slot) => slot.word !== null);
   if (moving !== undefined) {
     return { ...NO_SLOT, word: moving.word, running: true };
-  }
-  // the studio's own count of the repo's files in flight, for a row whose files it has not listed
-  const inFlight = repoDownloadWord(repo.download);
-  if (inFlight !== null) {
-    return { ...NO_SLOT, word: inFlight, running: true };
   }
   return repo.installed ? INSTALLED_SLOT : NO_SLOT;
 }

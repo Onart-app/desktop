@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { w } from '../../shared/i18n/index.ts';
+
 import {
   afterDownloads,
   filtersOf,
@@ -7,7 +9,15 @@ import {
   headDrive,
   headOf,
   isTickable,
+  largestOf,
+  oldBytesOf,
+  oldRowsOf,
+  placeName,
+  readOnlyOf,
   rowsOf,
+  shareOf,
+  sumBytes,
+  tickedOf,
   wholeDrivesOf,
 } from './storage-view.ts';
 
@@ -181,6 +191,41 @@ describe('the whole disk as one bar', () => {
   });
 });
 
+describe("the page's disk figures", () => {
+  it('adds the ticked rows once and hands back the rows with their sum', () => {
+    const items = [
+      item({ key: 'a', bytes: 5 }),
+      item({ key: 'b', bytes: 3 }),
+      item({ key: 'c', bytes: 9 }),
+    ];
+    const ticked = tickedOf(items, new Set(['a', 'c', 'gone']));
+    expect(ticked.items.map((one) => one.key)).toEqual(['a', 'c']);
+    expect(ticked.bytes).toBe(14);
+    expect(tickedOf(items, new Set()).bytes).toBe(0);
+  });
+
+  it("gives a row's share of the largest, never past the whole and never from nothing", () => {
+    const rows = rowsOf([item({ key: 'a', bytes: 2 }), item({ key: 'b', bytes: 8 })], 'all');
+    expect(largestOf(rows)).toBe(8);
+    expect(shareOf(2, largestOf(rows))).toBe(0.25);
+    expect(shareOf(8, largestOf(rows))).toBe(1);
+    expect(shareOf(5, 0)).toBe(0);
+    expect(largestOf([])).toBe(1);
+  });
+
+  it('sums anything that weighs, a transfer workspace and a delete result included', () => {
+    expect(sumBytes([{ bytes: 100 }, { bytes: 50 }])).toBe(150);
+    expect(sumBytes([])).toBe(0);
+  });
+
+  it("counts the read-only places' bytes, a place with no count as nothing", () => {
+    const place = (bytes: number | null) =>
+      ({ readOnly: true, bytes, key: String(bytes) }) as unknown as StorageUsage['places'][number];
+    const group = readOnlyOf({ places: [place(4), place(null), place(6)] } as StorageUsage);
+    expect(group.bytes).toBe(10);
+  });
+});
+
 describe('what can be freed', () => {
   it('adds the engine builds with a delete to the trash rows, and leaves the build in use out', () => {
     const freeable = freeableOf([
@@ -189,6 +234,27 @@ describe('what can be freed', () => {
       item({ kind: 'trash', bytes: 2, free: undefined, lock: 'trash' }),
     ]);
     expect(freeable).toMatchObject({ buildBytes: 5, trashBytes: 2, total: 7 });
+  });
+
+  it("counts the wheels a stopped install keeps with the builds, and ticks them with the builds' button", () => {
+    const freeable = freeableOf([
+      item({ kind: 'engine', key: 'old', bytes: 5, free: { via: 'engine-build', key: 'old' } }),
+      item({ kind: 'cache', key: 'w', bytes: 3, free: { via: 'engine-cache', key: 'w' } }),
+      item({ kind: 'cache', key: 'logs', bytes: 9, free: undefined, lock: 'self-cleaning' }),
+    ]);
+    expect(freeable).toMatchObject({ buildBytes: 5, cacheBytes: 3, trashBytes: 0, total: 8 });
+    expect(oldRowsOf(freeable).map((one) => one.key)).toEqual(['old', 'w']);
+    expect(oldBytesOf(freeable)).toBe(8);
+  });
+
+  it("names each of the studio's own cache folders in words and leaves any other name as it came", () => {
+    const places = w().web.entities.storage.places;
+    for (const name of ['wheels', 'cache', 'logs', 'backups'] as const) {
+      expect(placeName('cache', name)).toBe(places[name]);
+      expect(placeName('cache', name)).not.toBe(name);
+    }
+    expect(placeName('engine', 'cache')).toBe('cache');
+    expect(placeName('cache', 'other')).toBe('other');
   });
 
   it('takes the drive that holds most of Onart as the head', () => {

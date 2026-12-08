@@ -144,6 +144,11 @@ export interface FakePartMemoryOptions {
         readonly placement?: MemoryPlacement;
       }
     | undefined;
+  /** The figures of a part by its key, over `partMb`: a job whose parts differ (its model on the card, its encoder in RAM). */
+  readonly partsMb?:
+    Readonly<Record<MemoryPartKey, NonNullable<FakePartMemoryOptions['partMb']>>> | undefined;
+  /** The engine's own VRAM (its context and our parts in it), which the room does not count as other programs'. Absent: 0. */
+  readonly engineMb?: number | undefined;
 }
 
 /** The room a fake memory reads: a 12 GB GPU with `readFree` free, RAM roomy, our parts in use as the job names them. */
@@ -158,14 +163,17 @@ const readRoom = (
   return Promise.resolve({
     gpu: freeMb === null ? null : { totalMb: options.gpuTotalMb ?? 12288, freeMb },
     ram: { freeMb: 60000 },
-    ours: inUse.map((key) => ({
-      key,
-      name: key,
-      vramMb: options.partMb?.vramMb ?? 0,
-      sizeMb: options.partMb?.sizeMb ?? 0,
-      inUse: true,
-      placement: options.partMb?.placement ?? 'auto',
-    })),
+    ours: inUse.map((key) => {
+      const part = options.partsMb?.[key] ?? options.partMb;
+      return {
+        key,
+        name: key,
+        vramMb: part?.vramMb ?? 0,
+        sizeMb: part?.sizeMb ?? 0,
+        inUse: true,
+        placement: part?.placement ?? 'auto',
+      };
+    }),
     llm:
       options.llmMb === undefined || parked
         ? null
@@ -174,7 +182,7 @@ const readRoom = (
             vramMb: options.llmMb,
             parkable: options.llmParkable === true,
           },
-    engineMb: 0,
+    engineMb: options.engineMb ?? 0,
     engineCacheMb: 0,
     foreign: [],
   });

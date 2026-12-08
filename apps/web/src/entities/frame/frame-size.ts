@@ -11,9 +11,14 @@ function sideLabel(side: number): string {
   return isWholeK(side) ? `${String(side / K_SIDE)}K` : String(side);
 }
 
+/** The longer side of a size in pixels: the one place that picks it, for a badge, an upscale's target and its menu. */
+export function longSideOf(size: { width: number; height: number }): number {
+  return Math.max(size.width, size.height);
+}
+
 /** The long side of a size, as `sideLabel` says it: the one number a badge shows. */
 export function longSideLabel(size: { width: number; height: number }): string {
-  return sideLabel(Math.max(size.width, size.height));
+  return sideLabel(longSideOf(size));
 }
 
 /**

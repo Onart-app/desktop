@@ -315,6 +315,15 @@ describe('generate.submit and the run of its jobs', () => {
     });
   });
 
+  it('refuses an unknown model naming the command that lists the models, with no count of its own', async () => {
+    const { submit } = setup();
+
+    await expect(submit({ ...REQUEST, model: 'nope' })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: 'No model "nope": `onart models` lists the models a request can name',
+    });
+  });
+
   it('refuses a thread that belongs to another project, with INVALID_INPUT', async () => {
     const { submit, projects, turns } = setup();
     projects.insert({ ...PROJECT, id: 'prj_bbbbbbbbbb', slug: 'other' });

@@ -4,7 +4,7 @@
  * torch or network is ever used, and `engines/comfy` (the live engine) is never read for an install.
  */
 import { CLIENT_HEADER, EnvironmentStatusSchema } from '@onart/contracts';
-import { fakeFetch, makeFakeMachine } from '@onart/infra/testing';
+import { fakeFetch, makeFakeMachine, withFakeArchives } from '@onart/infra/testing';
 
 import { loadConfig } from '../config.ts';
 import { createApp } from '../create-app.ts';
@@ -18,7 +18,9 @@ import type { RunningStudio, StudioApp } from '../create-app.ts';
 import type { EngineSetupFactory } from '../engines.ts';
 import type { HardwareDoor } from '../hardware.ts';
 import type { LlmOverrides } from '../llm-runtime.ts';
+import type { RuntimeLayout } from '../runtime-layout.ts';
 import type { ApiContract, EnvironmentStatus, StudioEvent } from '@onart/contracts';
+import type { BuildTrash } from '@onart/core';
 import type { FakeMachineOptions, Sandbox } from '@onart/infra/testing';
 import type { ContractRouterClient } from '@orpc/contract';
 
@@ -49,6 +51,12 @@ export interface EnvironmentStudioOptions {
   home?: string;
   /** The studio follows the app's pin with no press (off by default, as in every test studio). */
   followEnginePin?: boolean;
+  /** Where the builds the studio no longer needs go instead of the Recycle Bin: by default nowhere (each answers `kept`). */
+  trash?: BuildTrash;
+  /** What the download chain reaches besides the fake engine archives (a fake llama.cpp release); nothing by default. */
+  fetch?: typeof fetch;
+  /** The engines' root of the layout; the sandbox's root whatever the home by default. */
+  enginesDir?: RuntimeLayout['enginesDir'];
 }
 
 /** What {@link startEnvironmentStudio} answers: the studio, its client, the fake machine and the statuses it published. */
@@ -73,7 +81,7 @@ export const startEnvironmentStudio = async (
     mode: options.mode ?? base.mode,
     engineHome: () => options.home ?? box.home,
     engineResources: box.resources,
-    enginesDir: () => box.root,
+    enginesDir: options.enginesDir ?? (() => box.root),
   };
   const app = createApp(await loadConfig({ dataDir, port: 0 }, layout), {
     gpu: noGpu,
@@ -89,7 +97,15 @@ export const startEnvironmentStudio = async (
       freeSpace: () => 500 * GIB,
       processAlive: () => false,
       env: { Path: 'C:\\Windows' },
-      fetch: fakeFetch(),
+      trash: options.trash ?? (() => Promise.resolve('kept')),
+    },
+    // the installs' archives and zips come through the studio's download chain: the fake archives, and a test's own release
+    models: {
+      downloader: {
+        fetch: withFakeArchives(options.fetch ?? fakeFetch()),
+        maxAttempts: 1,
+        retryBaseMs: 1,
+      },
     },
   });
   apps.push(app);

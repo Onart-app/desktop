@@ -7,6 +7,7 @@ import {
   makeFolderOpener,
   makeLoraHashFile,
   makeModelFiles,
+  ownedFolder,
   POSTPROCESS_MODELS,
 } from '@onart/infra';
 
@@ -413,6 +414,14 @@ const makeDownload =
     return { queued: queuedOf(queue, missing.map(refOf)) };
   };
 
+/** Makes the folder the user drops a file into (ours to make) below the models folder, which carries the marker when made now. */
+const makeDropFolder = async (root: string, drop: string): Promise<string> => {
+  const folder = join(root, drop);
+  await ownedFolder(root);
+  await mkdir(folder, { recursive: true });
+  return folder;
+};
+
 /**
  * The model-file procedures: core's catalog over the model root
  * (the studio's own models folder) lists the files, every role × variant of a model
@@ -482,10 +491,7 @@ export const buildModelFiles = (context: ModelFilesContext): ModelFilesRoutes =>
             'No writable model folder is set: choose the models folder in the settings (paths.models)',
           );
         }
-        // the folder is ours to make: the user drops a file into it
-        const folder = join(root, input.drop);
-        await mkdir(folder, { recursive: true });
-        await opener.open(folder);
+        await opener.open(await makeDropFolder(root, input.drop));
         return { opened: true };
       }
       const { id } = input;

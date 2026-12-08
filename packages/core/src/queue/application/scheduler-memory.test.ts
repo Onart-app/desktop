@@ -224,7 +224,7 @@ describe('memory under the queue', () => {
   });
 
   it.each([true, false])(
-    'a job naming a part the memory does not know fails at once with the part in words, and the next job runs («Автоматично» %s)',
+    'a job naming a part the memory does not know fails at once with the part in its details, and the next job runs («Автоматично» %s)',
     async (auto) => {
       const strange = partOf('x');
       const t = setup({
@@ -242,7 +242,6 @@ describe('memory under the queue', () => {
         code: 'NOT_FOUND',
         details: { reason: 'unknown-part', key: strange.key },
       });
-      expect(t.jobs.findById(id(1))?.error?.message).toContain(strange.key);
       expect(t.started).toEqual([id(2)]);
       expect(t.state(2)).toBe('done');
     },

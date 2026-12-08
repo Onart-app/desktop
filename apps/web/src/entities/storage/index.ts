@@ -13,10 +13,17 @@ export {
   isTickable,
   KIND_ICONS,
   kindName,
+  largestOf,
   lockWord,
+  oldBytesOf,
   oldestTrash,
+  oldRowsOf,
+  placeName,
   readOnlyOf,
   rowsOf,
+  shareOf,
+  sumBytes,
+  tickedOf,
 } from './storage-view.ts';
 export type { DiskFilter, DiskHead, Freeable, ReadOnlyGroup } from './storage-view.ts';
 export { default as CEmptyTrashAsk } from './c-empty-trash-ask/index.vue';

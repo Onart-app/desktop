@@ -1,25 +1,16 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 import { AppError, PRODUCT_NAME } from '@onart/contracts';
 
-import { makeDiskProbe } from '../disk/disk-probe.ts';
-import { writeAtomic } from '../files/atomic-file.ts';
-import { makeModelDownloader } from '../models/model-downloader.ts';
-import { nodeFetch } from '../models/node-fetch.ts';
-
-import type { ModelDownloaderDeps } from '../models/model-downloader.ts';
-import type { UpdateInstallers } from '@onart/core';
-import type { UpdateAsset, UpdateFailure } from '@onart/contracts';
+import type { ActFile, ActFiles, UpdateInstallers } from '@onart/core';
+import type { UpdateAsset, UpdateFailure, UpdateRelease } from '@onart/contracts';
 
 /** The most an installer may weigh: a release larger than this is not ours, and the disk is not filled with it. */
 const MAX_INSTALLER_BYTES = 4 * 1024 ** 3;
-
-/** The most a hash file may weigh: one line. */
-const MAX_HASH_BYTES = 4096;
 
 /** A file name the updates folder may hold: letters, digits, dot, dash, underscore; never a path. */
 const SAFE_NAME = /^[A-Za-z0-9._-]{1,120}$/;
@@ -36,10 +27,6 @@ const HEADERS: Readonly<Record<string, string>> = {
   'user-agent': PRODUCT_NAME,
 };
 
-/** The SHA-256 of a hash file's text: its first 64 hex digits (`<hex>` or `<hex>  <name>`, as `sha256sum` writes), lower-cased. */
-const hashOfText = (text: string): string | undefined =>
-  /^\s*([0-9a-fA-F]{64})(?![0-9a-fA-F])/.exec(text)?.[1]?.toLowerCase();
-
 /** An `AppError` that carries the act's failure reason. */
 const failure = (reason: UpdateFailure, message: string, cause?: unknown): AppError =>
   new AppError('INTERNAL', message, {
@@ -55,11 +42,11 @@ const differs = (details: Record<string, unknown> | undefined): boolean =>
   details.actualBytes === details.expectedBytes;
 
 /**
- * What the downloader (or a read) threw as the act's failure: the disk without room, a file whose hash is not the release's, any
- * other failure to fetch. An abort stays itself, and a failure that already names its reason keeps it.
+ * What the file source (or a read) threw as the act's failure: the disk without room, a file whose hash is not the release's, any
+ * other failure to fetch. An abort or a stopped row stays itself, and a failure that already names its reason keeps it.
  */
 const failureOf = (error: unknown, signal: AbortSignal): unknown => {
-  if (signal.aborted) {
+  if (signal.aborted || (error instanceof AppError && error.code === 'CANCELLED')) {
     return error;
   }
   if (!(error instanceof AppError)) {
@@ -90,22 +77,30 @@ const allowed = (url: string): boolean => {
   }
 };
 
-/** Refuses an asset whose name is not a plain file name or whose address is not one an installer may come from. */
-const checked = (asset: UpdateAsset): void => {
+/**
+ * Refuses an installer whose name is not a plain file name or whose address is not one an installer may come from, and one the release
+ * states no SHA-256 for.
+ * @returns the SHA-256 the release states for it
+ */
+const checked = (asset: UpdateAsset): string => {
   if (!SAFE_NAME.test(asset.name) || !allowed(asset.url)) {
     throw failure(
       'download-failed',
       `The release names a file the studio will not fetch: ${asset.name}`,
     );
   }
+  if (asset.sha256 === undefined) {
+    throw failure('hash-missing', `The release states no checksum for ${asset.name}`);
+  }
+  return asset.sha256;
 };
 
 /** What {@link makeInstallerStore} is built from. */
 export interface InstallerStoreOptions {
   /** The data folder's `updates` folder; made when it is not there. */
   readonly folder: string;
-  /** The downloader's retry limits and pauses; its own defaults unless a test shortens them. */
-  readonly tuning?: Pick<ModelDownloaderDeps, 'maxAttempts' | 'retryBaseMs' | 'sleep'> | undefined;
+  /** The studio's download chain: both installers come through it, a row each in «Завантаження». */
+  readonly files: ActFiles;
 }
 
 /** The installers of releases in the updates folder: fetched, checked, and tidied by their owner. */
@@ -124,39 +119,45 @@ const sha256Of = async (file: string, signal: AbortSignal): Promise<string> => {
   return digest.digest('hex');
 };
 
-/** The text of the release's hash file, checked to hold a SHA-256. */
-const fetchHash = async (hash: UpdateAsset, signal: AbortSignal): Promise<string> => {
-  const response = await nodeFetch(hash.url, { headers: HEADERS, redirect: 'follow', signal });
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
-    throw failure('download-failed', `${hash.name} answered ${String(response.status)}`);
-  }
-  const text = (await response.text()).slice(0, MAX_HASH_BYTES);
-  if (hashOfText(text) === undefined) {
-    throw failure('hash-missing', `${hash.name} holds no SHA-256`);
-  }
-  return text;
-};
+/** One asset of `release` as the file source takes it: a row of kind `update`, owned by its release. */
+const assetFile = (
+  release: UpdateRelease,
+  asset: UpdateAsset,
+  sha256: string,
+  label: ActFile['label'],
+): ActFile => ({
+  kind: 'update',
+  label,
+  url: asset.url,
+  sha256,
+  bytes: asset.bytes,
+  name: asset.name,
+  owner: release.version,
+  headers: HEADERS,
+});
+
+/** Whether `file` in `folder` is whole: its SHA-256 is `sha256`. */
+const whole = async (
+  folder: string,
+  file: string,
+  sha256: string,
+  signal: AbortSignal,
+): Promise<boolean> =>
+  (await sha256Of(join(folder, file), signal).catch(() => undefined)) === sha256;
 
 /**
- * The store of installers. `download` fetches the release's hash file, then the installer through the models' downloader (node:https,
- * a `.part` that resumes, size and SHA-256 checked against the hash file, free room checked before the first byte, named only when
- * whole), and keeps the hash file beside it; a whole copy that already is the release's own is not fetched again. `verify` hashes the
- * installer again against that file and removes one that differs. An address that is not `https` (or this PC's own) is refused.
- * Nothing is left half-made but a `.part` that a next try resumes.
+ * The store of installers. `download` has the installer come through the studio's download chain (a row in «Завантаження», node:https,
+ * size and SHA-256 checked against the SHA-256 the release states for it, free room checked before the first byte, named only when
+ * whole); a whole copy that already is the release's own is not fetched again, and the release's hash text is never fetched. A release
+ * that states no SHA-256 for its installer is `hash-missing`. A stopped or failed download leaves no `.part`. `verify` hashes the
+ * installer again and removes one that differs. An address that is not `https` (or this PC's own) is refused.
  */
 export const makeInstallerStore = (options: InstallerStoreOptions): InstallerStore => {
   const { folder } = options;
-  const downloader = makeModelDownloader({
-    disk: makeDiskProbe(),
-    headers: HEADERS,
-    ...options.tuning,
-  });
   return {
-    download: async (release, report, signal) => {
-      const { installer, hash } = release;
-      checked(installer);
-      checked(hash);
+    download: async (release, report, signal, kept) => {
+      const { installer } = release;
+      const expected = checked(installer);
       if (installer.bytes > MAX_INSTALLER_BYTES) {
         throw failure('download-failed', `${installer.name} is larger than an installer may be`);
       }
@@ -168,29 +169,23 @@ export const makeInstallerStore = (options: InstallerStoreOptions): InstallerSto
             .filter((name) => name.endsWith('.part') && name !== `${installer.name}.part`)
             .map((name) => rm(join(folder, name), { force: true })),
         );
-        const text = await fetchHash(hash, signal);
-        const target = join(folder, installer.name);
-        const whole = await sha256Of(target, signal).catch(() => undefined);
-        if (whole === hashOfText(text)) {
+        if (await whole(folder, installer.name, expected, signal)) {
           report(installer.bytes, installer.bytes);
         } else {
-          await rm(target, { force: true });
-          await downloader.download({
-            source: {
-              url: installer.url,
-              folder: '',
-              bytes: installer.bytes,
-              sha256: hashOfText(text),
-              file: installer.name,
-            },
-            root: folder,
+          await rm(join(folder, installer.name), { force: true });
+          const label: ActFile['label'] = kept
+            ? { what: 'kept-installer', version: release.version }
+            : { what: 'installer', version: release.version };
+          await options.files.fetch({
+            files: [assetFile(release, installer, expected, label)],
+            folder,
             signal,
-            onProgress: ({ received, total }) => {
+            discard: true,
+            onProgress: (_index, { received, total }) => {
               report(received, total);
             },
           });
         }
-        await writeAtomic(join(folder, hash.name), text);
       } catch (error) {
         throw failureOf(error, signal);
       }
@@ -198,11 +193,13 @@ export const makeInstallerStore = (options: InstallerStoreOptions): InstallerSto
     },
     verify: async (release, signal) => {
       const target = join(folder, release.installer.name);
-      const hashFile = await readFile(join(folder, release.hash.name), 'utf8').catch(() => '');
-      const expected = hashOfText(hashFile);
+      const expected = release.installer.sha256;
       if (expected === undefined) {
         await rm(target, { force: true });
-        throw failure('hash-missing', `${release.hash.name} holds no SHA-256`);
+        throw failure(
+          'hash-missing',
+          `The release states no checksum for ${release.installer.name}`,
+        );
       }
       if ((await sha256Of(target, signal)) !== expected) {
         await rm(target, { force: true });
@@ -212,16 +209,22 @@ export const makeInstallerStore = (options: InstallerStoreOptions): InstallerSto
         );
       }
     },
-    prune: async (keep) => {
-      const names = await readdir(folder).catch(() => [] as string[]);
-      await Promise.all(
-        names
-          .filter((name) => {
-            const base = OWNED.exec(name)?.[1];
-            return base !== undefined && !keep.includes(base);
-          })
-          .map((name) => rm(join(folder, name), { force: true })),
-      );
-    },
+    prune: (keep) => pruneInstallers(folder, keep),
   };
+};
+
+/**
+ * Removes from the updates folder `folder` every installer, hash file and unfinished download but the installers named in `keep` (and
+ * their hash files): see {@link InstallerStore.prune}.
+ */
+export const pruneInstallers = async (folder: string, keep: readonly string[]): Promise<void> => {
+  const names = await readdir(folder).catch(() => [] as string[]);
+  await Promise.all(
+    names
+      .filter((name) => {
+        const base = OWNED.exec(name)?.[1];
+        return base !== undefined && !keep.includes(base);
+      })
+      .map((name) => rm(join(folder, name), { force: true })),
+  );
 };

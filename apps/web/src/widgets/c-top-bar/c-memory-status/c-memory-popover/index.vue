@@ -13,6 +13,7 @@ import {
   idleNoteOf,
   languagePanelOf,
   measuresOf,
+  memoryShare,
   namesOf,
   ringLinesOf,
   rowOf,
@@ -169,22 +170,24 @@ function engineAct(): void {
 
 /**
  * A ring's shares and its tooltip: what Onart holds (the studio's own processes in RAM, its parts in VRAM; `modelsMb`, the models' share of the RAM figure, is told inside)
- * and what the other programs hold, by the holders the status names.
+ * and what the other programs hold, by the holders the status names. The shares are the entity's (`memoryShare`); the others' figure in the tooltip is
+ * the status's own (`othersMb`) where it reports one, else the share's.
  */
 function ringOf(
-  ours: number,
-  others: number,
-  total: number,
+  memory: { totalMb: number; freeMb: number },
+  onartMb: number,
   holders?: readonly RoomHolder[],
   inside?: { modelsMb?: number; noProgramMb?: number },
+  othersMb?: number,
 ) {
-  if (total <= 0) {
+  const share = memoryShare(memory, onartMb);
+  if (share === null) {
     return undefined;
   }
   return {
-    ours: ours / total,
-    others: others / total,
-    lines: ringLinesOf(ours, others, holders, inside),
+    ours: share.oursPercent / 100,
+    others: share.othersPercent / 100,
+    lines: ringLinesOf(share.oursMb, othersMb ?? share.othersMb, holders, inside),
   };
 }
 /**
@@ -196,9 +199,7 @@ const ramRing = computed(() => {
   if (ram === null || ram === undefined) {
     return undefined;
   }
-  const used = Math.max(0, ram.totalMb - ram.freeMb);
-  const ours = Math.min(ram.onartMb, used);
-  return ringOf(ours, used - ours, ram.totalMb, ram.holders, {
+  return ringOf(ram, ram.onartMb, ram.holders, {
     modelsMb: ram.oursFrom === 'processes' ? ram.modelsMb : 0,
     noProgramMb: ram.unclaimedMb,
   });
@@ -208,7 +209,7 @@ const vramRing = computed(() => {
   const gpu = current.value?.gpu;
   return gpu === null || gpu === undefined
     ? undefined
-    : ringOf(gpu.onartMb, gpu.othersMb, gpu.totalMb, gpu.holders);
+    : ringOf(gpu, gpu.onartMb, gpu.holders, undefined, gpu.othersMb);
 });
 /** «дані застаріли | 14:03»: the stale mark's tooltip in the VRAM half: the time of the last fresh reading, whose figures the halves keep (the status's own `at` is now). */
 const staleLine = computed(() =>

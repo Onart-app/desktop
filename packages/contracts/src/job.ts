@@ -79,8 +79,9 @@ export type JobProgress = z.infer<typeof JobProgressSchema>;
  * held (`auto`: a load is on its way without a click: its type is «Автоматично», the job may be reloaded and the room did not
  * refuse it — false after an engine exit or a failed automatic load; `loading`: a load of those keys is on
  * the lane now, so a tile says «модель завантажується» rather than «модель не в памʼяті»). `room` is set while the job is
- * `waiting_gpu` although its parts are held: the working room (`max(minFreeVramMb, activationMb)`) is short, and the
- * room names its holders (`others` / `llm` / `ours`) and the numbers.
+ * `waiting_gpu` although its parts are held: the working room (`activationMb` beside a largest part already on the card, else
+ * `max(minFreeVramMb, activationMb)`) is short, and the room names its holders (`others` / `llm` / `ours`) and the numbers;
+ * `room.note` `no-fit` says no wait will make it.
  */
 export const JobWaitingForSchema = z.union([
   z.object({

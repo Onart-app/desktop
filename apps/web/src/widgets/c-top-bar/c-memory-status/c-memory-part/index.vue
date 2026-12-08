@@ -101,7 +101,7 @@ function openLink(): void {
           />
           <c-divider v-if="row.word !== '' || row.figures.length > 0" variant="vertical" />
         </template>
-        <template v-for="(one, at) in row.split" :key="one.text + at">
+        <template v-for="(one, at) in row.split" :key="`${one.text}:${String(at)}`">
           <c-memory-weight
             class="c-memory-part__size"
             :text="one.text"

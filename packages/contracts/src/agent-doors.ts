@@ -44,6 +44,12 @@ export const GENERIC_DOOR_PROCEDURES: Readonly<Record<string, string>> = {
   'transfer.previewGallery': 'the choice of a gallery import, asked by the window before it',
   'transfer.galleryContents': 'the choice of a gallery export, asked by the window before it',
   'transfer.cancel': 'the stop button of a gallery export or import in the window’s disk page',
+  'report.preview':
+    'the list the window’s support report row shows before it writes; an agent runs `onart report`, which prints the same list',
+  'report.export':
+    'the window’s support report row; an agent runs `onart report`, which writes the same file with the studio up or closed',
+  'report.status':
+    'the line under the window’s support report row; `onart report` answers when its file is written',
   'folders.cancel':
     'the cancel button of the move of the models or engine folder in the window’s settings',
   'folders.room':
@@ -87,7 +93,6 @@ export const GENERIC_DOOR_PROCEDURES: Readonly<Record<string, string>> = {
   'settings.testLlm': 'the «test the assistant» button of the window’s settings',
   'cloud.check':
     'the «check» button of a cloud connection, which sends the user’s key to his own service; agents never connect, they use the models it brings (`onart models`)',
-  'settings.dataFolderCheck': 'the window’s check of a folder the user is about to pick',
   'settings.openFolder': OPEN_FOLDER,
   'agent.calls':
     'the log of the agents’ own calls, drawn by the window’s agent page; an agent has no use for its own log',

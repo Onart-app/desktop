@@ -237,8 +237,7 @@ function measure(): void {
       widths[part.dataset.toolbarPart] = part.offsetWidth;
     }
   }
-  const floor =
-    headingEl.value === null ? undefined : px(getComputedStyle(headingEl.value).minWidth);
+  const floor = px(style.getPropertyValue('--c-gallery-toolbar-title-min'));
   const natural = naturalHeading();
   // the name needs what it really is: a short name leaves the controls their room, a long one never more than its floor (it ends in «…»)
   const title = floor === undefined || natural === undefined ? floor : Math.min(floor, natural);
@@ -594,6 +593,8 @@ const project = () => w().web.entities.project;
   // a variable because the lint rule takes only variables as a value, not a calc
   --c-gallery-toolbar-left: calc(#{space(4)} + var(--gallery-head-inset, 0px))
   padding-left: var(--c-gallery-toolbar-left)
+  // the least room the name asks for before a control leaves (the heading itself may shrink below it)
+  --c-gallery-toolbar-title-min: #{size(toolbar-title-min)}
   +hairline(bottom)
 
 .c-gallery-toolbar__heading
@@ -603,8 +604,9 @@ const project = () => w().web.entities.project;
   align-items: baseline
   // the count stands close to its name: the next step down of the scale
   gap: space(1)
-  // the name keeps this much room: the controls leave for the «⋯» before they squeeze it out
-  min-width: size(toolbar-title-min)
+  // the name asks for this much room (`--c-gallery-toolbar-title-min`, read by the split): the controls leave for the «⋯» before they squeeze it
+  // out, and where even the «⋯» alone leaves less, the name is cut rather than a control pushed past the row's edge
+  min-width: 0
   // the phone's line also holds the workspace's head and the «⋯»: the projects panel's head leaves exactly this much of the line (its own `max-width`)
   +phone
     min-width: size(toolbar-title-min) * .8
@@ -712,4 +714,6 @@ $chooser-gap: space(1) - $chooser-inset
 .c-gallery-toolbar__chooser
   flex: none
   align-self: center
+  // the chevron stands on the name's line (the field is as high as its text): on the phone a finger's target is a transparent layer round it
+  +touch-layer(size(control-xs))
 </style>

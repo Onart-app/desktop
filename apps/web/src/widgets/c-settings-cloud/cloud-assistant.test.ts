@@ -1,10 +1,10 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import CCloudAssistant from './c-cloud-assistant/index.vue';
+import CCloudServer from './c-cloud-server/index.vue';
 
 import type { CheckLine } from '../../entities/llm/index.ts';
-import type { LlmSettings } from '@onart/contracts';
+import type { LlmServer, LlmSettings } from '@onart/contracts';
 
 beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = vi.fn();
@@ -18,14 +18,22 @@ afterEach(() => {
 });
 enableAutoUnmount(afterEach);
 
+const server: LlmServer = {
+  id: 'llm-1',
+  address: 'http://127.0.0.1:1234/v1',
+  host: '127.0.0.1:1234',
+  keySet: false,
+};
 const saved = {
-  source: 'studio',
-  baseUrl: 'http://127.0.0.1:1234/v1',
+  source: 'external',
+  baseUrl: server.address,
   apiKeySet: false,
   temperature: 0.7,
+  servers: [server, { ...server, id: 'llm-2', address: 'http://10.0.0.2/v1', host: '10.0.0.2' }],
+  active: 'llm-1',
 } as LlmSettings;
 
-/** A check that found the server reporting the temperature (and that a call is priced). */
+/** A check that found the server reporting the temperature. */
 const REPORTED: CheckLine = {
   kind: 'ok',
   models: 1,
@@ -33,59 +41,49 @@ const REPORTED: CheckLine = {
   priced: true,
 };
 
-/** The card over a `commit` spy that answers «went through»; the temperature slider moved up one step. */
-async function moved() {
+/** The page of `one` over a `commit` spy that answers «went through». */
+const draw = (check: CheckLine, one: LlmServer = server, readOnly = false) => {
   const commit = vi.fn(() => Promise.resolve(null));
-  const wrapper = mount(CCloudAssistant, {
+  const wrapper = mount(CCloudServer, {
     attachTo: document.body,
-    props: { saved, check: REPORTED, checking: false, commit },
+    props: { server: one, saved, check, models: [], commit, readOnly },
   });
-  const slider = wrapper.get('[data-testid="llm-knob-temperature"]');
-  await slider.trigger('keydown', { key: 'ArrowRight', code: 'ArrowRight' });
   return { commit, wrapper };
+};
+
+/** The page of the server in use, its temperature slider moved up one step. */
+async function moved() {
+  const drawn = draw(REPORTED);
+  await drawn.wrapper
+    .get('[data-testid="server-knob-temperature"]')
+    .trigger('keydown', { key: 'ArrowRight', code: 'ArrowRight' });
+  return drawn;
 }
 
-describe('what the page draws of a server’s report', () => {
-  const draw = (check: CheckLine, readOnly = false) =>
-    mount(CCloudAssistant, {
-      attachTo: document.body,
-      props: { saved, check, checking: false, commit: vi.fn(), readOnly },
-    });
-
-  it('draws no slider and no limit before a check, after a failed one, or when the server reported none', () => {
+describe('what a server’s page draws of its report', () => {
+  it('draws no slider before a check, after a failed one, when the server reported none, or on a server not in use', () => {
     for (const check of [
       { kind: 'none' },
       { kind: 'off', text: 'down' },
       { kind: 'ok', models: 1, knobs: [], priced: false },
     ] satisfies CheckLine[]) {
-      const wrapper = draw(check);
-      expect(wrapper.find('[data-testid^="llm-knob-"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="llm-limit"]').exists()).toBe(false);
+      expect(draw(check).wrapper.find('[data-testid^="server-knob-"]').exists()).toBe(false);
     }
+    const other = saved.servers?.[1] ?? server;
+    expect(draw(REPORTED, other).wrapper.find('[data-testid^="server-knob-"]').exists()).toBe(
+      false,
+    );
   });
 
-  it('draws the limit only for a server that reports what a call costs', () => {
-    expect(draw(REPORTED).find('[data-testid="llm-limit"]').exists()).toBe(true);
-    expect(
-      draw({ ...REPORTED, priced: false })
-        .find('[data-testid="llm-limit"]')
-        .exists(),
-    ).toBe(false);
-  });
-
-  it('reads every row as a fact on a device without the right, the knob and the limit too', () => {
-    const wrapper = draw(REPORTED, true);
-    expect(wrapper.find('[data-testid="llm-url-fact"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="llm-key-fact"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="llm-knob-temperature-fact"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="llm-limit-fact"]').exists()).toBe(true);
-    for (const id of ['llm-url', 'llm-key', 'llm-knob-temperature', 'llm-limit', 'llm-connect']) {
-      expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false);
-    }
+  it('puts the assistant on a server not in use by one settings.set of llm.active', async () => {
+    const other = saved.servers?.[1] ?? server;
+    const { commit, wrapper } = draw(REPORTED, other);
+    await wrapper.get('[data-testid="server-in-use"]').trigger('click');
+    expect(commit).toHaveBeenCalledWith({ active: 'llm-2' });
   });
 });
 
-describe('the temperature of the assistant server', () => {
+describe('the temperature of the server in use', () => {
   it('is sent 300 ms after the last move', async () => {
     const { commit } = await moved();
     expect(commit).not.toHaveBeenCalled();
@@ -100,20 +98,10 @@ describe('the temperature of the assistant server', () => {
     expect(commit).toHaveBeenCalledWith({ temperature: 0.75 }, expect.any(String));
   });
 
-  it('is sent when the card closes before the pause is over', async () => {
+  it('is sent when the page closes before the pause is over', async () => {
     const { commit, wrapper } = await moved();
     wrapper.unmount();
     expect(commit).toHaveBeenCalledWith({ temperature: 0.75 }, expect.any(String));
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(commit).toHaveBeenCalledTimes(1);
-  });
-
-  it('goes before the connection check on «Підключитися», once', async () => {
-    const { commit, wrapper } = await moved();
-    await wrapper.get('[data-testid="llm-connect"]').trigger('click');
-    await flushPromises();
-    expect(commit).toHaveBeenCalledWith({ temperature: 0.75 }, expect.any(String));
-    expect(wrapper.emitted('verify')).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1000);
     expect(commit).toHaveBeenCalledTimes(1);
   });

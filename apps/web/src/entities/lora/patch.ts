@@ -13,7 +13,7 @@ import type { InfiniteData, QueryClient } from '@tanstack/vue-query';
 
 /**
  * Writes one `loras.download` progress event into the loaded pages of the cached hub lists and the details as the file's state
- * (nothing is refetched for it; the repo's own `download`, the studio's count of its files in flight, stays as sent); a page and a list with no
+ * (nothing is refetched for it) and the repo's own `download` as the event's `run`, the figure every surface says for the repo; a page and a list with no
  * row of this repo keep their identity, so nothing else is redrawn. A
  * cold query stays cold and a repo or file the cache does not have is left alone. The ends (`downloaded`, `failed`,
  * `cancelled`) are not patched here: `app/event-cache.ts` refetches for them.
@@ -33,8 +33,12 @@ function patchLoraDownload(
     { queryKey: orpc.loras.hubList.key({ type: 'infinite' }) },
     (data) =>
       mapPagedRows<HubRepo, HubList>(data, (item) =>
-        item.repo === event.repo && item.files !== undefined
-          ? { ...item, files: patch(item.files) }
+        item.repo === event.repo
+          ? {
+              ...item,
+              download: event.run,
+              ...(item.files === undefined ? {} : { files: patch(item.files) }),
+            }
           : item,
       ),
   );

@@ -37,7 +37,6 @@ defineEmits<{ folder: [] }>();
 .c-environment-refusals
   display: flex
   flex-direction: column
-  margin-top: space(3)
 
 // the facts stand on the page's side inset
 .c-environment-refusals__text

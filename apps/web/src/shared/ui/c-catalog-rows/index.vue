@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { w } from '../../i18n/index.ts';
+import { computed } from 'vue';
+
 import CButton from '../c-button/index.vue';
 import CCatalogCard from '../c-catalog-card/index.vue';
 import CDivider from '../c-divider/index.vue';
@@ -18,7 +20,7 @@ import type { CatalogRow } from './catalog-row.ts';
  * A row with `section` (a catalog that lists several kinds: «Допоміжні моделі») gets a head over the first row of each run of rows that share it.
  * Nothing here knows a model or a repo: the widget gives the rows, the studio sorts, filters and pages them.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     testPrefix: string;
     rows: readonly CatalogRow[];
@@ -62,6 +64,13 @@ const emit = defineEmits<{
   retry: [];
 }>();
 defineSlots<{ empty?: () => unknown; after?: () => unknown }>();
+
+/** Whether the row at each place opens a run of rows of one section: it gets the section's head. */
+const headed = computed(() =>
+  props.rows.map(
+    (row, at) => row.section !== undefined && row.section !== props.rows[at - 1]?.section,
+  ),
+);
 </script>
 
 <template>
@@ -84,11 +93,7 @@ defineSlots<{ empty?: () => unknown; after?: () => unknown }>();
     @retry="emit('retry')"
   >
     <template v-for="(row, at) in rows" :key="row.id">
-      <li
-        v-if="row.section !== undefined && row.section !== rows[at - 1]?.section"
-        class="c-catalog-rows__head"
-        :data-testid="`${testPrefix}-section`"
-      >
+      <li v-if="headed[at]" class="c-catalog-rows__head" :data-testid="`${testPrefix}-section`">
         {{ row.section }}
       </li>
       <c-catalog-card

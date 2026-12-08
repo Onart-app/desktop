@@ -1,9 +1,9 @@
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { STUDIO_MIGRATIONS_DIR } from '@onart/infra';
+import { devUvExe, STUDIO_MIGRATIONS_DIR } from '@onart/infra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { parseServerArgs } from './args.ts';
@@ -95,6 +95,32 @@ describe('the dev layout (the repo, as before)', () => {
 
   it('keeps --data-dir when given, resolved to an absolute path', () => {
     expect(layout.resolveDataDir(sandbox)).toBe(sandbox);
+  });
+});
+
+describe('the dev layout and the pinned uv', () => {
+  /** A repo-shaped folder: the server's module folder with the package file the layout reads. */
+  const fakeRepo = (): { root: string; moduleDir: string } => {
+    const root = join(sandbox, 'repo');
+    const moduleDir = join(root, 'apps', 'server', 'src');
+    mkdirSync(moduleDir, { recursive: true });
+    writeFileSync(
+      join(root, 'apps', 'server', 'package.json'),
+      JSON.stringify({ version: '1.0.0' }),
+    );
+    return { root, moduleDir };
+  };
+
+  it('runs the pinned uv the dev tool fetched, once it is there, and no uv of its own before', () => {
+    const { root, moduleDir } = fakeRepo();
+    const layout = detectRuntimeLayout(moduleDir);
+    // none fetched: the uv on PATH stays the install's, with its own refusal
+    expect(layout.uvExe).toBeUndefined();
+    const pinned = devUvExe(root);
+    mkdirSync(dirname(pinned), { recursive: true });
+    writeFileSync(pinned, '');
+    // the same layout, read again: a tool run while the studio is up takes effect at once
+    expect(layout.uvExe).toBe(pinned);
   });
 });
 

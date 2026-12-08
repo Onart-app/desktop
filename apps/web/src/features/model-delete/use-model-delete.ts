@@ -4,13 +4,12 @@ import { computed, onBeforeUnmount } from 'vue';
 import { useStudioApi } from '../../shared/api/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import {
-  deletedText,
+  deleteSaid,
   brokenNote,
   keptNote,
   keptOfRefusal,
   mergeKept,
   refusedToast,
-  withKept,
 } from './delete-words.ts';
 import { deleteCall, refreshInstalled } from './delete-calls.ts';
 import { useDeleteRows } from './delete-rows.ts';
@@ -27,7 +26,7 @@ import type { Deleted } from '@onart/contracts';
 
 /**
  * «Видалити» of the three catalogs: `block` says why a model's button is disabled
- * (a queued or running job uses it: «Іде генерація»; a file of it is on the download chain: «Завантажується»; the helper's active model: «Модель асистента»), `remove` deletes at once and the toast
+ * (a queued or running job uses it: «Іде генерація»; a file of it is on the download chain: «Завантажується»), `remove` deletes at once and the toast
  * «Модель видалено» / «LoRA видалено» [Скасувати] brings the files back from the studio's holding folder; what stayed because another model
  * needs it goes to `note`, which the card's or the section's fact line says once. `remove` takes the ids of one model (a card's head; with `file` it is one file of «Файли»: «Файл видалено») or of
  * several files of one repo (every installed quant of a Hugging Face card): one toast, one undo for all of them. `reveal` shows a file in its folder (the PC's). Views follow the studio's
@@ -80,12 +79,7 @@ export function useModelDelete(options: { section?: boolean } = {}) {
     const gone = ids.slice(0, done.length);
     deleteToast(
       kind,
-      withKept(
-        deletedText(options.file === true ? 'file' : kind, [
-          ...new Set(done.flatMap((one) => one.profiles)),
-        ]),
-        kind === 'model' ? kept.note : null,
-      ),
+      deleteSaid(kind, options, done, kept.note),
       done.map((one) => one.holdId),
       async (holds) => {
         // a retry after a failure midway goes on with the files not deleted yet: `holds` keeps the ones that were
@@ -125,16 +119,15 @@ const noteAfter = (done: readonly Deleted[], vision: boolean): KeptNote | null =
 
 /**
  * Why one «Видалити» of several files (a repo's status row, a card's menu) cannot work now: the first reason any of `names` has (`deletion.block`),
- * or null when every one can go. `activeLlm` is the helper's active model, for `llm`.
+ * or null when every one can go.
  */
 export function blockOf(
   deletion: Pick<ReturnType<typeof useModelDelete>, 'block'>,
   kind: DeleteKind,
   names: Iterable<string>,
-  activeLlm?: string,
 ): string | null {
   for (const name of names) {
-    const reason = deletion.block(kind, name, activeLlm);
+    const reason = deletion.block(kind, name);
     if (reason !== null) {
       return reason;
     }
@@ -149,15 +142,12 @@ export function blockOf(
 export function useRepoDelete(
   deletion: Pick<ReturnType<typeof useModelDelete>, 'block'>,
   kind: DeleteKind,
-  files: {
-    here: () => ReadonlyMap<string, string>;
-    activeLlm?: () => string | undefined;
-  },
+  files: { here: () => ReadonlyMap<string, string> },
 ) {
-  const { here, activeLlm } = files;
+  const { here } = files;
   return {
     rights: {
-      blocked: (): string | null => blockOf(deletion, kind, here().values(), activeLlm?.()),
+      blocked: (): string | null => blockOf(deletion, kind, here().values()),
       removable: (): boolean => here().size > 0,
     },
   };

@@ -13,7 +13,7 @@ import { refetchLlmHub } from '../entities/llm/index.ts';
 import { refetchLoraHub } from '../entities/lora/index.ts';
 import { fixedRefusalOfError } from '../entities/memory/index.ts';
 import { projectDeletedKeys, sideOf } from '../entities/project/index.ts';
-import { followTransfer } from '../entities/transfer/index.ts';
+import { followFileAct } from '../entities/transfer/index.ts';
 
 import { HUB_DOWNLOAD_ENDS, notify, shownSide } from '../shared/lib/index.ts';
 import { patchMove } from './event-cache-moves.ts';
@@ -245,7 +245,7 @@ const patchModelFiles = (
   orpc: StudioQueries,
   event: ModelDownloadEvent,
 ): void => {
-  const { target, role, variant, state, received, total, percent } = event;
+  const { target, role, variant, state, received, total, percent, run } = event;
   if (state !== 'queued' && state !== 'downloading') {
     return;
   }
@@ -259,7 +259,7 @@ const patchModelFiles = (
               ...one,
               files: one.files.map((file) =>
                 file.role === role && file.variant?.id === variant
-                  ? { ...file, download: { state, received, total, percent } }
+                  ? { ...file, download: { state, received, total, percent, run } }
                   : file,
               ),
             }
@@ -348,7 +348,7 @@ export interface DownloadNotes {
 
 /** What `applyEvent` hands every download event to (`useDownloadsRun()`): the speed and the bytes of the run. */
 export interface RunNotes {
-  /** Takes one `models.download`, `loras.download`, `llm.download` or `helpers.download` event in. */
+  /** Takes one download event in (a catalog's or an act's). */
   note: (feed: DownloadFeed) => void;
   /** Forgets the run (the stream lost events). */
   reset: () => void;
@@ -409,7 +409,7 @@ export interface EventListeners {
   window?: WindowNotes;
 }
 
-/** The four download events also go to the downloads icon's list (`models.downloads`) and to the run's speed (`entities/downloads`). */
+/** The download events of the four catalogs and of the acts (`update.download`, `engine.download`, `llama.download`) also go to the downloads icon's list (`models.downloads`) and to the run's speed (`entities/downloads`). */
 function applyDownloadFeed(
   queryClient: QueryClient,
   orpc: StudioQueries,
@@ -487,7 +487,7 @@ function resetAfterGap(queryClient: QueryClient, listeners: EventListeners): voi
 /**
  * Turns one server event into query-cache work: status events patch
  * `system.status` in place, `gallery.move` writes `gallery.status` (and its end invalidates the projects, frames, turns and settings), `folders.move` writes `folders.status` (its end invalidates the settings and the system status), `transfer.status` writes `transfer.status` (an import's end invalidates what it added to), `models.download` progress patches the file listing's overlay (and its ends
- * invalidate the listing and the «Моделі зображень» catalog; failures and the run go to `listeners.downloads`), `models.files` (a delete or an undo) invalidates the same two, every one of the four download events is also written into `models.downloads` (the top bar's downloads, `entities/downloads`) and goes to `listeners.run`, `loras.download` / `loras.hub` go to `applyLoraEvent` (the hub lists and details; facts to `listeners.loras`), `llm.server` / `llm.download` / `llm.hub` go to `applyLlmEvent` (the server's state is written into `llm.server`; the hub lists and cards are patched and refetched as the LoRA ones; facts to `listeners.llm`), `helpers.download` / `helpers.hub` go to `applyHelperEvent` (the same, over the helper rows; facts to `listeners.helpers`), `agent.mcp` is written into `agent.status` and `agent.call` into the cached call-log pages (`entities/agent`), `settings.changed` also refetches `llm.installed` and `llm.server`, a note by an agent in `turn.created` also goes to `listeners.notes` (the toast «Claude залишив нотатку»), the others invalidate the queries they
+ * invalidate the listing and the «Моделі зображень» catalog; failures and the run go to `listeners.downloads`), `models.files` (a delete or an undo) invalidates the same two, every download event (the four catalogs' and the acts' `update.download`, `engine.download`, `llama.download`) is also written into `models.downloads` (the top bar's downloads, `entities/downloads`) and goes to `listeners.run`, `loras.download` / `loras.hub` go to `applyLoraEvent` (the hub lists and details; facts to `listeners.loras`), `llm.server` / `llm.download` / `llm.hub` go to `applyLlmEvent` (the server's state is written into `llm.server`; the hub lists and cards are patched and refetched as the LoRA ones; facts to `listeners.llm`), `helpers.download` / `helpers.hub` go to `applyHelperEvent` (the same, over the helper rows; facts to `listeners.helpers`), `agent.mcp` is written into `agent.status` and `agent.call` into the cached call-log pages (`entities/agent`), `settings.changed` also refetches `llm.installed` and `llm.server`, a note by an agent in `turn.created` also goes to `listeners.notes` (the toast «Claude залишив нотатку»), the others invalidate the queries they
  * touch, so whatever is on screen refetches without a reload. `stream.reset` (the stream lost events it cannot replay)
  * makes every query stale.
  */
@@ -506,9 +506,9 @@ export function applyEvent(
     listeners.window?.hear(event);
     return;
   }
-  if (event.type === 'transfer.status') {
-    // a gallery's export or import: written as it stands; an import's end reads what it added to again
-    followTransfer(queryClient, orpc, event.data);
+  if (event.type === 'transfer.status' || event.type === 'report.status') {
+    // a file the studio writes (the gallery's export or import, the support report): written as it stands; an import's end reads what it added to again
+    followFileAct(queryClient, orpc, event);
     return;
   }
   patchStatus(queryClient, orpc, event);
@@ -531,9 +531,13 @@ export function applyEvent(
 function invalidateFor(queryClient: QueryClient, orpc: StudioQueries, event: StudioEvent): void {
   if (event.type === 'frame.updated') {
     invalidateRecords(queryClient, orpc, event);
-    if (event.data.frames === undefined) {
-      void queryClient.invalidateQueries({ queryKey: orpc.frames.list.key() });
-    }
+    // the pages that only count («Обране», «Кошик», the vote chips) are single queries the patch does not reach: a star, a vote or a trash changes them
+    void queryClient.invalidateQueries({
+      queryKey:
+        event.data.frames === undefined
+          ? orpc.frames.list.key()
+          : orpc.frames.list.key({ type: 'query' }),
+    });
   }
   for (const queryKey of invalidatedBy[event.type]?.(orpc) ?? []) {
     void queryClient.invalidateQueries({ queryKey });

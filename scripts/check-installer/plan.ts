@@ -6,6 +6,7 @@
  */
 import { join, resolve, sep } from 'node:path';
 
+import { PROGRAM_FOLDER } from '../../packages/contracts/src/install-folders.ts';
 import { STAGE_PACKAGE_NAME } from '../build-installer/plan.ts';
 
 /** The consent flag: the check writes HKCU keys and a Start Menu shortcut on this PC. */
@@ -36,7 +37,9 @@ export interface CheckLayout {
   readonly scratch: string;
   /** The stand-in data dir; the guards must leave it byte for byte. */
   readonly dataDir: string;
-  /** Where Onart is installed. */
+  /** The Onart folder a fresh install is given (`/D=`): the program goes into its `app`. */
+  readonly onartDir: string;
+  /** Where the program is installed: the Onart folder's `app`. */
   readonly installDir: string;
   /** A non-empty folder that holds no Onart: the installer must refuse it. */
   readonly foreignDir: string;
@@ -48,7 +51,8 @@ export interface CheckLayout {
 export const checkLayout = (scratch: string): CheckLayout => ({
   scratch,
   dataDir: join(scratch, 'data'),
-  installDir: join(scratch, 'Onart'),
+  onartDir: join(scratch, 'Onart'),
+  installDir: join(scratch, 'Onart', PROGRAM_FOLDER),
   foreignDir: join(scratch, 'foreign'),
   otherDir: join(scratch, 'other'),
 });
@@ -73,8 +77,9 @@ export const scratchProblem = (
 };
 
 /**
- * The arguments of a silent per-user install into `dir`, or into the installer's own default folder when `dir` is
- * undefined. `/D=` must come last and unquoted (NSIS reads the rest of the command line, spaces included);
+ * The arguments of a silent per-user install with `dir` as its Onart folder (the program goes into its `app`), or into
+ * the installer's own default Onart folder when `dir` is undefined; a registered install is updated where it is, whatever
+ * `dir` says. `/D=` must come last and unquoted (NSIS reads the rest of the command line, spaces included);
  * `/currentuser` pins the per-user mode so an earlier per-machine install can not redirect the run.
  */
 export const installArgs = (dir: string | undefined, updated = false): string[] => [

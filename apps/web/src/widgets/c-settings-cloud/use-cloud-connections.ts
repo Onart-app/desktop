@@ -1,4 +1,4 @@
-import { CONNECTION_MODELS_MAX, ConnectionAddressSchema } from '@onart/contracts';
+import { CONNECTION_MODELS_MAX, LlmBaseUrlSchema } from '@onart/contracts';
 import { useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 
@@ -10,13 +10,33 @@ import { showToast } from '../../shared/ui/index.ts';
 import { connectionModelsView, togglePicked } from './connection-models.ts';
 import { useKeyField } from './use-cloud-providers.ts';
 
+import type { KeyFieldState } from './use-cloud-providers.ts';
 import type { RemoteProtocolId } from '@onart/contracts';
+
+/** What judges a typed address before it is sent: the contract's own schema of the address. */
+interface AddressCheck {
+  safeParse: (text: unknown) => { success: boolean };
+}
 
 /**
  * Why a connection was not made: the service refused the key, could not be reached, did not answer in time or sent the call to another
  * address (a call with the key follows no redirect), the address is no address, or anything else.
  */
 type ConnectRefusal = 'auth' | 'unreachable' | 'timeout' | 'redirected' | 'address' | 'failed';
+
+/** The words of a refused connect, on its key's label line; none while nothing was refused. */
+function connectRefusalWord(refusal: ConnectRefusal | null): string | undefined {
+  const t = w().web.widgets.cSettingsCloud;
+  const words: Record<ConnectRefusal, string> = {
+    auth: t.keyRefused,
+    unreachable: t.serviceUnreachable,
+    timeout: t.serviceTimeout,
+    redirected: t.serviceRedirects,
+    address: t.badAddress,
+    failed: t.connectionNotSaved,
+  };
+  return refusal === null ? undefined : words[refusal];
+}
 
 /** The refusal a failed write of a connection stands for, by the reason the studio gave. */
 const refusalOf = (error: unknown): ConnectRefusal => {
@@ -29,45 +49,78 @@ const refusalOf = (error: unknown): ConnectRefusal => {
     : 'failed';
 };
 
-/**
- * The row that makes a connection of a protocol: the address and the key typed (write-only: the key lives here only until the check), and
- * «Перевірити», which is ONE `settings.set` with `connect` — the studio asks the service for its models first and stores the connection
- * only when it answers. A connection that was made opens its page (`open` gets its id); a refusal stays on the row until the next typing.
- */
-export function useConnectForm(open: (id: string) => void) {
+/** How a connect row sends what was typed: ONE `settings.set` that checks the server first; it answers the id of the connection made. */
+export type MakeConnection = (address: string, key: string) => Promise<string | undefined>;
+
+/** The image protocol's connect: `cloud.connect`, the id the answer holds that was not there before. */
+export function useImageConnect(type: () => RemoteProtocolId | undefined): MakeConnection {
   const { client } = useStudioApi();
   const settings = useSettings();
+  return async (address, key) => {
+    const chosen = type();
+    if (chosen === undefined) {
+      return undefined;
+    }
+    const before = new Set(settings.data.value?.cloud?.connections.map((one) => one.id));
+    const answer = await client.settings.set({
+      cloud: { connect: { type: chosen, address, key } },
+    });
+    return answer.cloud?.connections.find((one) => !before.has(one.id))?.id;
+  };
+}
+
+/** The assistant's connect: `llm.connect`, the id of the server at the address typed. */
+export function useServerConnect(): MakeConnection {
+  const { client } = useStudioApi();
+  return async (address, key) => {
+    const answer = await client.settings.set({
+      llm: { connect: { address, ...(key === '' ? {} : { key }) } },
+    });
+    const typed = LlmBaseUrlSchema.safeParse(address);
+    return answer.llm.servers?.find((one) => one.address === (typed.data ?? address))?.id;
+  };
+}
+
+/**
+ * The row that makes a connection: the address and the key typed (write-only: the key lives here only until the check), and «Підключити»,
+ * which is ONE `settings.set` (`make`) — the studio asks the server first and stores the connection only when it answers. The image protocol
+ * needs both fields, the assistant's server only the address (a server of one's own takes no key). A connection that was made opens its page
+ * (`open` gets its id); a refusal stays on the row until the next typing.
+ */
+export function useConnectForm(
+  open: (id: string) => void,
+  make: MakeConnection,
+  need: { key: boolean; address: AddressCheck },
+) {
   const address = ref('');
   const key = ref('');
   const shown = ref(false);
   const checking = ref(false);
   const refusal = ref<ConnectRefusal | null>(null);
 
-  /** Whether both fields hold something to send. */
-  const ready = computed(() => address.value.trim() !== '' && key.value.trim() !== '');
+  /** Whether the fields hold what the connection needs. */
+  const ready = computed(
+    () => address.value.trim() !== '' && (!need.key || key.value.trim() !== ''),
+  );
 
-  /** Asks the service and, when it answers, stores the connection and opens its page. */
-  async function check(type: RemoteProtocolId): Promise<void> {
+  /** Asks the server and, when it answers, stores the connection and opens its page. */
+  async function check(): Promise<void> {
     if (checking.value || !ready.value) {
       return;
     }
-    if (!ConnectionAddressSchema.safeParse(address.value).success) {
+    if (!need.address.safeParse(address.value).success) {
       refusal.value = 'address';
       return;
     }
     checking.value = true;
     refusal.value = null;
-    const before = new Set(settings.data.value?.cloud?.connections.map((one) => one.id));
     try {
-      const answer = await client.settings.set({
-        cloud: { connect: { type, address: address.value, key: key.value.trim() } },
-      });
+      const made = await make(address.value.trim(), key.value.trim());
       address.value = '';
       key.value = '';
       shown.value = false;
-      const made = answer.cloud?.connections.find((one) => !before.has(one.id));
       if (made !== undefined) {
-        open(made.id);
+        open(made);
       }
     } catch (error) {
       refusal.value = refusalOf(error);
@@ -76,20 +129,26 @@ export function useConnectForm(open: (id: string) => void) {
     }
   }
 
-  return {
-    address,
-    key,
-    shown,
-    checking,
-    refusal,
-    ready,
-    check,
-    /** A typed edit takes the refusal away. */
-    edit: (): void => {
-      refusal.value = null;
-    },
+  /** A typed edit takes the refusal away. */
+  const edit = (): void => {
+    refusal.value = null;
   };
+
+  /** The key cell's view of the form: Enter in it asks the server, and any refusal of the connect reads on its label line. */
+  const keyField: KeyFieldState = {
+    draft: key,
+    shown,
+    refused: computed(() => refusal.value !== null),
+    word: computed(() => connectRefusalWord(refusal.value)),
+    edit,
+    submit: () => void check(),
+  };
+
+  return { address, checking, ready, check, edit, keyField };
 }
+
+/** The row that makes a connection: what `useConnectForm` gives. */
+export type ConnectForm = ReturnType<typeof useConnectForm>;
 
 /**
  * The write-only key of a stored connection: a typed key is sent as ONE `settings.set` with `connectionKey`, which the studio checks with the

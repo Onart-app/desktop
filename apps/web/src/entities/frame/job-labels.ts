@@ -77,7 +77,13 @@ export interface JobStanding {
    * does not read `memory.status` to second-guess it.
    */
   loading: boolean;
+  /** A `waiting_gpu` job's room is one no wait will make (`waitingFor.room.note` `no-fit`): it says so in place of «чекає GPU». */
+  noFit?: boolean | undefined;
 }
+
+/** Whether a job waits for room no wait will make (`waitingFor.room.note` `no-fit`). */
+export const waitsNoFit = (job: Pick<Job, 'waitingFor'>): boolean =>
+  job.waitingFor?.kind === 'room' && job.waitingFor.room.note === 'no-fit';
 
 /** What the word depends on besides the job. */
 export interface JobWordContext {
@@ -132,7 +138,10 @@ export function jobStateWord(standing: JobStanding, context: JobWordContext): st
     if (context.paused) {
       return words().state.paused;
     }
-    return standing.state === 'waiting_gpu' ? words().state.waitingGpu : words().state.queued;
+    if (standing.state !== 'waiting_gpu') {
+      return words().state.queued;
+    }
+    return standing.noFit === true ? words().state.noFit : words().state.waitingGpu;
   }
   if (context.engineState === 'failed') {
     return words().state.waitingEngine;
@@ -149,7 +158,7 @@ export function jobStateLabel(job: Job, context: JobWordContext): string {
   if (job.state === 'waiting_model' && !loading) {
     return context.failure ?? words().state.waitingModel;
   }
-  const word = jobStateWord({ state: job.state, loading }, context);
+  const word = jobStateWord({ state: job.state, loading, noFit: waitsNoFit(job) }, context);
   const count = jobCount(job);
   return word === words().state.generating && count !== null
     ? `${word} ${countLabel(count)}`

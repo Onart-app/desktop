@@ -29,6 +29,8 @@ export type OutputRootPolicy = (root: string) => string | undefined;
 /** A refused folder: one English line and the typed reason the SPA words itself. */
 export interface FolderRefusal extends PathRefusalKind {
   readonly message: string;
+  /** The folder the refused one lies in or holds (`inside`, `holds`), so a window can name it; absent when the rule names none. */
+  readonly at?: string | undefined;
 }
 
 /** Like {@link OutputRootPolicy}, with the typed reason beside the message. */
@@ -73,6 +75,7 @@ export const makeOutputRootJudge =
           message: `${capital(subject)} ${root} lies in ${folder.what} (${folder.path}); ${tail}`,
           reason: 'inside',
           what: folder.kind,
+          at: folder.path,
         };
   };
 

@@ -96,12 +96,18 @@ const catalogNext = (next: unknown, run: AnswerRun): string | undefined =>
     ? `onart models --catalog${repeatFlag('search', run.opts.search ?? run.opts.narrow)}${repeatFlag('provider', run.opts.provider)}${repeatFlag('cursor', next)}`
     : undefined;
 
-/** What a Hugging Face row says beside the others: its repo, how the studio reads it, the family and why it cannot run; nothing for any other row. */
+/**
+ * What a Hugging Face row says beside the others: its repo, how the studio reads it, the family and why it cannot run; nothing for any other
+ * row. A repo whose file was installed is the model's own row, with no `hub` block: it keeps its repo (the card) and reads `installed`.
+ */
 const hubColumns = (item: Record<string, unknown>): Record<string, unknown> => {
   const hub = record(item.hub);
-  return Object.keys(hub).length === 0
-    ? {}
-    : { repo: hub.repo, state: hub.state, family: hub.family, why: clip(item.unbuilt, 120) };
+  if (Object.keys(hub).length > 0) {
+    return { repo: hub.repo, state: hub.state, family: hub.family, why: clip(item.unbuilt, 120) };
+  }
+  return item.source === 'hub' && typeof item.card === 'string'
+    ? { repo: item.card, state: 'installed' }
+    : {};
 };
 
 const models: Shaper = (result, run) => {

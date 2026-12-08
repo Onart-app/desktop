@@ -12,6 +12,8 @@ export { useReadiness, useReadinessHere } from './readiness.ts';
 export { usePanelMemory, usePanelMemoryModels } from './panel-memory.ts';
 export { quiet } from './draft-burst.ts';
 export { errorToast, helperBusy } from './error-text.ts';
+export { missingWord, useAssistantGap } from './assistant-gap.ts';
+export type { AssistantGap } from './assistant-gap.ts';
 export { useGenerate } from './generate.ts';
 export { questionText } from './matrix.ts';
 export { detailOnlyOf } from './detail-act.ts';

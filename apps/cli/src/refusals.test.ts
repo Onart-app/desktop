@@ -30,6 +30,29 @@ describe('onart settings set, refused', () => {
     expect(messageOf(kind.json)).toMatch(/history\.depth takes number/);
     expect(seen).toHaveLength(0);
   });
+
+  it('names the field and never repeats what was typed when the value carries a key', async () => {
+    const url = await fakeStudio(studioRoutes({}));
+    seen.length = 0;
+    const typed = 'sk-typed-in-the-terminal';
+    // a value outside its rule, and a value of the wrong kind, for each key that carries a key
+    const asked = [
+      ['llm.connect', { address: 'not an address', key: typed }],
+      ['llm.serverKey', { id: 'first', key: typed }],
+      ['cloud.connect', { type: 'nothing', address: 'https://api.example.com', key: typed }],
+    ] as const;
+
+    for (const [key, value] of asked) {
+      const refused = await gen(['settings', 'set', key, JSON.stringify(value)], {
+        ONART_URL: url,
+      });
+      expect(refused.exitCode, key).toBe(1);
+      expect(messageOf(refused.json), key).toContain(key);
+      expect(JSON.stringify(refused.json), key).not.toContain(typed);
+      expect(refused.stderr, key).not.toContain(typed);
+    }
+    expect(seen).toHaveLength(0);
+  });
 });
 
 describe('onart frames list, empty', () => {

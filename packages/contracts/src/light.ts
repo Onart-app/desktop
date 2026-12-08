@@ -11,6 +11,7 @@ export {
 export { LEAD_LLM_PORT, RESERVED_PORTS, RPC_PREFIX, SHELL_CLIENT_NAME } from './constants.ts';
 export { dataKeyOfPath } from './data-key.ts';
 export { ErrorPayloadSchema } from './errors.ts';
+export { INSTALL_FOLDERS_FILE, PROGRAM_FOLDER } from './install-folders.ts';
 export { MAX_FRAMES_PER_CALL } from './frame.ts';
 export { FrameIdSchema } from './ids.ts';
 export { isRecord } from './is-record.ts';

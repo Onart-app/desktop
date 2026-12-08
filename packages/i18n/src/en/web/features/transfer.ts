@@ -1,6 +1,9 @@
 import { count } from '../../../plural.ts';
 import { common } from '../../common.ts';
+import { tray } from '../../shell/tray.ts';
 
+import { memory } from '../entities/memory.ts';
+import { storage } from '../entities/storage.ts';
 import { workspace } from '../entities/workspace.ts';
 import { pSettings } from '../pages/p-settings.ts';
 import { conflictLines } from '../shared/lib/conflict-lines.ts';
@@ -19,6 +22,7 @@ const importWord = 'Import';
 
 /** The English words of `web/features/transfer`. */
 export const transfer = {
+  /** The name of the row of the two cells (read by a screen reader). */
   title: 'Move to another PC',
   settings: {
     title: common.settings,
@@ -100,9 +104,37 @@ export const transfer = {
   },
   failed: {
     cancelled: cTopBar.downloads.stopped,
-    room: 'Failed: the disk ran out of room',
+    room: tray.reportFailed.room,
     format: 'Failed: not an Onart file, or damaged',
     copy: 'Failed: the files could not be copied',
+  },
+  report: {
+    title: tray.supportReport,
+    sub: 'One file with the logs, to find a fault',
+    askTitle: 'Export report',
+    askHint: 'No keys or pictures; folder paths stay',
+    gathering: 'Gathering the report…',
+    logs: storage.places.logs,
+    parts: {
+      studio: 'Studio',
+      shell: 'Window',
+      launcher: 'Launcher',
+      engine: memory.engine.title,
+      assistant: common.assistant,
+      installer: 'Installer',
+    },
+    cut: (kept: string, whole: string): string => `last ${kept} of ${whole}`,
+    versions: 'Versions',
+    versionsHint: 'Onart, engine, Python, driver',
+    hardware: 'Hardware',
+    jobs: 'Recent jobs and errors',
+    jobsHint: (n: number, days: number): string =>
+      `${String(n)} in ${String(days)} ${count('en', days, { one: 'day', other: 'days' })}`,
+    downloaded: (size: string, file: string): string => `Downloaded ${size}: ${file}`,
+    failed: {
+      read: tray.reportFailed.read,
+      write: tray.reportFailed.write,
+    },
   },
   refused: {
     running: 'Another export or import is running',

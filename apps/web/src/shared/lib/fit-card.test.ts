@@ -1,4 +1,4 @@
-import { VRAM_RESERVE_MB } from '@onart/contracts';
+import { fitTier, VRAM_RESERVE_MB } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { fitCard } from './fit-card.ts';
@@ -37,6 +37,16 @@ describe('fitCard', () => {
       ['ram', ROOM, ROOM, 0],
     ]);
     expect(heavy?.short?.mb).toBe(60_000 - BUDGET - ROOM);
+  });
+
+  it('draws bars that agree with contracts’ tier for every need, since both read one split', () => {
+    for (const needMb of [0, BUDGET, BUDGET + 1, BUDGET + ROOM, BUDGET + ROOM + 1, 90_000]) {
+      const tier = fitTier({ needMb, gpuTotalMb: PC.gpuTotalMb, ramTotalMb: PC.ramMb });
+      const card = fitCard(tier, { needMb, ...PC });
+      const ramNeed = card?.bars.find((bar) => bar.kind === 'ram')?.need ?? 0;
+      expect(ramNeed > 0).toBe(tier === 'partial' || tier === 'none');
+      expect(card?.short !== undefined).toBe(tier === 'none');
+    }
   });
 
   it('draws nothing when the need or the card is not known, and no RAM bar without a RAM reading', () => {

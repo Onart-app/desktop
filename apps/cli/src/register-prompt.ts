@@ -55,7 +55,7 @@ export function registerPrompt(host: CommandHost): void {
     await runOnStudio(host, (ctx) => promptWriteCommand(ctx, { brief, readers, io }, flags));
   });
   document(write, {
-    example: 'onart prompt write "she is in a pink dress" --image base=frm_0123456789',
+    example: 'onart prompt write "a woman in a pink dress" --image base=frm_0123456789',
     notes: [
       '--image <role>=<file or frm_/ast_ id>, repeatable, in the request’s order: base (the picture being changed), start (the one a new picture grows from), input (a further guide), reference, style; a value with no role is a reference. A file needs --project, which imports it as an asset. A base uses the Area text; --area outlines its area in red.',
       'The helper sees as many pictures as its context holds, in that order; the answer’s pictures says how many it saw; blind is true when it cannot see. Settings → Prompts (prompts.*Pictures) switches them off.',

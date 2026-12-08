@@ -17,6 +17,7 @@ const NO_PARTS: PartBuilders = {
   llmChosen: () => [],
   noteModel: () => undefined,
   modelOfKey: () => undefined,
+  nameOfKey: () => undefined,
   postProcessParts: () => [],
 };
 

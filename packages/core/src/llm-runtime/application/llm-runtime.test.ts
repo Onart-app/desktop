@@ -123,6 +123,22 @@ describe('the LLM runtime: start and calls', () => {
       expect(w.llama.runs).toHaveLength(1);
     });
 
+    it('refuses an unload from the first step of a call’s turn, before it runs, and ends the server once the call is over', async () => {
+      const w = world();
+      await w.runtime.load();
+      const release = w.parkNextLook(); // the call's check of the running model stops: it is in its turn, not yet running
+      const call = w.callHelper(1, () => Promise.resolve('answer'));
+      await flush();
+
+      await expect(w.runtime.unload()).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(w.llama.runs[0]?.exited).toBe(false);
+
+      release();
+      expect(await call).toBe('answer');
+      await w.runtime.unload();
+      expect(w.llama.runs[0]?.exited).toBe(true);
+    });
+
     it('asks the lane for no memory for a call: a call never loads the server', async () => {
       const w = world();
       expect(await w.runtime.needMb()).toEqual({ needMb: 0, cooldown: false });

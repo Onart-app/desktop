@@ -23,9 +23,12 @@ import {
   includeContent,
   installerPlan,
 } from './plan.ts';
+import { longestOnartFolder } from './packed-paths.ts';
+import { WINDOWS_PATH_LIMIT } from '../../packages/infra/src/engine/install/deepest-path.ts';
 import {
   listTree,
   loadSetup,
+  packedPaths,
   prepareBundle,
   prepareOutDir,
   snapshotWatched,
@@ -86,6 +89,18 @@ describe('snapshotWatched', () => {
       gone: -2,
     });
   });
+
+  it('leaves out a skipped subfolder, so a log another program rotates there never fails the build', () => {
+    const cache = join(scratch, 'watch-skip');
+    put(join(cache, '_cacache', 'index'), 'abc');
+    put(join(cache, '_logs', '2026-12-08-debug-0.log'), 'log');
+    const snapshot = snapshotWatched([{ label: 'npm', dir: cache, skip: ['_logs'] }]);
+    expect(Object.fromEntries(snapshot)).toEqual({
+      npm: -1,
+      'npm/_cacache': -1,
+      'npm/_cacache/index': 3,
+    });
+  });
 });
 
 describe('prepareOutDir', () => {
@@ -134,16 +149,31 @@ describe('writeStage', () => {
       plan.catalogFile,
       `{"files":[{"sha256": "${pinned}"},{"sha256":"${pinned}"},{"sha256":"short"}]}`,
     );
-    writeStage(plan);
+    writeStage(plan, 77);
     expect(JSON.parse(readFileSync(plan.pinnedFile, 'utf8'))).toEqual([pinned]);
     expect(JSON.parse(readFileSync(join(plan.stageDir, 'package.json'), 'utf8'))).toMatchObject({
       main: 'main.mjs',
     });
     expect(readFileSync(join(plan.stageDir, 'main.mjs'), 'utf8')).toContain('resourcesPath');
     expect(JSON.parse(readFileSync(plan.configFile, 'utf8'))).toMatchObject({ npmRebuild: false });
-    expect(readFileSync(plan.includeFile, 'utf8')).toBe(includeContent());
+    expect(readFileSync(plan.includeFile, 'utf8')).toBe(
+      includeContent(longestOnartFolder(packedPaths(plan)), 77),
+    );
     expect(existsSync(plan.builderCache)).toBe(true);
     expect(existsSync(plan.electronCache)).toBe(true);
+  });
+
+  it('lets the folder page take an Onart folder only as long as the deepest packed file of the bundle allows', () => {
+    const plan = freshPlan();
+    put(plan.catalogFile, '{}');
+    // a file name past 12 characters: the file, not its folder, is what bounds the Onart folder
+    const deep = ['node_modules', 'a'.repeat(60), 'b'.repeat(60), `${'c'.repeat(16)}.js`];
+    put(join(plan.bundleDir, 'server', ...deep), 'x');
+    writeStage(plan, 77);
+    const longest = WINDOWS_PATH_LIMIT - `\\app\\resources\\server\\${deep.join('\\')}`.length;
+    expect(readFileSync(plan.includeFile, 'utf8')).toContain(
+      `!define ONART_FOLDER_MAX_LENGTH ${String(longest)}\r\n`,
+    );
   });
 });
 
@@ -202,6 +232,12 @@ describe('verifyInstaller', () => {
     const wizardless = build(MIN_INSTALLER_BYTES + 1);
     rmSync(join(wizardless.plan.unpackedResources, 'uninstall', 'offer.ts'));
     expect(() => verifyInstaller(wizardless.plan)).toThrow(/uninstall\/offer\.ts is missing/);
+  });
+
+  it('refuses a win-unpacked path deeper than the packed files the folder page’s limit was taken from', () => {
+    const deeper = build(MIN_INSTALLER_BYTES + 1);
+    put(join(deeper.plan.unpackedDir, 'locales', 'x'.repeat(150), 'y.pak'), 'x');
+    expect(() => verifyInstaller(deeper.plan)).toThrow(/deeper than the packed files/);
   });
 
   it('refuses a top-level name of win-unpacked that the uninstaller would leave behind', () => {

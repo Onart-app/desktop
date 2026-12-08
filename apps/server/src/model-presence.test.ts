@@ -254,6 +254,7 @@ describe('keepWholeVariantsFresh (what renews the cache)', () => {
       received: 1,
       total: 1,
       percent: 100,
+      run: { received: 1, total: 1, percent: 100 },
     },
   });
 

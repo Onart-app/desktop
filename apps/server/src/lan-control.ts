@@ -298,10 +298,6 @@ const keepDoorTurns = (
     hold: (): void => {
       shut = true;
     },
-    /** Lets the door follow its setting again: nothing holds it shut. */
-    release: (): void => {
-      shut = false;
-    },
     /** Whether the network door is kept shut while the setting still says on (the watch shut it, or holds it until a conclusion): it opens when the watch tells it may. */
     isShut: (): boolean => shut,
     /** What the watch asks of the doors: shut now, and follow the setting again once its notice has ended. */
@@ -497,7 +493,6 @@ export const lanControl = (
       live.watch = undefined;
       await doors.door?.set(false);
       await names.stop();
-      turns.release(); // a studio that begins again (another data folder) starts with the door free to follow its setting
     },
   };
 };

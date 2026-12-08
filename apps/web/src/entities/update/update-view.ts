@@ -1,3 +1,5 @@
+import { percentOfBytes } from '../../shared/lib/index.ts';
+
 import type { UpdateAct, UpdateProblem, UpdateRelease, UpdateStatus } from '@onart/contracts';
 
 /** What the «Оновлення» row says: one state at a time. */
@@ -47,7 +49,7 @@ const percentOf = (act: UpdateAct): number | null => {
   if (act.state !== 'downloading' && act.state !== 'keeping') {
     return null;
   }
-  return act.total > 0 ? Math.min(100, Math.floor((act.received * 100) / act.total)) : 0;
+  return percentOfBytes(act.received, act.total);
 };
 
 /**

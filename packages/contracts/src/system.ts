@@ -191,6 +191,9 @@ export const HardwareGpuSchema = z.object({
 /** One video adapter of the PC. */
 export type HardwareGpu = z.infer<typeof HardwareGpuSchema>;
 
+/** A drive and its free space, in MiB. */
+const DiskFactSchema = z.object({ drive: z.string().min(1), freeMb: z.int().nonnegative() });
+
 /** What the PC is made of that decides what runs locally; the build and the tiers are judged from it, never stored. */
 export const HardwareFactsSchema = z.object({
   /** The adapters that can draw; basic and remote adapters are left out. Empty off Windows and when there is none. */
@@ -203,7 +206,9 @@ export const HardwareFactsSchema = z.object({
     build: z.int().nonnegative().nullable(),
   }),
   /** The drive the engine folder lies on and its free space; null when it could not be read. */
-  engineDisk: z.object({ drive: z.string().min(1), freeMb: z.int().nonnegative() }).nullable(),
+  engineDisk: DiskFactSchema.nullable(),
+  /** The drive the models folder lies on and its free space; null when it could not be read, absent from a studio that does not read it. */
+  modelsDisk: DiskFactSchema.nullable().optional(),
 });
 /** What the PC is made of that decides what runs locally. */
 export type HardwareFacts = z.infer<typeof HardwareFactsSchema>;
@@ -338,24 +343,6 @@ export const ShutdownResultSchema = z.object({
 });
 /** The answer of `system.shutdown`. */
 export type ShutdownResult = z.infer<typeof ShutdownResultSchema>;
-
-/**
- * Input of `system.switchDataFolder`: the folder the studio serves from now on, as the data-folder judge resolved it. Only the
- * shell calls it; the folder is judged again by the server.
- */
-export const SwitchDataFolderInputSchema = z.strictObject({
-  dataDir: z.string().trim().min(1).max(1024),
-});
-/** Input of `system.switchDataFolder`. */
-export type SwitchDataFolderInput = z.infer<typeof SwitchDataFolderInputSchema>;
-
-/** The answer of `system.switchDataFolder`: the studio now serves `dataDir`, in the same process. */
-export const SwitchDataFolderResultSchema = z.object({
-  switched: z.literal(true),
-  dataDir: z.string().min(1),
-});
-/** The answer of `system.switchDataFolder`. */
-export type SwitchDataFolderResult = z.infer<typeof SwitchDataFolderResultSchema>;
 
 /** The answer of `system.free`: the models that were unloaded from VRAM (empty when none was loaded). */
 export const FreeResultSchema = z.object({ freed: z.array(ModelIdSchema) });

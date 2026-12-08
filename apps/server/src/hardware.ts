@@ -2,6 +2,7 @@ import { localModelFits, makeReadHardware } from '@onart/core';
 import { makeDiskProbe, makeHardwareProbe, makeOsMemoryProbe, systemClock } from '@onart/infra';
 
 import { engineHomeOf, installedEngine } from './engine-home.ts';
+import { modelRoots } from './model-roots.ts';
 
 import type { StudioConfig } from './config.ts';
 import type { TrackedGpu } from './gpu-budget.ts';
@@ -14,10 +15,12 @@ import type { Logger } from 'pino';
 /** The doors of the hardware reader: the probe, and (for a test) how long a read stays fresh for a `refresh`. */
 export interface HardwareDoor {
   /**
-   * The probe, or how to make it once the studio can say where its engine folder is now: the studio hands the function the
-   * home in force, so a probe made so follows a changed `paths.engine` with no restart.
+   * The probe, or how to make it once the studio can say where its engine folder and its models folder are now: the studio hands
+   * the function the homes in force, so a probe made so follows a changed `paths.engine` or `paths.models` with no restart.
    */
-  readonly probe: HardwareProbe | ((engineHome: () => string) => HardwareProbe);
+  readonly probe:
+    | HardwareProbe
+    | ((engineHome: () => string, modelsHome: () => string | undefined) => HardwareProbe);
   /** In ms; ten seconds when absent. */
   readonly refreshWindowMs?: number | undefined;
 }
@@ -35,9 +38,10 @@ export const productionHardware = (config: StudioConfig): HardwareDoor | undefin
   config.portPinned
     ? undefined
     : {
-        probe: (engineHome) =>
+        probe: (engineHome, modelsHome) =>
           makeHardwareProbe({
             engineHome,
+            modelsHome,
             memory: makeOsMemoryProbe(),
             disks: makeDiskProbe(),
           }),
@@ -99,7 +103,9 @@ export const buildHardware = ({
     hardwareLog.warn({ err: error }, 'cannot read the PC hardware');
   };
   const engineHome = (): string => engineHomeOf(settings.config(), layout);
-  const probe = typeof door?.probe === 'function' ? door.probe(engineHome) : door?.probe;
+  const modelsHome = (): string | undefined => modelRoots(settings.config())[0];
+  const probe =
+    typeof door?.probe === 'function' ? door.probe(engineHome, modelsHome) : door?.probe;
   const reader = makeReadHardware({
     probe: probe ?? unread,
     clock: systemClock,

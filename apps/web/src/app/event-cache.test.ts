@@ -365,6 +365,7 @@ describe('the event types', () => {
     'gallery.move',
     'folders.move',
     'transfer.status',
+    'report.status',
     'ui.command',
     'models.download',
     'models.files',
@@ -372,6 +373,9 @@ describe('the event types', () => {
     'loras.hub',
     'helpers.download',
     'helpers.hub',
+    'update.download',
+    'engine.download',
+    'llama.download',
     'llm.server',
     'llm.download',
     'llm.hub',
@@ -414,6 +418,27 @@ describe('frame.updated', () => {
     expect(queryClient.getQueryData<ReturnType<typeof pages>>(liked)?.pages[0]?.items).toEqual([]);
     expect(queryClient.getQueryState(everything)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(liked)?.isInvalidated).toBe(false);
+  });
+
+  it('reads the counting pages again for a star that arrives with its frame, so the rail’s count follows at once', () => {
+    const { orpc, queryClient } = setup();
+    const frame = fakeFrame({ projectId: 'prj_0000000001', favorite: true });
+    const stars = orpc.frames.list.key({
+      type: 'query',
+      input: { favorite: true, workspaceId: 'wsp_0000000001', limit: 500 },
+    });
+    const list = orpc.frames.list.key({ type: 'infinite', input: { limit: 60 } });
+    queryClient.setQueryData(stars, { items: [frame], nextCursor: null });
+    queryClient.setQueryData(list, pages(frame));
+
+    applyEvent(
+      queryClient,
+      orpc,
+      event('frame.updated', { ids: [frame.id], frames: [{ ...frame, favorite: false }] }),
+    );
+
+    expect(queryClient.getQueryState(stars)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(list)?.isInvalidated).toBe(false);
   });
 
   it('reads the lists again when the event names ids only (a move or a purge)', () => {

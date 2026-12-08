@@ -25,7 +25,7 @@ export interface EngineBuild {
 
 /** One place the studio keeps or reads, as the server describes it at each count (from the settings, the layout and the stores). */
 export interface PlaceSpec {
-  /** An engine's folder: its state decides the row's tick and the removal. */
+  /** An engine's folder, or a cache folder of the engine's install (its wheels): its state decides the row's tick and the removal. */
   readonly build?: EngineBuild | undefined;
   readonly kind: StorageKind;
   /** What it is called: a folder's name, a project's name. */

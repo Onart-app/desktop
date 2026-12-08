@@ -75,6 +75,12 @@ const full = computed(() => {
   const limit = refLimit(composer.mode.value);
   return !alone.value && limit !== null && draft.refs.length >= limit;
 });
+/** The zone's second line: which image a drop would add («Зображення 3»); none while the zone is full or holds only the base. */
+const zoneSub = computed(() =>
+  full.value || alone.value
+    ? undefined
+    : w().web.features.compose.chip.image(draft.refs.length + 1),
+);
 /** A reference may be dragged to the base, and a drop may make one: the model edits from a base. */
 const aimable = computed(
   () => composer.info.value !== undefined && editsWithBase(composer.info.value),
@@ -258,7 +264,7 @@ function onPicked(event: Event): void {
     :data-empty="draft.refs.length === 0 && !needsOne ? '' : undefined"
     :accepts="doors.accepts"
     :label="alone ? w().common.startWords.image : full ? refsFull() : t().refs.addZone"
-    :sub="full || alone ? undefined : w().web.features.compose.chip.image(draft.refs.length + 1)"
+    :sub="zoneSub"
     :sides="sides"
     :edge-of="edgeOf"
     v-slot="{ active }"

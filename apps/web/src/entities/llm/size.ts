@@ -3,8 +3,12 @@ import { approxSize } from '../../shared/lib/index.ts';
 /** The memory a model asks for as the fit facts word it: «≈ 4,4GB VRAM» (`needMb` is the estimate in MiB). */
 export const formatNeed = (needMb: number): string => `${approxSize(needMb)} VRAM`;
 
-/** A context length as a number of thousands: «8k» for 8192, «262k» for 262144 (the card says «до 262k контексту»). */
-export const contextWord = (tokens: number): string => `${String(Math.floor(tokens / 1000))}k`;
+/** Tokens in one «k» of a context: 8192 is «8k», 131072 is «128k». */
+export const TOKENS_PER_K = 1024;
 
-/** A context length of the studio's own server as the cell words it: 4096 → «4k», 32768 → «32k», 262144 → «256k». */
-export const optionWord = (tokens: number): string => `${String(Math.round(tokens / 1024))}k`;
+/**
+ * A context length as the one word every place says: «8k» for 8192, «128k» for 131072, «256k» for 262144. The model card's limit
+ * («до 256k контексту»), a row's chip and the server's cell all read it from here.
+ */
+export const contextWord = (tokens: number): string =>
+  `${String(Math.round(tokens / TOKENS_PER_K))}k`;

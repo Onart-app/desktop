@@ -293,6 +293,34 @@ describe('an offer toast and the parts it is about', () => {
   });
 });
 
+describe('a frame whose room no wait will free', () => {
+  it('toasts the way out at once, and «Памʼять» opens the window where the model’s place is set', async () => {
+    const scene = makeQueueScene();
+    const [waiting] = scene.bird.jobs;
+    if (waiting !== undefined) {
+      waiting.waitingFor = {
+        kind: 'room',
+        room: {
+          needMb: 4096,
+          freeMb: 2628,
+          holders: [{ who: 'others', mb: 1000, names: [] }],
+          canOffload: false,
+          note: 'no-fit',
+        },
+      };
+    }
+    await openScene(scene);
+    const said = w().web.entities.memory.offer.frameNoFit;
+    await until(() => {
+      expect(toasts().some((text) => text.includes(said))).toBe(true);
+    });
+    click(toastButton(said));
+    await until(() => {
+      expect(document.body.querySelector('[data-testid="memory-popover"]')).not.toBeNull();
+    });
+  });
+});
+
 describe('an engine exit with frames waiting', () => {
   it('shows one toast with the cause, ended by the toast clock like any other (no × of its own)', async () => {
     const { queue } = await openWithAbsentModel();

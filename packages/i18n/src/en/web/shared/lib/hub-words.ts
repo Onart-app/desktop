@@ -5,7 +5,6 @@ import type { Words } from '../../../../words.ts';
 
 const rateLimited = 'Hugging Face limited the requests';
 const denied = 'Hugging Face denied access';
-const activeLlm = 'The old version is the assistant model';
 const busy = 'The old version is in use right now';
 const hfLock = 'A Hugging Face token is required';
 
@@ -55,7 +54,6 @@ export const hubWords = {
     exists: 'A file with that name already exists',
     denied,
     outdated: 'The old version cannot be replaced',
-    'active-llm': activeLlm,
     busy,
   } as Readonly<Record<string, string>>,
   refusals: {
@@ -65,7 +63,6 @@ export const hubWords = {
     offline: 'No network',
     'rate-limited': rateLimited,
     outdated: 'A different version is on disk',
-    'active-llm': activeLlm,
     busy,
     gated: hfLock,
     denied,

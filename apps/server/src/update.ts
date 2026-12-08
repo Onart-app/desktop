@@ -17,6 +17,7 @@ import { makeUpdateWork } from './update-work.ts';
 import type { UpdateRoutes } from './rpc/update-router.ts';
 import type { RuntimeLayout } from './runtime-layout.ts';
 import type { StudioConfig } from './config.ts';
+import type { ActDownloads } from './act-downloads.ts';
 import type { ChainQueues } from './model-download-queue.ts';
 import type { SettingsStore } from './settings.ts';
 import type { UpdateWorkSources } from './update-work.ts';
@@ -103,6 +104,8 @@ export interface UpdateContext {
   readonly updating: UpdateGate;
   /** The built router: what holds the studio's work is read from its queue, its download queues and its anonymous session. */
   readonly router: ChainQueues & {
+    /** The acts' files on the chain: the update's installers come through them. */
+    readonly actDownloads: Pick<ActDownloads, 'files' | 'downloads'>;
     readonly getQueueStatus: UpdateWorkSources['queue'];
     readonly anonymous: {
       status(): Promise<{ readonly active: boolean; readonly unsaved: number }>;
@@ -138,7 +141,8 @@ const workOf = (
   makeUpdateWork({
     arriving: () => updating.inFlight(),
     queue: router.getQueueStatus,
-    downloads: () => chainDownloads(router).length,
+    // the update's own files are no work it waits for: they are its own
+    downloads: () => chainDownloads(router).filter((file) => file.catalog !== 'update').length,
     engineBusy: engineBusy ?? (() => false),
     session: async () => {
       const session = await router.anonymous.status();
@@ -152,11 +156,44 @@ const actOf = (updating: UpdateGate, act: Pick<ReturnType<typeof makeUpdateAct>,
   return reason === undefined ? act.state() : ({ state: 'stopping', reason } as const);
 };
 
+/** Asks the state to check again when the settings change the release repository (live: no restart). */
+const followRepository = (
+  settings: UpdateContext['settings'],
+  bus: UpdateContext['bus'],
+  state: Pick<ReturnType<typeof makeUpdateState>, 'sourceChanged'>,
+): void => {
+  let known = updateRepoOf(settings.config());
+  bus.subscribe((event) => {
+    const repo = updateRepoOf(settings.config());
+    if (event.type === 'settings.changed' && known !== repo) {
+      known = repo;
+      state.sourceChanged();
+    }
+  });
+};
+
+/** The procedures of `update`: the state's reads and the act's apply and cancel, each answering the state. */
+const routesOf = (
+  act: Pick<ReturnType<typeof makeUpdateAct>, 'apply' | 'cancel'>,
+  state: Pick<ReturnType<typeof makeUpdateState>, 'status' | 'check'>,
+): UpdateRoutes => ({
+  updateStatus: () => state.status(),
+  updateCheck: () => state.check(),
+  updateApply: async () => {
+    await act.apply();
+    return state.status();
+  },
+  updateCancel: () => {
+    act.cancel();
+    return state.status();
+  },
+});
+
 /**
  * Wires the update state and the act behind «Оновити»: the state checks the release repository at start, every 24 hours and on
  * `update.check`, reads the repository from the settings at each check (live), asks again when it changes, and publishes
  * `update.status` after each change, the act's too. The act installs the newer release: it waits for the studio's work to end,
- * fetches the installer into `<data>\updates`, checks its hash, copies the database and the config, writes the update record and
+ * fetches the installer into `<data>\updates`, checks its SHA-256, copies the database and the config, writes the update record and
  * hands the studio to the app window, which stops it and runs the installer. The running version is the layout's. A check loads
  * nothing and writes nothing.
  */
@@ -199,7 +236,11 @@ export const buildUpdate = ({
     repo: () => updateRepoOf(settings.config()),
     work,
     installers:
-      update?.installers ?? makeInstallerStore({ folder: updatesFolderOf(config.dataDir) }),
+      update?.installers ??
+      makeInstallerStore({
+        folder: updatesFolderOf(config.dataDir),
+        files: router.actDownloads.files,
+      }),
     copies: update?.copies ?? copiesOf(database, config.dataDir),
     record: makeUpdateRecord(config.dataDir),
     timers,
@@ -209,30 +250,12 @@ export const buildUpdate = ({
     },
     started: updated,
   });
-  let known = updateRepoOf(settings.config());
-  bus.subscribe((event) => {
-    const repo = updateRepoOf(settings.config());
-    if (event.type === 'settings.changed' && known !== repo) {
-      known = repo;
-      state.sourceChanged();
-    }
-  });
+  followRepository(settings, bus, state);
   if (update !== undefined) {
     state.start();
   }
   return {
-    routes: {
-      updateStatus: () => state.status(),
-      updateCheck: () => state.check(),
-      updateApply: async () => {
-        await act.apply();
-        return state.status();
-      },
-      updateCancel: () => {
-        act.cancel();
-        return state.status();
-      },
-    },
+    routes: routesOf(act, state),
     stop: async () => {
       await act.stop();
       await state.stop();

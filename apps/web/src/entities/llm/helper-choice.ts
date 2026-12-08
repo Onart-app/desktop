@@ -74,5 +74,10 @@ export function useHelperChoice() {
     await change({ model: id }, w().web.entities.llm.helperChoice.picked(id));
   }
 
-  return { commit, choose, connect, disconnect, pickServerModel };
+  /** Puts the assistant on the connected server `id` (`llm.active`); [Скасувати] puts it back on the one it ran on. */
+  async function useServer(id: string, host: string): Promise<void> {
+    await change({ active: id }, w().web.entities.llm.helperChoice.picked(host));
+  }
+
+  return { commit, choose, connect, disconnect, pickServerModel, useServer };
 }

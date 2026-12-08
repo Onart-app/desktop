@@ -14,16 +14,16 @@ import { undoRefusalText } from './delete-words.ts';
 import { refreshInstalled, undoCall } from './delete-calls.ts';
 import { useKeptNote } from './kept-note.ts';
 
-import type { DeleteKind } from './delete-words.ts';
+import type { DeleteKind, DeleteSaid } from './delete-words.ts';
 import type { HoldId } from '@onart/contracts';
 
 /** How long a delete's toast offers «Скасувати» (the studio keeps the files longer, `UNDO_WINDOW_MS`), and a pointer on the toast stops its clock. */
 export const UNDO_TOAST_MS = 30_000;
 
 /**
- * The toast of a delete with its row in the action history. Call it in `setup`; `deleteToast(kind, text, holds, again)` shows
- * `text` with the «Скасувати» that brings the `holds` back and a redo that runs `again` (the same delete once more, answering its new
- * holds), counting the row's `expires` from then.
+ * The toast of a delete with its row in the action history. Call it in `setup`; `deleteToast(kind, said, holds, again)` shows
+ * `said` with the «Скасувати» that brings the `holds` back and a redo that runs `again` (the same delete once more, answering its new
+ * holds), counting the row's `expires` from then. A failure as `said` (the delete went but a choice stayed on its file) also stays in «Сповіщення».
  */
 export function useDeleteRows() {
   const { client, orpc } = useStudioApi();
@@ -32,13 +32,14 @@ export function useDeleteRows() {
   const actStore = useActStore();
 
   /**
-   * Brings the holds back, taking each that came back off `holds`, so a retry asks only for the rest; one that cannot come back does not
+   * Brings the holds back, the last made first (each puts back the choice its delete moved, so a model's quants come back to the choice before
+   * the first), taking each that came back off `holds`, so a retry asks only for the rest; one that cannot come back does not
    * stop the others. The first failure goes to the history in the user's words (a hold that is over ends the row: the files are gone for good).
    */
   async function undo(kind: DeleteKind, holds: HoldId[]): Promise<void> {
     kept.note = null;
     let failure: unknown;
-    for (const holdId of [...holds]) {
+    for (const holdId of holds.toReversed()) {
       try {
         await undoCall(client, kind, holdId);
         holds.splice(holds.indexOf(holdId), 1);
@@ -61,7 +62,7 @@ export function useDeleteRows() {
    */
   function deleteToast(
     kind: DeleteKind,
-    text: string,
+    said: DeleteSaid,
     first: readonly HoldId[],
     again: (holds: HoldId[]) => Promise<void>,
   ): void {
@@ -69,7 +70,7 @@ export function useDeleteRows() {
     let next: HoldId[] = [];
     const row: { act?: string | undefined } = {};
     const toast = showToast({
-      text,
+      ...(typeof said === 'string' ? { text: said } : { text: said.failure, failed: true }),
       mark: 'trash',
       undo: () => undo(kind, holds),
       redo: async () => {

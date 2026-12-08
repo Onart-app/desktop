@@ -5,15 +5,15 @@ import type { InstallStepId } from './types.ts';
 export const BYTES_EVENT_STEP = 512 * 1024;
 
 /**
- * How long the announcements of the packages step are gathered before they are told: uv prints every file it will fetch within about a
- * second of the step's start, one line each, and the total should reach the screen once with all of them.
+ * How long the announcements of the packages step are gathered before they are told: the step announces every file it will fetch
+ * in one burst, and the total should reach the screen once with all of them.
  */
 const ANNOUNCE_GATHER_MS = 250;
 
 /** The step whose announcements complete the total: the packages are about 98 % of what an install fetches. */
 const TOTAL_STEP: InstallStepId = 'packages';
 
-/** The steps whose downloads are files uv names (a package, a Python build): the open one is told by name; a source's tarball is not. */
+/** The steps whose downloads are files named by their own (a package, a Python build): the open one is told by name; a source's tarball is not. */
 const NAMED_STEPS: ReadonlySet<InstallStepId> = new Set(['python', 'packages']);
 
 /** One download the run knows of. */
@@ -26,8 +26,8 @@ interface Download {
 }
 
 /**
- * The bytes of one install run, as it learns them: each download is announced with its size before it starts (a source's pinned size,
- * the size uv prints for a file), reports what arrived, and ends. A download is known by its step and name. The total is the sum of
+ * The bytes of one install run, as it learns them: each download is announced with its pinned size before it starts, reports what
+ * arrived, and ends. A download is known by its step and name. The total is the sum of
  * the sizes announced so far and the done the sum of what arrived, each only growing; a run counts afresh. Nothing is told before the
  * packages step has announced its files, so the total reaches the screen once, with them.
  */
@@ -38,7 +38,7 @@ export interface ByteMeter {
   progress(step: InstallStepId, name: string, received: number): void;
   /** The download has arrived whole. */
   finish(step: InstallStepId, name: string): void;
-  /** Every download of `step` has arrived: the command that fetched them ended well. */
+  /** Every download of `step` has arrived: the files were all fetched. */
   settle(step: InstallStepId): void;
   /** The run ended: nothing pending is told any more. */
   stop(): void;

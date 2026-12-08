@@ -68,6 +68,16 @@ describe('removing an engine build', () => {
     expect(w.recounted).toEqual([['engine']]);
   });
 
+  it('removes the install’s cache folder the same way, and counts the caches again', async () => {
+    const wheels: PlaceSpec = { ...build('wheels', 'free'), kind: 'cache' };
+    const w = world([build('comfy', 'in-use'), wheels]);
+
+    await w.remove(keyOf(wheels));
+
+    expect(w.removed).toEqual([wheels.path]);
+    expect(w.recounted).toEqual([['cache']]);
+  });
+
   it.each([
     ['the build in force', 'in-use', 'in-use'],
     ['a build being made, or any build while an install, update or sync runs', 'updating', 'busy'],

@@ -63,6 +63,8 @@ export const environment = {
     comfy: 'Генерує зображення',
     llama: 'Запускає асистента',
   },
+  /** An engine's word in its row when its download or update was pressed while the other engine installs: it starts after it. */
+  waiting: 'чекає',
   /** The first run's switch while no engine is installed: its title, its line, the state line of an engine that is not offered, and the history row of a flip. */
   localTitle: 'Локальна генерація',
   localNote: 'Рушій ComfyUI на цьому ПК',
@@ -120,6 +122,13 @@ export const environment = {
     toolOld: (tool: string, minimum: string): string => `Старий ${tool}, треба ${minimum}`,
     space: (drive: string, size: string): string => `На ${drive} бракує ${size}`,
     place: 'Тека рушія заборонена',
+    /** The folder the engine was to be built in and why the studio's folder rules refuse it (`why` reads «Містить теку моделей»). */
+    folder: (path: string, why: string): string => `Тека рушія ${path}: ${why}`,
+    /** The same with the folder it lies in or holds after `why` («Містить теку моделей F:\Studio\models»). */
+    folderAt: (path: string, why: string, at: string): string => `Тека рушія ${path}: ${why} ${at}`,
+    /** The engine's folder is too long for the paths the install writes in it: the most characters the folder may have. */
+    long: (path: string, max: number): string =>
+      `Шлях до теки рушія ${path} задовгий для Windows: до ${String(max)} символів. Оберіть коротший.`,
     resources: (product: string): string => `Бракує файлів ${product}`,
     failed: frame.job.failed,
   },

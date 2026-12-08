@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { AppError } from '@onart/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { FAKE_COMFY, FAKE_PACK, FAKE_PACK_NAME, fakeFetch, makeTarGz } from './fake-archive.ts';
+import { makeDirectActFiles } from '../../models/direct-act-files.ts';
+import { makeFakeActFiles } from './fake-act-files.ts';
+import { FAKE_COMFY, FAKE_PACK, FAKE_PACK_NAME, makeTarGz } from './fake-archive.ts';
 import { fakeInstall, makeSandbox, writeFakeEngineHome } from './fake-machine.ts';
 import { installEngine } from './install-engine.ts';
 
@@ -24,6 +26,31 @@ afterEach(async () => {
 
 const setup = (machine: FakeMachineOptions = {}, overrides: Partial<InstallOptions> = {}) =>
   fakeInstall(box, machine, overrides);
+
+/** An install whose file source reaches the network through `fetcher` (the chain's own downloader, no retry). */
+const reaching = (fetcher: typeof fetch): Partial<InstallOptions> => ({
+  files: makeDirectActFiles({ fetch: fetcher, maxAttempts: 1, retryBaseMs: 1 }),
+});
+
+/**
+ * An install whose ComfyUI archive is `bytes`, delivered as if its pin named them: the chain's check passes, so what is proved is the
+ * install's own check of every file against its list.
+ */
+const pinnedAs = (bytes: Buffer): Partial<InstallOptions> => {
+  const rest = makeFakeActFiles();
+  return {
+    files: {
+      fetch: async (request) => {
+        const [file] = request.files;
+        if (file?.url !== FAKE_COMFY.url) return rest.fetch(request);
+        mkdirSync(request.folder, { recursive: true });
+        const path = join(request.folder, file.name);
+        writeFileSync(path, bytes);
+        return [{ path, bytes: bytes.length, sha256: file.sha256 }];
+      },
+    },
+  };
+};
 
 const failure = async (promise: Promise<unknown>): Promise<AppError> => {
   const error = await promise.then(
@@ -54,7 +81,7 @@ describe('the sources of an install come as archives, checked file by file', () 
     });
   });
 
-  it('goes on when the archive was repacked but every file is the pinned one', async () => {
+  it('refuses an archive that is not the pinned one before anything is unpacked', async () => {
     const repacked = makeTarGz([
       { path: 'other-top/', type: '5' },
       ...Object.entries(FAKE_COMFY.files).map(([path, data]) => ({
@@ -62,12 +89,17 @@ describe('the sources of an install come as archives, checked file by file', () 
         data,
       })),
     ]);
-    const { events, options } = setup({}, { fetch: fakeFetch({ [FAKE_COMFY.url]: repacked }) });
+    const files = makeFakeActFiles({
+      bytesOf: (file) => (file.url === FAKE_COMFY.url ? repacked : undefined),
+    });
+    const { machine, options } = setup({}, { files });
 
-    await installEngine(options);
-
-    expect(existsSync(join(box.home, 'ComfyUI', 'main.py'))).toBe(true);
-    expect(events.some((event) => event.line?.includes('repacked') === true)).toBe(true);
+    expect(await failure(installEngine(options))).toMatchObject({
+      code: 'ENGINE_SUPPLY',
+      details: { why: 'supply', supply: 'hash' },
+    });
+    expect(existsSync(join(box.home, 'ComfyUI'))).toBe(false);
+    expect(machine.calls.map((call) => call.key)).not.toContain('tar -x');
   });
 
   it('refuses when one file differs, and switches nothing', async () => {
@@ -76,7 +108,7 @@ describe('the sources of an install come as archives, checked file by file', () 
       { path: 'top/requirements.txt', data: FAKE_COMFY.files['requirements.txt'] ?? '' },
       { path: 'top/comfy/model.py', data: FAKE_COMFY.files['comfy/model.py'] ?? '' },
     ]);
-    const { machine, options } = setup({}, { fetch: fakeFetch({ [FAKE_COMFY.url]: changed }) });
+    const { machine, options } = setup({}, pinnedAs(changed));
 
     const error = await failure(installEngine(options));
 
@@ -95,7 +127,7 @@ describe('the sources of an install come as archives, checked file by file', () 
       ...Object.entries(FAKE_COMFY.files).map(([path, data]) => ({ path: `top/${path}`, data })),
       { path: 'top/planted.py', data: 'import os\n' },
     ]);
-    const { options } = setup({}, { fetch: fakeFetch({ [FAKE_COMFY.url]: extra }) });
+    const { options } = setup({}, pinnedAs(extra));
 
     expect(await failure(installEngine(options))).toMatchObject({
       code: 'ENGINE_SUPPLY',
@@ -111,10 +143,7 @@ describe('the sources of an install come as archives, checked file by file', () 
       { path: 'top/C:/escape.py', data: 'x' },
       { path: 'top/main.py:stream', data: 'x' },
     ]) {
-      const { machine, options } = setup(
-        {},
-        { fetch: fakeFetch({ [FAKE_COMFY.url]: makeTarGz([entry]) }) },
-      );
+      const { machine, options } = setup({}, pinnedAs(makeTarGz([entry])));
       expect(await failure(installEngine(options))).toMatchObject({
         code: 'ENGINE_SUPPLY',
         details: { supply: 'unpack' },
@@ -125,14 +154,17 @@ describe('the sources of an install come as archives, checked file by file', () 
   });
 
   it('reads an unreachable server as supply, and a refusing one too', async () => {
-    const offline = setup({}, { fetch: () => Promise.reject(new TypeError('fetch failed')) });
+    const offline = setup(
+      {},
+      reaching(() => Promise.reject(new TypeError('fetch failed'))),
+    );
     expect(await failure(installEngine(offline.options))).toMatchObject({
       code: 'ENGINE_SUPPLY',
       details: { why: 'supply', supply: 'offline' },
     });
     const refused = setup(
       {},
-      { fetch: () => Promise.resolve(new Response('no', { status: 403 })) },
+      reaching(() => Promise.resolve(new Response('no', { status: 404 }))),
     );
     expect(await failure(installEngine(refused.options))).toMatchObject({
       details: { supply: 'refused' },
@@ -340,7 +372,7 @@ describe('a pinned pack the engine lacks is added in place', () => {
     const before = readFileSync(recordFile(), 'utf8');
     const { machine, options } = setup(
       {},
-      { fetch: () => Promise.reject(new TypeError('fetch failed')) },
+      reaching(() => Promise.reject(new TypeError('fetch failed'))),
     );
 
     expect(await failure(installEngine(options))).toMatchObject({

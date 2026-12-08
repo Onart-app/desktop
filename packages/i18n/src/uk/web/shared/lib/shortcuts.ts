@@ -1,5 +1,6 @@
 import { common } from '../../../common.ts';
 import { memory } from '../../entities/memory.ts';
+import { transfer } from '../../features/transfer.ts';
 import { ui } from '../ui.ts';
 import { cTopBar } from '../../widgets/c-top-bar.ts';
 
@@ -160,7 +161,7 @@ export const shortcuts = {
     mask: common.area,
     queue: cTopBar.queue.title,
     memory: memory.offer.window,
-    window: 'Вікно',
+    window: transfer.report.parts.shell,
     control: 'Елементи',
   },
   tabs: {

@@ -149,13 +149,17 @@ function fileRowOf(
   };
 }
 
-const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
-
-/** The word of a group's head, from its chosen files: the share downloaded, «у черзі», «не вдалося», «пошкоджено»; null when nothing is on its way or wrong. */
-function wordOf(rows: readonly FileRow[], received: number): string | null {
+/**
+ * The word of a group's head, from its chosen files: the share downloaded (the studio's figure for the whole download, `run` of the file
+ * that runs, the one the downloads list says), «у черзі», «не вдалося», «пошкоджено»; null when nothing is on its way or wrong.
+ */
+function wordOf(
+  rows: readonly FileRow[],
+  running: NonNullable<ModelFileInfo['download']> | undefined,
+): string | null {
   const count = (kind: FileKind): number => rows.filter((row) => row.kind === kind).length;
-  if (count('downloading') > 0) {
-    return formatPercent(Math.floor((received / sum(rows.map((row) => row.bytes))) * 100));
+  if (running !== undefined && count('downloading') > 0) {
+    return formatPercent(running.run.percent);
   }
   if (count('queued') > 0) {
     return FILE_STATE_WORDS.queued;
@@ -170,13 +174,9 @@ function wordOf(rows: readonly FileRow[], received: number): string | null {
 export const targetName = (id: string, names: Readonly<Record<string, string>>): string =>
   names[id] ?? POSTPROCESS_NAMES[id] ?? id;
 
-/** Bytes of these files that are on disk or arrived so far. */
-const receivedOf = (files: readonly ModelFileInfo[]): number =>
-  sum(
-    files.map((file) =>
-      file.status.state === 'present' ? file.bytes : (file.download?.received ?? 0),
-    ),
-  );
+/** The download of the first of these files that runs now, which carries the figure of the model's whole download. */
+const runningOf = (files: readonly ModelFileInfo[]): ModelFileInfo['download'] =>
+  files.find((file) => file.download?.state === 'downloading')?.download;
 
 /** The head of a role's group: its kind's word, else the role's own name. */
 export function roleName(roles: ModelTargetFiles['roles'], role: string): string {
@@ -239,7 +239,7 @@ export function modelFilesView(
         id: target.id,
         kind: target.kind,
         name: targetName(target.id, ctx.names),
-        word: wordOf(chosenRows, receivedOf(roles.map((role) => role.chosen))),
+        word: wordOf(chosenRows, runningOf(roles.map((role) => role.chosen))),
         roles: groupsOfRoles,
       };
     });

@@ -1,5 +1,6 @@
 import { UPSCALE_LONG_SIDE } from '@onart/contracts';
 
+import { longSideOf } from '../../entities/frame/index.ts';
 import { notePressed, shortcutKeys, shortcutOf } from '../../shared/lib/index.ts';
 
 import { isFrameAction } from './frame-action-id.ts';
@@ -28,7 +29,7 @@ export { sessionAction, trashMenuEntries, trashViewAction } from './frame-menu-t
 
 /** Whether «Збільшити до 2048» has something to do on a frame of this size: its long side is below 2048. */
 export function canUpscaleFrame(size: { width: number; height: number }): boolean {
-  return Math.max(size.width, size.height) < UPSCALE_LONG_SIDE;
+  return longSideOf(size) < UPSCALE_LONG_SIDE;
 }
 
 /**

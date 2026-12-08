@@ -80,8 +80,8 @@ export interface RowView {
   icon: 'terminal' | null;
   /** Who sent it, for the terminal's tooltip («Агент CLI»); empty for the user, who is never written. */
   authorHint: string;
-  /** ✦ before `text`: the row is a call to the local LLM, and ✦ is its «what» (the way a procedure's name is); the other side's row wears its side's mark. */
-  whatIcon: 'prompt-correct' | 'incognito' | 'project' | null;
+  /** The mark of the row's kind before `text`: ✦ for a call to the local LLM, the diffusion mark for a request that draws, the other side's mark for its opaque row; none where the row hangs a thumbnail. */
+  whatIcon: 'prompt-correct' | 'model-diffusion' | 'incognito' | 'project' | null;
   /** The first prompt line, a procedure's name, the model, or an LLM call's label. */
   text: string;
   /** The full text for the hover title. */
@@ -92,8 +92,6 @@ export interface RowView {
   count?: RowCount;
   /** The second line: where the job stands. Empty on a «Далі» row, which is one line: the right meta carries the counts. */
   state: string;
-  /** What follows the state on the second line, each part after a vertical hairline: a running job's model and, when it is not the open one, its project. */
-  detail: string[];
   /** The row is a group that unfolds into its `children` (a model's files): which way it stands, or null for a row that does not unfold. */
   fold: 'open' | 'shut' | null;
   /** The rows an open group unfolds into, drawn under it; empty when shut and on every other row. */
@@ -157,7 +155,6 @@ function describeLlmRow(row: LlmRow, context: RowContext): RowView {
     title: text,
     meta: seconds === null ? [] : [seconds],
     state: row.scope === 'next' ? '' : llmStateWord(task),
-    detail: [],
     fold: null,
     children: [],
     bar: running ? 'indeterminate' : null,
@@ -260,14 +257,6 @@ function thumbOf(job: Job): FrameId | null {
   return job.sourceFrameId ?? null;
 }
 
-/**
- * The running job's second-line parts after its state: its model (the project's name stands in the right meta); a procedure that
- * runs a helper model names it in its row and prints no model.
- */
-function detailOf(row: JobRow, context: RowContext): string[] {
-  return row.job.helper === undefined ? [context.modelName(row.job.model)] : [];
-}
-
 /** The row's `count` when it carries the frames stepper; nothing otherwise. */
 const countMark = (count: RowCount | undefined): Pick<RowView, 'count'> =>
   count === undefined ? {} : { count };
@@ -299,13 +288,13 @@ function describeJobRow(row: JobRow, context: RowContext): RowView {
     turnId: row.turnId,
     icon: author.agent ? 'terminal' : null,
     authorHint: author.agent ? author.hint : '',
-    whatIcon: null,
+    // a request that makes a frame from its prompt wears the diffusion mark; one that works on a frame wears that frame's thumbnail instead
+    whatIcon: thumbOf(job) === null ? 'model-diffusion' : null,
     text,
     title: running || generic ? full : `${full} — ${state}`,
     meta: jobMeta(row, context, count !== undefined),
     ...countMark(count),
     state: running ? state : '',
-    detail: running ? detailOf(row, context) : [],
     fold: null,
     children: [],
     bar: fraction === null ? null : { fraction },
@@ -315,6 +304,44 @@ function describeJobRow(row: JobRow, context: RowContext): RowView {
     ...skipMark(job, running),
     thumb: thumbOf(job),
   };
+}
+
+/**
+ * The most segments the whole queue's line is cut into: a segment per frame while the spell counts no more than this, else a segment
+ * per request. 40 keeps each segment above 6 px on the phone's 358 px line, the narrowest the studio draws.
+ */
+export const SPELL_SEGMENTS_MAX = 40;
+
+/** The request in work, whose running frame's step fills its part of the line: the fraction (0..1) and the turn it belongs to. */
+export interface SpellRunning {
+  fraction: number;
+  turnId: TurnId | null;
+}
+
+const clampFraction = (value: number): number => Math.min(1, Math.max(0, value));
+
+/**
+ * How full each segment of the whole queue's line is (0..1), left to right: one per frame the count counts (the ended ones full, the running
+ * one at its step, the rest empty) while there are at most `SPELL_SEGMENTS_MAX`, else one per request that has frames, at its share.
+ */
+function spellSegments(
+  spell: QueueSpell,
+  turns: readonly QueueTurnProgress[],
+  running: SpellRunning,
+): number[] {
+  const frames = framesOf(spell);
+  if (frames > 0 && frames <= SPELL_SEGMENTS_MAX) {
+    const ended = Math.min(frames, spell.done + spell.failed);
+    return Array.from({ length: frames }, (_, at) =>
+      at < ended ? 1 : at === ended ? clampFraction(running.fraction) : 0,
+    );
+  }
+  return turns
+    .filter((turn) => framesOf(turn) > 0)
+    .map((turn) => {
+      const live = turn.turnId === running.turnId ? running.fraction : 0;
+      return clampFraction((turn.done + turn.failed + live) / framesOf(turn));
+    });
 }
 
 /** The minutes an estimate says, from the spell's pace: «≈ 3m», only after two frames are done; null before. */
@@ -329,30 +356,29 @@ function spellEta(spell: QueueSpell, nowMs: number): string | null {
 }
 
 /**
- * The popover's «Усього» line: its parts, «Усього 7 з 24 кадрів», «2 помилки» (the drawer sets a vertical hairline
- * between them), the bar's fraction and the estimate «≈ 3m», which the queue's head carries (how much longer to wait is said where the
- * title is). The frames are those not cancelled, as the pill's count. With one request in the spell (`requests`) its frames are that
- * request's own row's, so the line has no parts and is not drawn; the estimate stays.
+ * The top block's «Усього» line: its parts, «Усього 7 з 24» (no word for what is counted: the queue holds any work) and «2 помилки» (the drawer sets
+ * a vertical hairline between them), the bar's fraction, its segments (`spellSegments`) and the estimate «≈ 3m», which stands opposite the count. The
+ * frames are those not cancelled, as the pill's count. With one request in the spell (`turns` holds one or none) its frames are that request's own
+ * row's, so the line has no parts or segments and is not drawn; the estimate stays.
  */
 export function spellSummary(
   spell: QueueSpell,
   nowMs: number,
-  runningFraction: number,
-  requests: number,
-): { parts: string[]; bar: number; eta: string | null } {
-  const frames = framesOf(spell);
-  const parts =
-    requests <= 1
-      ? []
-      : [
-          w().web.widgets.cTopBar.queue.total({
-            done: spell.done,
-            frames,
-            noun: w().web.shared.lib.plural.frameGenitive(frames),
-          }),
+  running: SpellRunning,
+  turns: readonly QueueTurnProgress[],
+): { parts: string[]; bar: number; segments: number[]; eta: string | null } {
+  const several = turns.length > 1;
+  return {
+    parts: several
+      ? [
+          w().web.widgets.cTopBar.queue.total({ done: spell.done, frames: framesOf(spell) }),
           ...(spell.failed > 0 ? [w().web.widgets.cTopBar.queue.errors(spell.failed)] : []),
-        ];
-  return { parts, bar: spellFraction(spell, runningFraction), eta: spellEta(spell, nowMs) };
+        ]
+      : [],
+    bar: spellFraction(spell, running.fraction),
+    segments: several ? spellSegments(spell, turns, running) : [],
+    eta: spellEta(spell, nowMs),
+  };
 }
 
 /**
@@ -388,7 +414,6 @@ export function describeSideRow(work: SideWork, side: Side): RowView {
     title: name,
     meta: countWord(work.items),
     state: '',
-    detail: [],
     fold: null,
     children: [],
     bar:

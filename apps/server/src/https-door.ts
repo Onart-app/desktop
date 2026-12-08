@@ -1,8 +1,9 @@
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 
 import { AppError } from '@onart/contracts';
 import { keepHttpsChecks, makeTlsIdentity } from '@onart/core';
-import { makeTlsVault, systemClock } from '@onart/infra';
+import { isDnsName, makeTlsVault, systemClock } from '@onart/infra';
 
 import { makeLanListener } from './listen.ts';
 
@@ -42,6 +43,28 @@ export const openTls = (
 /** The mDNS name the leaf always carries, whichever name the studio holds (a clash makes it `onart-2`). */
 const LEAF_LAN_NAME = 'onart.local';
 
+/** The names of this PC itself, which its own browser opens the studio by. */
+const LEAF_LOCAL_NAMES = ['localhost', '127.0.0.1'];
+
+/**
+ * Every name the leaf carries: each address of the PC's interfaces in use (the home network, the tailnet), the PC's own names
+ * (`localhost`, its host name), `onart.local` and the name the studio holds. A host name a certificate cannot hold is left out.
+ */
+export const leafNames = (
+  addresses: readonly string[],
+  hostName: string,
+  held: string | null,
+): string[] => {
+  const host = hostName.trim().toLowerCase();
+  return [
+    ...addresses,
+    ...LEAF_LOCAL_NAMES,
+    ...(isDnsName(host) ? [host] : []),
+    LEAF_LAN_NAME,
+    ...(held === null ? [] : [held]),
+  ];
+};
+
 /** What stopped the https door from opening: a port that is held (`busy`), anything else (`failed`: the certificate or its key's rights). */
 const problemOf = (error: unknown, port: number): HttpsProblem =>
   error instanceof AppError && error.code === 'CONFLICT' && port > 0
@@ -69,12 +92,9 @@ export const httpsDoor = (
     host: from.host,
     log: from.log.child({ module: 'https' }),
     secure: async () => {
-      const held = from.names.current();
-      const leaf = await https.identity.leaf([
-        ...from.settings.refreshAddresses(),
-        LEAF_LAN_NAME,
-        ...(held === null ? [] : [held]),
-      ]);
+      const leaf = await https.identity.leaf(
+        leafNames(from.settings.refreshAddresses(), hostname(), from.names.current()),
+      );
       return { key: leaf.keyPem, cert: leaf.certPem };
     },
   });

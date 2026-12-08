@@ -1,3 +1,5 @@
+import { installer } from '../../../installer.ts';
+
 import type { fitWords as ukSibling } from '../../../../uk/web/shared/lib/fit-words.ts';
 import type { Words } from '../../../../words.ts';
 
@@ -13,7 +15,7 @@ export const fitWords = {
     partial: 'Slow',
     none: 'Too heavy',
   },
-  needLabel: 'Needs',
+  needLabel: installer.folders.needs,
   free: (size: string): string => `${size} free`,
   lacks: (size: string): string => `${size} short`,
   lacksNote: 'even with half the RAM',

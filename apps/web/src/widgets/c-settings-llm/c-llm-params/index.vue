@@ -6,8 +6,8 @@ import {
   contextOfK,
   contextSlider,
   contextToK,
+  contextWord,
   formatNeed,
-  optionWord,
   profileNote,
   SLIDER_ROWS,
 } from '../../../entities/llm/index.ts';
@@ -104,7 +104,7 @@ const word = (value: number): string => f().decimal(value);
           <div class="c-llm-params__word">
             <dt class="c-llm-params__term">{{ t().context }}</dt>
             <dd data-testid="llm-param-context">
-              {{ optionWord(model.effective.context) }}
+              {{ contextWord(model.effective.context) }}
             </dd>
           </div>
           <template v-for="row in SLIDER_ROWS" :key="row[0]?.key">

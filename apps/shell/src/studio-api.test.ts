@@ -173,14 +173,4 @@ describe('orpcStudioApi', () => {
       orpcStudioApi(() => 'http://127.0.0.1:1').framePath('frm_0123456789'),
     ).rejects.toThrow();
   });
-
-  it('asks settings.dataFolderCheck with the path and reads the verdict', async () => {
-    const seen: Seen[] = [];
-    const verdict = { ok: true, path: 'F:\\Art', kind: 'onart', projects: 2, frames: 40 };
-    const origin = await serve(() => ({ status: 200, body: { json: verdict } }), seen);
-
-    expect(await orpcStudioApi(() => origin).dataFolderCheck('F:\\Art')).toEqual(verdict);
-    expect(seen[0]?.url).toBe('/rpc/settings/dataFolderCheck');
-    expect(seen[0]?.client).toBe('shell');
-  });
 });

@@ -99,8 +99,11 @@ export const procedureFactsOf = ({ pick, carried, running, parts }: ProcedureMod
         ? files[0]
         : files.find((one) => one.file === spec.file?.replaceAll('\\', '/'));
     const sized = own !== undefined && (pick === undefined || pick.bytes !== undefined);
+    // a loader that names no file (our cut-out node holds its model by mode) is the one part of its model; else the part of the picked file
     const namesModel =
-      pick === undefined ? parts.length === 1 : sameFile(spec.file, pick.helper.file);
+      pick === undefined || spec.file === undefined
+        ? parts.length === 1
+        : sameFile(spec.file, pick.helper.file);
     return {
       name: (namesModel ? modelName : undefined) ?? spec.file ?? spec.class,
       ...(sized

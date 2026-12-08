@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-import { DOWNLOAD_EVENT_FIELDS, DOWNLOAD_PROGRESS, FileBytesSchema } from './download.ts';
+import {
+  DOWNLOAD_EVENT_FIELDS,
+  DOWNLOAD_PROGRESS,
+  DownloadRunSchema,
+  FileBytesSchema,
+} from './download.ts';
 import { FitTierSchema } from './fit.ts';
 import { LocalFolderSchema } from './local-model.ts';
 import { ModelIdSchema } from './manifest.ts';
@@ -43,10 +48,11 @@ export const ModelFilesChangedSchema = z.object({ models: z.array(z.string().min
 /** Data of a `models.files` event. */
 export type ModelFilesChanged = z.infer<typeof ModelFilesChangedSchema>;
 
-/** How far a file's download is; `queued` waits for the files before it. */
+/** How far a file's download is, and how far the whole download of its model (`run`); `queued` waits for the files before it. */
 const ModelFileDownloadSchema = z.object({
   state: z.enum(['queued', 'downloading']),
   ...DOWNLOAD_PROGRESS,
+  run: DownloadRunSchema,
 });
 /** How far a file's download is. */
 export type ModelFileDownload = z.infer<typeof ModelFileDownloadSchema>;
@@ -181,6 +187,8 @@ export const ModelDownloadEventSchema = z.object({
   /** The variant of the role; absent for post-processing. */
   variant: ModelVariantIdSchema.optional(),
   ...DOWNLOAD_EVENT_FIELDS,
+  /** How far the whole download of the model is, the one figure every surface says for it. */
+  run: DownloadRunSchema,
 });
 /** Data of a `models.download` event. */
 export type ModelDownloadEvent = z.infer<typeof ModelDownloadEventSchema>;

@@ -6,13 +6,7 @@
 // `data-theme="light"` pins a theme whatever the system is. A page whose `<html>` has no `data-theme` follows the system
 // («Як у системі»): `general.sass` writes the light theme under `prefers-color-scheme: light` for it (stylelint's Sass parser reads a rule inside a media query
 // only where the file turns the type and universal selector rules off). `color-scheme` follows the theme, so the browser's own controls and canvas do.
-@use 'functions' as *
-
-// the custom properties of a theme's column of the base table, to write in the rule that picks it
-@mixin theme-properties($theme)
-  color-scheme: theme-scheme($theme)
-  @each $key, $value in theme-colours($theme)
-    --color-#{$key}: #{$value}
+@use 'mixins' as *
 
 :root,
 :root[data-theme='dark']

@@ -3,18 +3,19 @@ import { basename, join } from 'node:path';
 
 import { AppError, LLAMA_UPDATE_STEP_IDS } from '@onart/contracts';
 
+import { ownedFolder } from '../../files/owned-folder.ts';
 import { renameRetrying } from '../../files/rename-retrying.ts';
-import { nodeFetch } from '../../models/node-fetch.ts';
 import { makeLlamaBuildReader } from '../../llm/llama-build.ts';
 import { makeLlamaFlagReader } from '../../llm/llama-flags.ts';
-import { downloadArchive, supplyError } from '../install/archive.ts';
+import { supplyError, supplyOf } from '../install/archive.ts';
+import { driveOf } from '../install/helpers.ts';
 import { below, builtLeft, pruneEmpty } from '../install/clear-home.ts';
 import { withFailureKind } from '../install/failure.ts';
 import { supplyVcRuntime, vcRuntimeNote } from '../install/vc-runtime.ts';
 import { unpackZip } from './zip-archive.ts';
 
 import type { InstallBytes, LlamaUpdateStepId } from '@onart/contracts';
-import type { BuildLeft } from '@onart/core';
+import type { ActFiles, BuildLeft } from '@onart/core';
 import type { LlamaPin } from '../install/engine-pins.ts';
 
 /** The folder llama-server runs from, inside the engines folder. */
@@ -53,8 +54,8 @@ export interface LlamaUpdateOptions {
   readonly pin: LlamaPin;
   /** The build in use (names the kept previous folder), when it is known. */
   readonly inUse?: number | undefined;
-  /** The download; the studio's plain-https fetch by default. */
-  readonly fetch?: typeof fetch | undefined;
+  /** Where the pinned zips come from: the studio's download chain (a row each in «Завантаження»). */
+  readonly files?: ActFiles | undefined;
   readonly signal?: AbortSignal | undefined;
   readonly onStep: (event: LlamaStepEvent) => void;
   /** Asks the unpacked server for its version and options; `--version` and `--help` of the real file by default. */
@@ -120,34 +121,52 @@ const typed = (error: unknown, signal: AbortSignal | undefined): unknown => {
   return withFailureKind(error);
 };
 
-/** Downloads one asset and holds it to the pin: its size and sha256 are the pinned ones, or the file is removed and the update refused. */
-const fetchAsset = async (
-  options: LlamaUpdateOptions,
-  asset: LlamaPin['assets'][number],
-  file: string,
-  progress: { readonly base: number; readonly total: number },
-): Promise<void> => {
-  const { base, total } = progress;
+/** The repository llama.cpp's zips come from, as a failed fetch names its source. */
+const LLAMA_REPO = 'ggml-org/llama.cpp';
+
+/** The CUDA runtime's zip of a release: its row says «CUDA runtime», the build's own zip «llama.cpp». */
+const CUDART_ZIP = /^cudart-/i;
+
+/**
+ * Has the pinned zips lie in `folder` through the act's file source (the studio's download chain: a row each in «Завантаження», size and
+ * sha256 held to the pin), the bytes of the two together told as the `download` step.
+ * @returns the zips' paths, in the pin's order
+ */
+const fetchZips = async (options: LlamaUpdateOptions, folder: string): Promise<string[]> => {
+  const { pin, files } = options;
+  if (files === undefined) {
+    throw new AppError('INTERNAL', 'the llama.cpp update was given no file source');
+  }
+  const total = pin.assets.reduce((sum, asset) => sum + asset.size, 0);
   const every = options.noteEveryBytes ?? 8 * 1024 ** 2;
+  const received = pin.assets.map(() => 0);
   let noted = 0;
-  const got = await downloadArchive(
-    options.fetch ?? nodeFetch,
-    { url: asset.url, repo: 'ggml-org/llama.cpp' },
-    file,
-    {
+  step(options, 'download', { bytes: { done: 0, total } });
+  try {
+    const landed = await files.fetch({
+      files: pin.assets.map((asset) => ({
+        kind: 'llama',
+        label: CUDART_ZIP.test(asset.name) ? { what: 'cudart' } : { what: 'llama' },
+        url: asset.url,
+        sha256: asset.sha256,
+        bytes: asset.size,
+        name: asset.name,
+        owner: `llama-b${String(pin.build)}`,
+      })),
+      folder,
       signal: options.signal,
-      maxBytes: asset.size,
-      onBytes: (received) => {
-        if (received - noted >= every || received === asset.size) {
-          noted = received;
-          step(options, 'download', { bytes: { done: base + received, total } });
+      onProgress: (index, progress) => {
+        received[index] = progress.received;
+        const done = received.reduce((sum, bytes) => sum + bytes, 0);
+        if (done - noted >= every || done === total) {
+          noted = done;
+          step(options, 'download', { bytes: { done, total } });
         }
       },
-    },
-  );
-  if (got.sha256 !== asset.sha256 || got.size !== asset.size) {
-    await rm(file, { force: true });
-    throw supplyError('hash', `${asset.name} is not the pinned file`, { file: asset.name });
+    });
+    return landed.map((file) => file.path);
+  } catch (error) {
+    throw supplyOf(error, LLAMA_REPO);
   }
 };
 
@@ -184,6 +203,26 @@ const filesBelow = async (folder: string): Promise<string[]> => {
 /** Whether `folder` is a `llama-b<n>` build this studio unpacked (its name and its marker say so), never one he made by hand. */
 export const isOurLlamaBuild = async (folder: string): Promise<boolean> =>
   MARKED_FOLDER.test(basename(folder)) && (await markerOf(folder)) !== undefined;
+
+/**
+ * Moves llama.cpp's folder in use from the engines folder `from` to the engines folder `to` on the same drive (one rename, no copy),
+ * when it is one this studio unpacked (its marker says so) and `to` holds none yet: the engines' root changed and the assistant's
+ * build follows it. A folder he made, another drive, or a folder already there leaves everything as it is.
+ * @returns whether the folder moved
+ */
+export const carryLlama = async (from: string, to: string): Promise<boolean> => {
+  const [source, target] = [join(from, LLAMA_FOLDER), join(to, LLAMA_FOLDER)];
+  if (
+    driveOf(source)?.toUpperCase() !== driveOf(target)?.toUpperCase() ||
+    (await markerOf(source)) === undefined ||
+    (await exists(target))
+  ) {
+    return false;
+  }
+  await ownedFolder(to); // the engines' root llama.cpp moves into: marked when made now
+  await renameRetrying(source, target);
+  return true;
+};
 
 /**
  * Removes a `llama-b<n>` build this studio unpacked ({@link isOurLlamaBuild}); a folder it did not make is left as it is. A build
@@ -294,18 +333,10 @@ const buildFolder = async (options: LlamaUpdateOptions, aside: string): Promise<
   const { pin } = options;
   const work = `${aside}.part`;
   await rm(work, { recursive: true, force: true }); // ours: an earlier run's leftover
+  await ownedFolder(options.enginesDir); // the engines' root, marked when this update makes it
   await mkdir(join(work, 'zips'), { recursive: true });
   try {
-    const total = pin.assets.reduce((sum, asset) => sum + asset.size, 0);
-    const zips: string[] = [];
-    let base = 0;
-    step(options, 'download', { bytes: { done: 0, total } });
-    for (const asset of pin.assets) {
-      const file = join(work, 'zips', asset.name);
-      await fetchAsset(options, asset, file, { base, total });
-      base += asset.size;
-      zips.push(file);
-    }
+    const zips = await fetchZips(options, join(work, 'zips'));
     step(options, 'unpack');
     const tree = join(work, 'tree');
     await unpackAll(options, zips, tree);

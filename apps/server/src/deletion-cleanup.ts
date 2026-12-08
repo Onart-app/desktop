@@ -58,16 +58,24 @@ async function clearChoices(context: CleanupContext, files: readonly HeldFile[])
   }
 }
 
-/** Clears the user's own values (`llm.local.models`) of a deleted «LLM» model. */
+/** Clears the user's own values (`llm.local.models`) of a deleted «LLM» model, and a model's quant pick (`llm.local.quants`) that names it. */
 async function clearOverrides(context: CleanupContext, files: readonly HeldFile[]): Promise<void> {
-  const known = context.settings.config().llm.local.models;
+  const { models: known, quants: picks } = context.settings.config().llm.local;
+  const gone = new Set(files.filter((file) => file.kind === 'llm').map((file) => file.name));
   const clear = Object.fromEntries(
-    files
-      .filter((file) => file.kind === 'llm' && file.name in known)
-      .map((file) => [file.name, null]),
+    [...gone].filter((name) => name in known).map((name) => [name, null]),
   );
-  if (Object.keys(clear).length > 0) {
-    await context.settings.set({ llm: { local: { models: clear } } });
+  const quants = Object.fromEntries(
+    Object.entries(picks)
+      .filter(([, id]) => gone.has(id))
+      .map(([model]) => [model, null]),
+  );
+  const local = {
+    ...(Object.keys(clear).length > 0 ? { models: clear } : {}),
+    ...(Object.keys(quants).length > 0 ? { quants } : {}),
+  };
+  if (Object.keys(local).length > 0) {
+    await context.settings.set({ llm: { local } });
   }
 }
 

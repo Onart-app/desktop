@@ -3,6 +3,7 @@ import {
   FolderMoveInputSchema,
   FolderMoveStatusSchema,
   FolderRoomInputSchema,
+  FolderRoomSchema,
   GalleryMoveInputSchema,
   GalleryMoveStatusSchema,
   GalleryRoomInputSchema,
@@ -49,7 +50,9 @@ export const foldersProcedures = {
   cancel: base.output(FolderMoveStatusSchema),
   /**
    * What a move of `kind` to `to` would weigh (the engine's is an estimate) and the free room on `to`'s drive: the ask shows
-   * both. A figure that cannot be told is `null`. Changes nothing.
+   * both. A figure that cannot be told is `null`. Changes nothing. For kind `root` it also carries `refusal` when the folder cannot
+   * take the models and the engines whatever its room (the folder rules, a folder nothing can be written in, a path too long for the
+   * engine's deepest file), so a window judges a pick before it writes it.
    */
-  room: base.input(FolderRoomInputSchema).output(GalleryRoomSchema),
+  room: base.input(FolderRoomInputSchema).output(FolderRoomSchema),
 };

@@ -131,14 +131,15 @@ describe('settings.set paths: kept keys, concurrency', () => {
     const { client } = await start({ queue: { idleFreeMinutes: 3, idleStopMinutes: 9 } });
 
     const results = await Promise.all([
-      client.settings.set({ llm: { model: 'one' } }),
+      client.settings.set({ llm: { monthlyLimit: 5 } }),
       client.settings.set({ paths: { models: folders.models } }),
       client.settings.set({ llm: { temperature: 0.9 } }),
       client.settings.set({ paths: { gallery: folders.gallery } }),
       client.settings.set({ network: { allowedHosts: ['pc.ts.net'] } }),
       client.settings.set({ paths: { engine: folders.engine } }),
-      client.settings.set({ llm: { baseUrl: 'http://localhost:1234/v1' } }),
-      client.settings.set({ llm: { apiKey: 'sk-1' } }),
+      // the key is the server's own, so it goes with its address: two writes would give it to whichever server is in use first
+      client.settings.set({ llm: { baseUrl: 'http://localhost:1234/v1', apiKey: 'sk-1' } }),
+      client.settings.set({ history: { depth: 100 } }),
     ]);
 
     expect(results).toHaveLength(8);
@@ -146,17 +147,19 @@ describe('settings.set paths: kept keys, concurrency', () => {
       queue: { idleFreeMinutes: 3, idleStopMinutes: 9 },
       allowedHosts: ['pc.ts.net'],
       llm: {
-        model: 'one',
         temperature: 0.9,
-        baseUrl: 'http://localhost:1234/v1',
-        apiKey: 'sk-1',
+        monthlyLimit: 5,
+        servers: [{ id: 'llm-1', address: 'http://localhost:1234/v1', key: 'sk-1' }],
+        active: 'llm-1',
+        serversMade: 1,
       },
+      history: { depth: 100 },
       paths: folders,
     });
     expect(readdirSync(dataDir).filter((name) => name.endsWith('.tmp'))).toEqual([]);
     // the live settings agree with the file
     expect(await client.settings.get()).toMatchObject({
-      llm: { model: 'one', temperature: 0.9, apiKeySet: true },
+      llm: { baseUrl: 'http://localhost:1234/v1', temperature: 0.9, apiKeySet: true },
       network: { allowedHosts: ['pc.ts.net'] },
       paths: folders,
     });

@@ -9,9 +9,15 @@ import {
   TRASH_FOLDER,
 } from '@onart/core';
 
-import { isOurLlamaBuild, isWorkFolder, LLAMA_FOLDER } from '@onart/infra';
+import { isOurLlamaBuild, isWorkFolder, LLAMA_FOLDER, wheelsFolderOf } from '@onart/infra';
 
-import { engineHomeOf, enginesRootOf, installedEngine, isComfyHomeName } from './engine-home.ts';
+import {
+  engineHomeOf,
+  enginesRootOf,
+  installedEngine,
+  isComfyHomeName,
+  otherLayoutRoot,
+} from './engine-home.ts';
 import {
   catalogRoots,
   downloadRoot,
@@ -145,7 +151,20 @@ const buildOf = async (
   return { state: (await madeByStudio(path, family)) ? 'free' : 'foreign' };
 };
 
-/** ComfyUI's homes (the one in force and the builds beside it) and llama.cpp's builds, in the engines' root, each with what it is. */
+/** The engine builds of a root by their names: ComfyUI's homes and llama.cpp's folders (only its old builds when `oldOnly`). */
+const buildsIn = async (root: string, oldOnly: boolean): Promise<string[]> =>
+  (await subfolders(root))
+    .filter(
+      (name) => isComfyHomeName(name) || (oldOnly ? /^llama-b\d+$/i : /^llama(-.+)?$/i).test(name),
+    )
+    .map((name) => join(root, name));
+
+/**
+ * ComfyUI's homes (the one in force and the builds beside it) and llama.cpp's builds, in the engines' root, each with what it is;
+ * with the builds the studio made at the other end of an Onart folder's layouts ({@link otherLayoutRoot}): the home it left when
+ * its builds moved into `engines` goes once the new one is ready, and an older copy left there is offered. A folder there the
+ * studio did not make is not listed at all.
+ */
 const enginePlaces = async (
   config: StudioConfig,
   layout: RuntimeLayout,
@@ -154,22 +173,26 @@ const enginePlaces = async (
   const root = enginesRootOf(config, layout);
   const home = engineHomeOf(config, layout);
   const named = new Set((await sharedEngineHomes(config, layout)).map(folderKey));
-  const builds = (await subfolders(root))
-    .filter((name) => isComfyHomeName(name) || /^llama(-.+)?$/i.test(name))
-    .map((name) => join(root, name));
+  const other = otherLayoutRoot(root);
   const seen = new Set<string>();
-  return Promise.all(
-    [home, ...builds]
-      .filter((path) => !seen.has(folderKey(path)) && seen.add(folderKey(path)))
-      .map(async (path) => ({
-        kind: 'engine' as const,
-        label: basename(path),
-        path,
-        readOnly: false,
-        owner: 'studio' as const,
-        build: await buildOf(path, home, busy, named),
-      })),
+  const placeOf = async (path: string): Promise<PlaceSpec> => ({
+    kind: 'engine' as const,
+    label: basename(path),
+    path,
+    readOnly: false,
+    owner: 'studio' as const,
+    build: await buildOf(path, home, busy, named),
+  });
+  const first = (path: string): boolean =>
+    !seen.has(folderKey(path)) && seen.add(folderKey(path)).size > 0;
+  const own = await Promise.all(
+    [home, ...(await buildsIn(root, false))].filter(first).map(placeOf),
   );
+  const older = other === undefined ? [] : (await buildsIn(other, true)).filter(first);
+  const made = (await Promise.all(older.map(placeOf))).filter(
+    (place) => place.build?.state !== 'foreign',
+  );
+  return [...own, ...made];
 };
 
 /** The live projects outside the anonymous session: the folder each keeps its frames in, with how many frames it holds. */
@@ -255,6 +278,23 @@ const cachePlaces = (config: StudioConfig): PlaceSpec[] =>
   }));
 
 /**
+ * The wheels a stopped engine install keeps in the home in force, so its retry fetches only what is missing: a cache of the studio's
+ * own that goes by a delete, and by itself once no install has used it for a set time. It is held while an install, update or sync runs.
+ */
+const wheelsPlace = (config: StudioConfig, layout: RuntimeLayout, busy: boolean): PlaceSpec => {
+  const home = engineHomeOf(config, layout);
+  return {
+    kind: 'cache',
+    label: 'wheels',
+    group: home,
+    path: wheelsFolderOf(home),
+    readOnly: false,
+    owner: 'studio',
+    build: { state: busy ? 'updating' : 'free' },
+  };
+};
+
+/**
  * Every place the studio keeps or reads, from the settings, the layout and the stores at the call (never a literal path): the model
  * roots' folders by kind, the engines, the projects, the caches and the trashes. A folder in a read-only root says so; the walk only reads.
  */
@@ -272,5 +312,12 @@ export const listPlaces = async ({
     enginePlaces(now, layout, engineBusy?.() ?? false),
     trashPlaces(now, projects, readOnly),
   ]);
-  return [...models, ...engines, ...projects, ...cachePlaces(now), ...trash];
+  return [
+    ...models,
+    ...engines,
+    ...projects,
+    ...cachePlaces(now),
+    wheelsPlace(now, layout, engineBusy?.() ?? false),
+    ...trash,
+  ];
 };

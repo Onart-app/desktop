@@ -1,7 +1,6 @@
+import { MB_PER_GB, memoryShare, wholeGbOf } from '../../../entities/memory/index.ts';
 import { f } from '../../../shared/i18n/index.ts';
 import { GB_UNIT } from '../../../shared/lib/index.ts';
-
-const MB_PER_GB = 1024;
 
 /** Gigabytes with one digit in the language's separator: «6,1», «6.1». */
 const gigabytes = (mb: number): string => f().fixed(mb / MB_PER_GB, 1);
@@ -20,12 +19,12 @@ export interface MemoryFigures {
  * below zero (free above the total) reads as 0,0.
  */
 export function memoryFigures(usedMb: number, totalMb: number): MemoryFigures {
-  return { used: gigabytes(Math.max(0, usedMb)), total: String(Math.round(totalMb / MB_PER_GB)) };
+  return { used: gigabytes(Math.max(0, usedMb)), total: String(wholeGbOf(totalMb)) };
 }
 
-/** The figures of a memory read as the studio reports it (`totalMb`, `freeMb`): the used part is the total minus the free. */
+/** The figures of a memory read as the studio reports it (`totalMb`, `freeMb`): the used part is the entity's share's. */
 export function memoryFiguresOf(memory: { totalMb: number; freeMb: number }): MemoryFigures {
-  return memoryFigures(memory.totalMb - memory.freeMb, memory.totalMb);
+  return memoryFigures(memoryShare(memory)?.usedMb ?? 0, memory.totalMb);
 }
 
 /** A load for the dropdown's big figure: whole percent as digits (`23`), or null when the studio cannot read it (the ring's tooltip says «немає даних»). */
@@ -37,13 +36,9 @@ export function loadFigure(percent: number | null | undefined): string | null {
 export function usedPercent(
   memory: { totalMb: number; freeMb: number } | null | undefined,
 ): number | null {
-  if (memory === null || memory === undefined || memory.totalMb <= 0) {
-    return null;
-  }
-  return Math.min(
-    100,
-    Math.max(0, Math.round(((memory.totalMb - memory.freeMb) / memory.totalMb) * 100)),
-  );
+  return memory === null || memory === undefined
+    ? null
+    : (memoryShare(memory)?.usedPercent ?? null);
 }
 
 /** A memory's figures as one line (a tooltip, the phone's sheet): «20,3 / 64GB». */

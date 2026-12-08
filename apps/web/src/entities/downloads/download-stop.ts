@@ -5,7 +5,7 @@ import { showToast } from '../../shared/ui/index.ts';
 import { queueAgain } from './queue-again.ts';
 
 import type { DownloadCancel } from './downloads-model.ts';
-import type { HelperId, ModelFileRef } from '@onart/contracts';
+import type { ActDownloadKind, HelperId, ModelFileRef } from '@onart/contracts';
 
 /** The toast of a stop: «Завантаження зупинено» with «Скасувати», which queues the same files again (the `.part` resumes), and the redo that stops them once more. */
 function stoppedToast(undo: () => Promise<unknown>, redo: () => Promise<unknown>): void {
@@ -23,10 +23,28 @@ function stoppedToast(undo: () => Promise<unknown>, redo: () => Promise<unknown>
 }
 
 /**
+ * Ends an act and so its files: the act's own cancel (the app's update, the engine's install, llama.cpp's install), which stops its
+ * rows; the row leaves the list when its `cancelled` event arrives. An act is no download to start again from here, so the toast has
+ * no «Скасувати».
+ */
+async function stopAct(
+  client: ReturnType<typeof useStudioApi>['client'],
+  kind: ActDownloadKind,
+): Promise<void> {
+  if (kind === 'update') {
+    await client.update.cancel();
+  } else {
+    await client.environment.cancel(kind === 'llama' ? { engine: 'llama' } : {});
+  }
+  showToast({ text: w().web.entities.downloads.stopped });
+}
+
+/**
  * What stops a download, for all five doors (the bar's popover, the «Моделі зображень», «LoRA», «Асистент» and «Допоміжні моделі» catalogs): the cancel call of
  * the catalog and, when something was stopped, the toast «Завантаження зупинено» [Скасувати] that queues it again and a history row. A model's
  * stop takes all its files (`models.cancelDownload { target }`, every model's without a target); a LoRA or a GGUF file stops alone, and a
- * LoRA is queued again for its `model`, the adapter it was queued for. The row leaves the list when the `cancelled` event arrives; a studio
+ * LoRA is queued again for its `model`, the adapter it was queued for; the files of an act (the update, the engine, llama.cpp) stop with
+ * the act (`stopAct`), this PC's call. The row leaves the list when the `cancelled` event arrives; a studio
  * that does not answer says so in a toast.
  */
 export function useDownloadStop() {
@@ -98,8 +116,10 @@ export function useDownloadStop() {
         await stopLora(what.repo, what.path, what.model);
       } else if (what.catalog === 'helpers') {
         await stopHelper(what.id);
-      } else {
+      } else if (what.catalog === 'llm') {
         await stopLlm(what.repo, what.path);
+      } else {
+        await stopAct(client, what.catalog);
       }
     } catch {
       showToast({ text: w().common.backendLost, failed: true });

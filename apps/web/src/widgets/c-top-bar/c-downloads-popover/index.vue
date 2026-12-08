@@ -7,15 +7,15 @@ import {
   cancelsOf,
   deleteQuestion,
   ENDED_WORDS,
+  isActEnded,
   modelNames,
   ownerKey,
   useDownloadRetry,
-  useDownloadsRun,
   useDownloadStop,
   useEndedActions,
   useEndedDownloads,
 } from '../../../entities/downloads/index.ts';
-import { useModelsDoor } from '../../../entities/settings/index.ts';
+import { useModelsDoor, useRemoteRights } from '../../../entities/settings/index.ts';
 import { useStudioApi } from '../../../shared/api/index.ts';
 import {
   PHONE_QUERY,
@@ -26,6 +26,7 @@ import {
 import { CButton, CConfirm, CEmptyState, CPopover } from '../../../shared/ui/index.ts';
 import { listKeydown, POPOVER_WIDTH } from '../queue-keys.ts';
 import { NOTIFICATIONS_WORDS } from '../notifications-labels.ts';
+import { useActRetry } from '../use-act-retry.ts';
 import { usePopoverList } from '../use-popover-list.ts';
 import { downloadRows, endedKey } from '../downloads-labels.ts';
 import CDownloadsRow from './c-downloads-row/index.vue';
@@ -36,7 +37,7 @@ import type { ActiveDownload, DownloadLeftover, FailedDownload } from '@onart/co
 /**
  * `<c-downloads-popover v-model:open :anchor :files :rate />` — the downloads off the top bar's downloads icon: the head «Завантаження» with
  * «Очистити» while a failed download is listed (it takes the failures off the list; a stopped download is never cleared by it), then ONE list with no
- * sections, a row per model, repo or helper model named by its model and role (`c-downloads-row`): the one that runs, the queued ones in the order
+ * sections, a row per model, repo, helper model or act (the app's update, the engine's install, llama.cpp's install: named by the words of its file's label) named by its model and role (`c-downloads-row`): the one that runs, the queued ones in the order
  * the chain takes them, the failed ones, the stopped ones («Зупинено», with ↻ «Продовжити» and the bin). With nothing to list, «Немає завантажень».
  * The × stops all of a row's files (`useDownloadStop`, with «Скасувати» in a toast); the acts are not drawn on another device, which only watches,
  * nor while the event stream is lost. ↑ ↓ Home End move over the rows, [Del] does the focused row's own act (stops it, drops the failure, asks
@@ -56,8 +57,8 @@ const open = defineModel<boolean>('open', { default: false });
 
 const { orpc } = useStudioApi();
 const { stop } = useDownloadStop();
-const run = useDownloadsRun();
 const { retry } = useDownloadRetry();
+const { retryAct } = useActRetry();
 const ended = useEndedDownloads();
 const { dismiss, dismissAll, remove } = useEndedActions();
 const phone = useMediaQuery(PHONE_QUERY);
@@ -66,6 +67,8 @@ const models = useQuery(orpc.models.list.queryOptions({ enabled: open }));
 // another device only watches until its right «Моделі» is on: `models.cancelDownload`, `loras.cancelDownload` and `llm.cancelDownload` follow it
 const modelsDoor = useModelsDoor();
 const canCancel = computed(() => modelsDoor.value.open);
+// an act (the update, the engine's or llama.cpp's install) is ended from this PC only
+const { onPc } = useRemoteRights();
 
 const { frozen, root, popover, rowElements } = usePopoverList('[data-queue-row]');
 // the models and repos whose rows are unfolded into their files (this popover's own state; it folds with the page)
@@ -76,8 +79,8 @@ const rows = computed(() =>
     rate: props.rate,
     stalled: props.stalled,
     canCancel: canCancel.value,
+    canStopActs: onPc,
     open: unfolded.value,
-    done: run.doneByOwner,
     failed: ended.data.value?.failed ?? [],
     leftovers: ended.data.value?.leftovers ?? [],
   }),
@@ -97,9 +100,11 @@ function endedOf(key: string): FailedDownload | DownloadLeftover | undefined {
 /** A failed file's retry or a stopped file's «Продовжити»: queues it again; the `queued` event takes its row off the ended kinds. */
 function retryRow(view: DownloadRow): void {
   const file = endedOf(view.key);
-  if (!frozen.value && file !== undefined) {
-    void retry(file);
+  if (frozen.value || file === undefined) {
+    return;
   }
+  // an act's file is fetched again by its act running again
+  void (isActEnded(file) ? retryAct(file.catalog) : retry(file));
 }
 
 // the stopped file whose delete is asked about: its `.part` goes only on the user's word

@@ -83,6 +83,11 @@ export interface PartTableDeps {
   readonly events: EventBus;
   readonly config: MemoryConfig;
   readonly demand: PartDemand;
+  /**
+   * The name the studio gave a part it described before (a helper model by its catalog name): the name of a part the engine holds that no
+   * choice names now. Absent, or `undefined` for a key it never described: the loader's class stands.
+   */
+  readonly nameOf?: ((key: MemoryPartKey) => string | undefined) | undefined;
 }
 
 /** What the table asks of the lane and the idle timer when a residency changes. */

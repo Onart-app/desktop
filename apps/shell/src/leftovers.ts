@@ -12,9 +12,8 @@ import { join } from 'node:path';
 import { isSameProcess } from '@onart/contracts/light';
 
 import { nodeProcessLook } from './process-look.ts';
-import { folderNow, readRunRecord, runRecordFile } from './run-record.ts';
+import { readRunRecord, runRecordFile } from './run-record.ts';
 
-import type { FolderRef } from './run-record.ts';
 import type { ProcessFacts, ProcessLook } from './process-look.ts';
 import type { Leftover, LeftoverKind, LeftoversPort } from './ports.ts';
 
@@ -73,13 +72,12 @@ const lives = async (named: Named, look: ProcessLook): Promise<boolean> => {
 /** What a record file holds, or nothing when it is missing or cannot be read. */
 const textOf = (file: string): Promise<string> => readFile(file, 'utf8').catch(() => 'null');
 
-/** What of ours still runs by the records of the data folder `folder` (the one in force now when it is a function). */
+/** What of ours still runs by the records of the data folder `dataDir`. */
 export const fileLeftovers = (
-  folder: FolderRef,
+  dataDir: string,
   look: ProcessLook = nodeProcessLook,
 ): LeftoversPort => ({
   find: async () => {
-    const dataDir = folderNow(folder);
     const run = join(dataDir, 'run');
     const studio = await readRunRecord(runRecordFile(dataDir));
     const named: { readonly kind: LeftoverKind; readonly process: Named }[] = [

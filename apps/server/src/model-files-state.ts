@@ -95,6 +95,7 @@ export const activeModelFiles = (
       role: entry.meta.role,
       ...variantPart(entry.meta.variant),
       ...activeFieldsOf(entry),
+      run: queue.runOf(entry),
     },
   }));
 
@@ -108,6 +109,7 @@ const progressOf = (queue: ModelQueue, target: string, role: string, variant?: s
         received: entry.received,
         total: entry.total,
         percent: entry.percent,
+        run: queue.runOf(entry),
       };
 };
 
@@ -189,22 +191,36 @@ export const makeModelQueue = ({
   chain,
   bus,
   log,
-}: Pick<ModelFilesContext, 'chain' | 'bus' | 'log'>): ModelQueue =>
-  new DownloadQueue({
+}: Pick<ModelFilesContext, 'chain' | 'bus' | 'log'>): ModelQueue => {
+  const queue: ModelQueue = new DownloadQueue({
     run: chain.run,
     nextOrder: chain.next,
     log,
     what: 'model',
+    // the files of one model are one download: its figure (`run`) is the studio's, whichever file the event is about
+    ownerOf: (meta) => meta.target,
     publish: (entry, state, error) => {
       const { target, role, variant, name } = entry.meta;
       const { received, total, percent } = entry;
-      const data = { target, role, ...variantPart(variant), name, state, received, total, percent };
+      const data = {
+        target,
+        role,
+        ...variantPart(variant),
+        name,
+        state,
+        received,
+        total,
+        percent,
+        run: queue.runOf(entry),
+      };
       bus.publish({
         type: 'models.download',
         data: error === undefined ? data : { ...data, error },
       });
     },
   });
+  return queue;
+};
 
 /** What `models.files` is answered from. */
 interface FilesDeps {

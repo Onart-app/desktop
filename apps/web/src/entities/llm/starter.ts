@@ -1,10 +1,10 @@
 import { formatPercent, formatProgress } from '../../shared/lib/index.ts';
 import { modelsOf } from './installed-view.ts';
 
-import type { StarterProgress } from '../../shared/ui/index.ts';
+import type { StarterProgress } from '../../shared/lib/index.ts';
 import type { LlmHubRepo, LlmInstalled } from '@onart/contracts';
 
-/** How far the repo's download is (every file of it in flight, the quant and its projector together) for the line under the starter row; null while none is. */
+/** How far the repo's download is (the studio's `run` over every file of it, the quant and its projector together) for the line under the starter row; null while none is. */
 export function llmStarterProgress(repo: LlmHubRepo): StarterProgress | null {
   const { download } = repo;
   return download === undefined
@@ -13,7 +13,7 @@ export function llmStarterProgress(repo: LlmHubRepo): StarterProgress | null {
         part: null,
         amount: formatProgress(download.received, download.total),
         percent: formatPercent(download.percent),
-        fraction: download.total === 0 ? 0 : Math.min(1, download.received / download.total),
+        fraction: download.percent / 100,
       };
 }
 

@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import {
   formatPercent,
+  fractionPercent,
   shortcutPressed,
   TOUCH_QUERY,
   trackPress,
@@ -94,6 +95,12 @@ interface Entry extends PlacedCircle {
   look: ReturnType<typeof circleLook>;
   /** The circle has a remove badge. */
   badge: boolean;
+  /** The whole percent of a `fill` circle; undefined for the rest. */
+  fillPercent: number | undefined;
+  /** The part of a `fill` circle still under the veil, in whole percent. */
+  veilPercent: number | undefined;
+  /** The whole percent of a `progress` circle's arc; undefined while it draws none. */
+  donePercent: number | undefined;
 }
 
 /** A screen with no hover (a finger): no badge is drawn there; a tap opens the circle, a long press opens its menu with «Прибрати». */
@@ -107,14 +114,20 @@ const placed = computed<Entry[]>(() => {
     at: (own[circle.stack] += 1) - 1,
     look: circleLook(circle, isRemovable(circle, props.removable === true)),
     badge: isRemovable(circle, props.removable === true),
+    fillPercent: circle.fill === undefined ? undefined : fractionPercent(circle.fill),
+    veilPercent: circle.fill === undefined ? undefined : 100 - fractionPercent(circle.fill),
+    donePercent: circle.progress == null ? undefined : fractionPercent(circle.progress),
   }));
 });
 
-/** The stacks drawn, in order: the base's, then the references'; one with no circle is not drawn. */
+/** The layer above every circle, which the hovered one takes. */
+const topLayer = computed(() => placed.value.length + 1);
+
+/** The stacks drawn, in order: the base's, then the references'; one with no circle is not drawn; `lead` is how many lie under the first. */
 const stacks = computed(() =>
   (['base', 'refs'] as const).flatMap((stack) => {
     const items = placed.value.filter((circle) => circle.stack === stack);
-    return items.length === 0 ? [] : [{ stack, items }];
+    return items.length === 0 ? [] : [{ stack, items, lead: items.length - 1 }];
   }),
 );
 
@@ -357,7 +370,7 @@ onBeforeUnmount(settle);
       'c-ref-circles_square': square === true,
       'c-ref-circles_dragging': dragging !== null,
     }"
-    :style="{ '--c-ref-circles-top': placed.length + 1 }"
+    :style="{ '--c-ref-circles-top': topLayer }"
     role="group"
     @pointermove="onMove"
     @pointerleave="lifted = null"
@@ -371,7 +384,7 @@ onBeforeUnmount(settle);
         `c-ref-circles__stack_${group.stack}`,
         { 'c-ref-circles__stack_many': group.items.length > 1 },
       ]"
-      :style="{ '--c-ref-circles-lead': group.items.length - 1 }"
+      :style="{ '--c-ref-circles-lead': group.lead }"
       :data-stack="group.stack"
     >
       <span
@@ -442,22 +455,22 @@ onBeforeUnmount(settle);
             }}</span>
           </template>
           <!-- a version being drawn: the veil above the level it has reached, its percent in the centre -->
-          <template v-if="circle.fill !== undefined">
+          <template v-if="circle.fillPercent !== undefined">
             <span
               class="c-ref-circles__veil"
-              :style="{ '--c-ref-circles-veil': `${String(100 - Math.round(circle.fill * 100))}%` }"
+              :style="{ '--c-ref-circles-veil': `${String(circle.veilPercent)}%` }"
               aria-hidden="true"
             />
             <span class="c-ref-circles__percent" data-testid="ref-circle-percent">{{
-              formatPercent(Math.floor(circle.fill * 100))
+              formatPercent(circle.fillPercent)
             }}</span>
           </template>
         </component>
         <!-- a work in progress: its share done, as an arc where the ring is -->
         <span
-          v-if="circle.progress != null"
+          v-if="circle.donePercent !== undefined"
           class="c-ref-circles__progress"
-          :style="{ '--c-ref-circles-done': `${String(Math.round(circle.progress * 100))}%` }"
+          :style="{ '--c-ref-circles-done': `${String(circle.donePercent)}%` }"
           aria-hidden="true"
           data-testid="ref-circle-progress"
         />

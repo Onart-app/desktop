@@ -63,6 +63,12 @@ const props = withDefaults(
     layout?: 'row' | 'tiles';
     /** Spreads a `row` over the parent's width, its items sharing it equally (the phone tabs). */
     fill?: boolean;
+    /**
+     * A `row` whose labels read whole (named options that can meet a narrow row): the items share the well's width equally, none wider than its
+     * label on one line (with `fill` the cap is dropped, the items fill the line) and none narrower than its longest word; an item with
+     * too little room takes its label on two lines, centred, and the well grows by them.
+     */
+    wrap?: boolean;
     /** The values of the items lit together, adjacent or not; values that are not found are ignored, and none found lights the model. */
     range?: readonly string[] | undefined;
     /** The values a press on `value` would light now, for the hover preview; by default that value alone. */
@@ -72,6 +78,7 @@ const props = withDefaults(
     label: undefined,
     layout: 'row',
     fill: false,
+    wrap: false,
     range: undefined,
     preview: (value: string): readonly string[] => [value],
   },
@@ -318,7 +325,14 @@ watch(
   <div
     ref="root"
     class="c-segmented"
-    :class="[`c-segmented_${layout}`, { 'c-segmented_fill': fill }]"
+    :class="[
+      `c-segmented_${layout}`,
+      {
+        'c-segmented_fill': fill,
+        'c-segmented_wrap': wrap && layout === 'row',
+        'c-segmented_wrap-fill': wrap && fill && layout === 'row',
+      },
+    ]"
     role="group"
     :aria-label="label"
     @pointerleave="onLeave"
@@ -406,6 +420,26 @@ watch(
   flex: 1
   // the phone tabs: a thumb-sized target
   height: size(touch-target)
+
+// a row whose labels read whole: the items share the width equally, capped at their one line and floored at their longest word; an item
+// with too little room takes two lines. The runner reads the items' boxes, so it follows the taller well
+.c-segmented_wrap .c-segmented__item
+  flex: 1 1 0
+  min-width: min-content
+  max-width: max-content
+  height: auto
+  min-height: $well-item-h
+  padding-block: space(1)
+
+// `fill` + `wrap`: the items fill the line, as tall as a finger needs
+.c-segmented_wrap-fill .c-segmented__item
+  max-width: none
+  min-height: size(touch-target)
+
+.c-segmented_wrap .c-segmented__label
+  white-space: normal
+  text-align: center
+  overflow-wrap: normal
 
 // an item sits above the layer, and has no lit background of its own: the layer is the lit background; the
 // hover is the layer moving to the item, so the item itself takes no tint

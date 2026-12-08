@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { makeGalleryFiles } from './gallery-files.ts';
+import { OWNED_FOLDER_FILE } from './owned-folder.ts';
 
 let dir: string;
 let old: string;
@@ -33,6 +34,20 @@ describe('makeGalleryFiles scan', () => {
       ['woman\\a.png', 5],
     ]);
     expect(entries[0]?.mtimeMs).toBeGreaterThan(0);
+  });
+
+  it('never lists the marker of a folder Onart made, and makes a new target marked and an old one not', async () => {
+    writeFileSync(join(old, 'fern', OWNED_FOLDER_FILE), '{}');
+    const files = makeGalleryFiles();
+
+    expect((await files.scan(join(old, 'fern'))).map((entry) => entry.path)).not.toContain(
+      OWNED_FOLDER_FILE,
+    );
+    await files.makeTarget?.(fresh);
+    await files.makeTarget?.(old);
+
+    expect(readdirSync(fresh)).toEqual([OWNED_FOLDER_FILE]);
+    expect(readdirSync(old)).toEqual(['fern']);
   });
 
   it('knows a root that does not exist as empty', async () => {

@@ -101,6 +101,14 @@ const refusePcSections = (sections: Readonly<Record<string, unknown>>): void => 
   }
 };
 
+/**
+ * The sections a replacement puts in place of the file's own: given whole, or made from the file as stored when the write takes its turn
+ * in the queue (what a plan that keeps parts of the file needs, so a write that waited ahead of it is never overwritten).
+ */
+export type SectionsPlan =
+  | Readonly<Record<string, unknown>>
+  | ((stored: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>);
+
 /** What a replacement of whole sections reads and moves in the settings store. */
 export interface ReplaceContext {
   readonly file: string;
@@ -121,12 +129,14 @@ export interface ReplaceContext {
  */
 export const replaceStoredSections = async (
   context: ReplaceContext,
-  sections: Readonly<Record<string, unknown>>,
+  plan: SectionsPlan,
   author: LlmTask['author'],
 ): Promise<void> => {
-  refusePcSections(sections);
   const raw = await readConfigFile(context.file);
-  const changed = withSections(isRecord(raw) ? raw : {}, sections);
+  const stored = isRecord(raw) ? raw : {};
+  const sections = typeof plan === 'function' ? plan(stored) : plan;
+  refusePcSections(sections);
+  const changed = withSections(stored, sections);
   const parsed = validated(context.file, changed);
   const before = context.state.current;
   const next: StudioConfig = { ...before, ...liveSections(parsed), memory: parsed.memory };

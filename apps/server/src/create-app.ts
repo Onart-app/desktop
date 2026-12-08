@@ -9,7 +9,6 @@ import { listen, LOOPBACK } from './listen.ts';
 import { runtimeLayout, withOwnEngineHome } from './runtime-layout.ts';
 
 import type { Handler } from './folder-unit.ts';
-import type { RunRecordMove } from './launcher/pid-file.ts';
 import type { HardwareDoor } from './hardware.ts';
 import type { TemplateDoor } from './template-catalog.ts';
 import type { StudioProcesses } from './memory-processes.ts';
@@ -204,17 +203,10 @@ export interface StudioAppOptions {
   onPort?: (port: number) => Promise<void>;
   /**
    * What belongs to one data folder (its reader of the PC, its llama-server and MCP records, its network record, its run record's
-   * port): built again for each folder the studio serves, over that folder's config, and laid over the options above. Absent: the
-   * options above serve every folder.
+   * port): built over the config of the folder the studio serves and laid over the options above. Absent: the options above
+   * serve the folder.
    */
   bound?: (config: StudioConfig) => FolderOptions;
-  /**
-   * Reads the config of a data folder the studio switches to (and back to); the same loader the start used, over the folder.
-   * Absent: `loadConfig` with this studio's layout, pinned to the listener's port when the studio was started with one.
-   */
-  loadConfig?: (dataDir: string) => Promise<StudioConfig>;
-  /** The run record the launcher reads, taken out of the folder the studio leaves and written into the one it serves (`main.ts`). */
-  runRecord?: RunRecordMove;
   /** The level of `logs/studio.log` (pino's names); `info` unless a test reads the `debug` lines. */
   logLevel?: string;
   /** The time of the password gate (device sessions' age, the waits after wrong passwords); the real clock unless a test moves time by hand. */
@@ -299,7 +291,7 @@ const announce = ({
  * The composition root: the only place that wires `core` over `infra`.
  * `start()` binds 127.0.0.1 first — a busy port fails before anything touches the data
  * dir — then opens the logs, the database (WAL, migrations) and serves the API. The part that belongs to the
- * data folder is one unit (`folder-unit.ts`) that a switch of the folder closes and opens again behind the same listener.
+ * data folder is one unit (`folder-unit.ts`): its logs, database, wiring and handler.
  */
 export const createApp = (config: StudioConfig, options: StudioAppOptions = {}): StudioApp => {
   const layout = options.layout ?? withOwnEngineHome(runtimeLayout());
@@ -339,7 +331,6 @@ export const createApp = (config: StudioConfig, options: StudioAppOptions = {}):
   });
 
   const closeAll = async (): Promise<void> => {
-    await folders.settled(); // a switch finishes first: the folder it opens is the one that closes here
     folders.endStreams();
     await lan.close();
     if (server.listening) {

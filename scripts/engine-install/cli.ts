@@ -13,6 +13,8 @@ import {
   installEngine,
 } from '../../packages/infra/src/engine/install/index.ts';
 
+import { makeDirectActFiles } from '../../packages/infra/src/models/direct-act-files.ts';
+
 import { recordFiles } from './record-files.ts';
 
 import type {
@@ -39,8 +41,10 @@ export interface CliDeps {
   readonly err: (line: string) => void;
   /** Overrides for tests; the library defaults to the real machine. */
   readonly library?: Partial<
-    Pick<InstallOptions, 'freeSpace' | 'userHome' | 'systemDrive' | 'processAlive' | 'fetch'>
+    Pick<InstallOptions, 'freeSpace' | 'userHome' | 'systemDrive' | 'processAlive' | 'files'>
   >;
+  /** The archives' fetch of `--record-files` (default `nodeFetch`); a test brings a fake. */
+  readonly fetch?: typeof fetch;
 }
 
 /** Prints the events as the script always did: `- heading`, then indented notes. */
@@ -76,7 +80,7 @@ const record = async (resources: string, deps: CliDeps): Promise<number> => {
     env: deps.env,
     run: deps.run,
     out: deps.out,
-    ...(deps.library?.fetch === undefined ? {} : { fetch: deps.library.fetch }),
+    ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }),
   });
   deps.out(`recorded ${String(files)} files`);
   return 0;
@@ -103,6 +107,8 @@ const install = async (
     run: echoing(deps.run, deps.out),
     dryRun: flags.dryRun,
     env: deps.env,
+    // no studio runs here, so no chain: the archives come straight through the same downloader
+    files: makeDirectActFiles(),
     ...deps.library,
   });
   deps.out(flags.dryRun ? 'dry run done: nothing was changed' : 'engine installed');

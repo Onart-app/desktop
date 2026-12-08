@@ -2,6 +2,8 @@ import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { focusBack, LONG_PRESS_MS } from '../../lib/index.ts';
+import CMenu from '../c-menu/index.vue';
+import { menuRows } from '../c-menu/menu-harness.ts';
 import { resetTooltipState, TOUCH_HINT_MS } from './hover-state.ts';
 import CTooltip from './index.vue';
 import { typedKeys } from '../../../testing/typed-keys.ts';
@@ -47,6 +49,35 @@ describe('c-tooltip', () => {
     await wrapper.vm.$nextTick();
     target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await wrapper.vm.$nextTick();
+    expect(bubble()).not.toBeNull();
+  });
+
+  it('stays down while a floating menu is open over other controls, but a row inside the menu keeps its hint', async () => {
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    const menu = mount(CMenu, {
+      attachTo: document.body,
+      props: { entries: [{ value: 'a', label: 'A' }], anchor, open: true },
+    });
+    await menu.vm.$nextTick();
+    const row = menuRows()[0];
+    if (row === undefined) {
+      throw new Error('the open menu has a row');
+    }
+
+    const behind = setup({ text: 'Copy' });
+    hover(behind.target);
+    vi.advanceTimersByTime(400);
+    await behind.wrapper.vm.$nextTick();
+    expect(bubble()).toBeNull();
+
+    const inside = mount(CTooltip, {
+      attachTo: document.body,
+      props: { target: row, text: 'Row' },
+    });
+    hover(row);
+    vi.advanceTimersByTime(400);
+    await inside.vm.$nextTick();
     expect(bubble()).not.toBeNull();
   });
 

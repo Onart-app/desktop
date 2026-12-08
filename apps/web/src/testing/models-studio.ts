@@ -366,7 +366,13 @@ function sendEvent(
   const one = find(studio, target, role, variant);
   const percent = Math.floor((received / one.bytes) * 100);
   if (state === 'queued' || state === 'downloading') {
-    one.download = { state, received, total: one.bytes, percent };
+    one.download = {
+      state,
+      received,
+      total: one.bytes,
+      percent,
+      run: { received, total: one.bytes, percent },
+    };
   } else {
     delete one.download;
   }
@@ -380,6 +386,7 @@ function sendEvent(
     received,
     total: one.bytes,
     percent,
+    run: { received, total: one.bytes, percent },
     ...(error === undefined ? {} : { error }),
   };
   feed.emit({ id: inner.eventId, type: 'models.download', at: '2026-10-17T10:00:00.000Z', data });

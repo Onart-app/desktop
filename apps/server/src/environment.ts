@@ -2,12 +2,12 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { AppError, DOOR_REFUSAL, queueHasWork, STUDIO_AT_WORK } from '@onart/contracts';
-import { findAdoptableBuild, makeManageEnvironment } from '@onart/core';
+import { makeManageEnvironment } from '@onart/core';
 import {
-  asideHomeOf,
   chooseUvCache,
   installEngine,
   lockSha256,
+  makeBuildTrash,
   makeCommandRunner,
   pruneOwnUvCache,
   readEnginePins,
@@ -16,14 +16,16 @@ import {
   TORCH_BUILDS,
 } from '@onart/infra';
 
-import { engineHomeOf, installedEngine, rootOfHome } from './engine-home.ts';
+import { buildsInEngines, placeBuild, trashBuild } from './engine-build-place.ts';
+import { engineHomeOf, installedEngine } from './engine-home.ts';
 import { downloadsOf, withHome } from './environment-facts.ts';
 import { followPin } from './environment-follow.ts';
-import { switchTo } from './environment-switch.ts';
+import { llamaCarry, switchTo } from './environment-switch.ts';
 import { modelRoots } from './model-roots.ts';
 import { gateInstall } from './settings-engine.ts';
-import { listInRoot, siblingHomes } from './shared-engines.ts';
+import { listInRoot } from './shared-engines.ts';
 
+import type { BuildPlace, BuildPlaceContext } from './engine-build-place.ts';
 import type { StudioConfig } from './config.ts';
 import type { EngineSetup } from './engines.ts';
 import type { WiredLlm } from './llm-runtime.ts';
@@ -31,7 +33,16 @@ import type { RuntimeLayout } from './runtime-layout.ts';
 import type { SettingsStore } from './settings.ts';
 import type { OldBuilds } from './old-builds.ts';
 import type { EngineHooks } from './settings-moves.ts';
-import type { EventBus, ManageEnvironment, ReadHardware, Scheduler } from '@onart/core';
+import type {
+  ActFiles,
+  BuildTrash,
+  EventBus,
+  InstallOutcome,
+  InstallRun,
+  ManageEnvironment,
+  ReadHardware,
+  Scheduler,
+} from '@onart/core';
 import type {
   EnvironmentEngine,
   EnvironmentStatus,
@@ -43,21 +54,14 @@ import type { Logger } from 'pino';
 
 /**
  * What a test swaps in the installer: the command runner (a fake machine instead of git, uv and
- * Python), the uv cache and the machine facts. Without them the real ones are used.
+ * Python), the uv cache, the machine facts and the trash of builds (instead of the Recycle Bin). Without them the real ones are used.
  */
 export type InstallOverrides = Partial<
   Pick<
     InstallOptions,
-    | 'run'
-    | 'uvCacheDir'
-    | 'userHome'
-    | 'env'
-    | 'freeSpace'
-    | 'processAlive'
-    | 'systemDrive'
-    | 'fetch'
+    'run' | 'uvCacheDir' | 'userHome' | 'env' | 'freeSpace' | 'processAlive' | 'systemDrive'
   >
->;
+> & { readonly trash?: BuildTrash | undefined };
 
 /** What the environment procedures are built from. */
 export interface EnvironmentContext {
@@ -80,6 +84,8 @@ export interface EnvironmentContext {
    * update answer `environment.install | sync | cancel` with `engine: 'llama'`, and its news and its wait for ComfyUI's install are bound here.
    */
   llama?: Pick<WiredLlm, 'engine' | 'update' | 'link'> | undefined;
+  /** The acts' file source over the studio's download chain: the installs' archives, zips and packages come through it. */
+  files?: ActFiles | undefined;
   overrides?: InstallOverrides | undefined;
   /** Whether an installed engine behind the app's pin updates by itself; only the real studio says yes (`followEnginePin`). */
   followPin?: boolean | undefined;
@@ -117,7 +123,7 @@ export const engineWorks = (context: Pick<EnvironmentContext, 'setup' | 'llama'>
   installBusyReason(context.setup) !== undefined || context.llama?.update.running() === true;
 
 /**
- * Why nothing that swaps what the studio stands on (the engine folder, the data folder) may happen now, as a human line: a job or a
+ * Why nothing that swaps what the studio stands on (the engine folder) may happen now, as a human line: a job or a
  * helper call runs or waits, or the engine is being installed; undefined when the studio is at rest.
  */
 export const workReason = (setup: EngineSetup, scheduler: Scheduler): string | undefined =>
@@ -197,6 +203,7 @@ export const installOptions = (context: EnvironmentContext): InstallOptions => {
     run: makeCommandRunner(),
     ...(layout.uvExe === undefined ? {} : { uvExe: layout.uvExe }),
     ...(layout.vcDir === undefined ? {} : { vcDir: layout.vcDir }),
+    ...(context.files === undefined ? {} : { files: context.files }),
     ...overrides,
     home,
     resources: resolve(layout.engineResources),
@@ -206,31 +213,80 @@ export const installOptions = (context: EnvironmentContext): InstallOptions => {
   };
 };
 
-/** The folder an update builds in, beside the home in use: named by the pinned ComfyUI tag and the lock of the build. */
-const asideFolder = async (options: InstallOptions, build: TorchBuild): Promise<string> => {
-  const pins = await readEnginePins(options.resources);
-  const lock = await lockSha256(join(options.resources, TORCH_BUILDS[build].lock));
-  return asideHomeOf(options.home, pins.comfyui.tag, lock);
+/** What the place of a new build is judged and found by, for this studio. */
+const placeContextOf = (context: EnvironmentContext, log: Logger): BuildPlaceContext => ({
+  settings: context.settings,
+  layout: context.layout,
+  log,
+  trash: context.overrides?.trash ?? makeBuildTrash(),
+  read: readInstalled,
+  shipped: (torch) => shipped(resolve(context.layout.engineResources), torch),
+});
+
+/** Runs one act of a build's attempt; when it fails, a build the attempt made goes to the trash at once and the failure stands. */
+const attempt = async (
+  place: BuildPlace,
+  context: BuildPlaceContext,
+  act: () => Promise<unknown>,
+): Promise<void> => {
+  try {
+    await act();
+  } catch (error) {
+    if (place.made) {
+      await trashBuild(context, place.home);
+    }
+    throw error;
+  }
 };
 
-/** The finished build beside `home` in its engines' root that is what the app pins for `build`, if any (the other copy of Onart built it). */
-const adoptableBuild = (
-  context: Pick<EnvironmentContext, 'layout'>,
-  home: string,
-  build: TorchBuild,
-): Promise<string | undefined> => {
-  const root = rootOfHome(home);
-  if (root === undefined) {
-    return Promise.resolve(undefined);
+/**
+ * The run of a build in a folder of its own (an update, or the first install into an Onart folder's `engines`): the place is judged and
+ * a finished build of the same identity taken (see {@link placeBuild}), else the pinned engine is built there; the engine in use is not
+ * touched until the build passed. The outcome puts it in use; a build this attempt made that fails, or cannot be put in use, goes to
+ * the trash. The engine that was in use goes once the new one has started well, when it was an engine.
+ */
+const buildElsewhere = async (
+  context: EnvironmentContext,
+  run: Pick<InstallRun, 'signal' | 'onStep'> & { aside: boolean },
+  log: Logger,
+): Promise<InstallOutcome> => {
+  const options = installOptions(context);
+  const build = await buildOfRun(options.home, context.hardware);
+  const placing = placeContextOf(context, log);
+  const place = await placeBuild(placing, options.home, build);
+  const { home } = place;
+  if (place.made) {
+    log.info({ home, inUse: options.home, build }, 'engine update started');
+    await attempt(place, placing, () =>
+      installEngine({
+        ...options,
+        home,
+        build,
+        signal: run.signal,
+        onStep: run.onStep,
+        aside: true,
+      }),
+    );
+    await pruneOwnUvCache(options, [options.home, home]);
+    log.info({ home, build }, 'engine update built');
   }
-  return findAdoptableBuild(
-    {
-      siblings: () => siblingHomes(root, home),
-      read: readInstalled,
-      shipped: (torch) => shipped(resolve(context.layout.engineResources), torch),
+  return {
+    adopt: async () => {
+      const carry = llamaCarry(context, { from: options.home, to: home }, log);
+      await attempt(place, placing, () => switchTo(home, { context, ...run, carry }));
+      log.info({ home }, 'engine update in use');
+      if (run.aside) {
+        // the build he had goes once the new one has started well: its first `ready`, whenever a job or a call starts it
+        context.oldBuilds?.afterReady({
+          engine: 'comfy',
+          folder: options.home,
+          newIsInForce: () =>
+            resolve(engineHomeOf(context.settings.config(), context.layout)).toLowerCase() ===
+            home.toLowerCase(),
+        });
+      }
     },
-    build,
-  );
+  };
 };
 
 /** Why ComfyUI's install waits while llama.cpp is downloaded or updated. */
@@ -257,7 +313,7 @@ export interface EnvironmentProcedures {
  */
 const withLlama = (
   environment: ManageEnvironment,
-  context: Pick<EnvironmentContext, 'llama' | 'setup' | 'oldBuilds'> & {
+  context: Pick<EnvironmentContext, 'llama' | 'setup' | 'oldBuilds' | 'files'> & {
     bus: EventBus;
     log: Logger;
   },
@@ -280,6 +336,7 @@ const withLlama = (
       });
     };
     llama.link.exclusive = () => installBusyReason(context.setup);
+    llama.link.files = context.files;
   }
   const acting = (
     engine: EnvironmentEngine | undefined,
@@ -346,37 +403,16 @@ export const buildEnvironment = (context: EnvironmentContext): EnvironmentProced
     readInstalled: () => readInstalled(homeNow()),
     shipped: (build) => shipped(resolve(context.layout.engineResources), build),
     install: async ({ aside, signal, onStep }) => {
+      if (aside || (await buildsInEngines(homeNow()))) {
+        return buildElsewhere(context, { aside, signal, onStep }, engineLog);
+      }
       const options = installOptions(context);
       const build = await buildOfRun(options.home, hardware);
-      if (!aside) {
-        engineLog.info({ home: options.home, build }, 'engine install started');
-        await installEngine({ ...options, build, signal, onStep });
-        await pruneOwnUvCache(options);
-        engineLog.info({ home: options.home, build }, 'engine install finished');
-        return undefined;
-      }
-      // A sibling build in the engines' root that already is the pin (the other copy of Onart built it) is taken as it is.
-      const adopted = await adoptableBuild(context, options.home, build);
-      // The pinned engine is built in a folder beside the one in use; that one is not touched until the build passed.
-      const home = adopted ?? (await asideFolder(options, build));
-      if (adopted === undefined) {
-        engineLog.info({ home, inUse: options.home, build }, 'engine update started');
-        await installEngine({ ...options, home, build, signal, onStep, aside: true });
-        await pruneOwnUvCache(options, [options.home, home]);
-        engineLog.info({ home, build }, 'engine update built');
-      }
-      return {
-        adopt: async () => {
-          await switchTo(home, { context, signal, onStep });
-          engineLog.info({ home }, 'engine update in use');
-          // the build he had goes once the new one has started well: its first `ready`, whenever a job or a call starts it
-          context.oldBuilds?.afterReady({
-            engine: 'comfy',
-            folder: options.home,
-            newIsInForce: () => homeNow().toLowerCase() === home.toLowerCase(),
-          });
-        },
-      };
+      engineLog.info({ home: options.home, build }, 'engine install started');
+      await installEngine({ ...options, build, signal, onStep });
+      await pruneOwnUvCache(options);
+      engineLog.info({ home: options.home, build }, 'engine install finished');
+      return undefined;
     },
     busy: () => (llama?.update.running() === true ? LLAMA_BUSY : busyReason(setup, scheduler)),
     suspend: async () => {

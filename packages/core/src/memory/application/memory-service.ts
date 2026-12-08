@@ -192,6 +192,8 @@ export interface MemoryServiceDeps {
   readonly llm: LlmResidency;
   readonly config: MemoryConfig;
   readonly demand: PartDemand;
+  /** The name the studio gave a part it described before, for a part the engine holds that no choice names now (see `PartTableDeps.nameOf`). */
+  readonly nameOf?: ((key: MemoryPartKey) => string | undefined) | undefined;
   /** The GPU lane's turn that every act reaching the engine waits for (`apps/server` wires `Scheduler.act`). */
   readonly turn: GpuTurn;
   /**
@@ -292,15 +294,12 @@ interface Runtime {
  * they are only called after this function has returned.
  */
 const buildRuntime = (deps: MemoryServiceDeps): Runtime => {
-  const table: PartTable = makePartTable(
-    { clock: deps.clock, events: deps.events, config: deps.config, demand: deps.demand },
-    {
-      laneStatus: () => lane.status(),
-      armIdle: () => {
-        idle.arm();
-      },
+  const table: PartTable = makePartTable(deps, {
+    laneStatus: () => lane.status(),
+    armIdle: () => {
+      idle.arm();
     },
-  );
+  });
   const lane: Lane = makeLane({
     engine: deps.engine,
     llm: deps.llm,

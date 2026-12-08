@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { makeFolderDisk, makeMoveJournal } from './folder-move-files.ts';
 import { makeGalleryFiles } from './gallery-files.ts';
+import { OWNED_FOLDER_FILE } from './owned-folder.ts';
 
 import type { FolderKindRow } from '@onart/core';
 
@@ -32,11 +33,15 @@ const put = (path: string, text: string): void => {
 };
 
 /** A models move over real files under the scratch root; `damage` runs between the copy and the clear. */
-const moveWith = async (damage: (to: string) => void) => {
+const moveWith = async (
+  damage: (to: string) => void,
+  before: (from: string, to: string) => void = () => undefined,
+) => {
   const from = join(root, 'old');
   const to = join(root, 'new');
   put(join(from, 'checkpoints', 'a.bin'), 'weights-a');
   put(join(from, 'loras', 'b.bin'), 'weights-b');
+  before(from, to);
   let inForce = from;
   const row: FolderKindRow = {
     folder: () => inForce,
@@ -98,6 +103,37 @@ describe('a models move on real files', () => {
     expect(readFileSync(join(t.from, 'loras', 'b.bin'), 'utf8')).toBe('weights-b');
     expect(existsSync(join(t.from, 'checkpoints'))).toBe(false);
     expect(t.folders.status()).toMatchObject({ state: 'done', stayed: 1 });
+  });
+});
+
+describe('the marker of a folder Onart made, in a models move', () => {
+  const marked = (from: string): void => {
+    put(join(from, OWNED_FOLDER_FILE), '{"made":"2026-01-01T00:00:00.000Z"}');
+    put(join(from, 'loras', OWNED_FOLDER_FILE), '{"made":"2026-01-01T00:00:00.000Z"}');
+  };
+
+  it('marks a new target, carries no marker from the old folder, and clears the old one whole', async () => {
+    const t = await moveWith(() => undefined, marked);
+
+    const made = JSON.parse(readFileSync(join(t.to, OWNED_FOLDER_FILE), 'utf8')) as {
+      made: string;
+    };
+    expect(made.made).not.toBe('2026-01-01T00:00:00.000Z');
+    expect(existsSync(join(t.to, 'loras', OWNED_FOLDER_FILE))).toBe(false);
+    expect(existsSync(t.from)).toBe(false);
+  });
+
+  it('puts no marker into a target that was there', async () => {
+    const t = await moveWith(
+      () => undefined,
+      (from, to) => {
+        marked(from);
+        mkdirSync(to);
+      },
+    );
+
+    expect(existsSync(join(t.to, OWNED_FOLDER_FILE))).toBe(false);
+    expect(readFileSync(join(t.to, 'loras', 'b.bin'), 'utf8')).toBe('weights-b');
   });
 });
 

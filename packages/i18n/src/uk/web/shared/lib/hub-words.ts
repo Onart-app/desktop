@@ -5,7 +5,6 @@ import { frameActions } from '../../features/frame-actions.ts';
 const rateLimited = 'Hugging Face обмежив запити';
 /** A download Hugging Face refused for this account although a token is stored. */
 const denied = 'Hugging Face не дав доступу';
-const activeLlm = 'Стара версія — модель асистента';
 const busy = 'Стару версію зараз використовують';
 const hfLock = 'Потрібен токен Hugging Face';
 
@@ -79,7 +78,6 @@ export const hubWords = {
     exists: 'Файл із такою назвою вже є',
     denied,
     outdated: 'Стару версію не можна замінити',
-    'active-llm': activeLlm,
     busy,
   } as Readonly<Record<string, string>>,
   /** Why a download of any catalog was refused, by the typed `details.reason`. */
@@ -90,7 +88,6 @@ export const hubWords = {
     offline: 'Немає мережі',
     'rate-limited': rateLimited,
     outdated: 'На диску інша версія',
-    'active-llm': activeLlm,
     busy,
     gated: hfLock,
     denied,

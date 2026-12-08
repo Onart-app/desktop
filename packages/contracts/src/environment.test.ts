@@ -11,6 +11,7 @@ describe('preflight problems', () => {
     { kind: 'space', drive: 'E:', needGb: 4 },
     { kind: 'place' },
     { kind: 'resources' },
+    { kind: 'long', path: 'D:\\Studio\\engines\\comfy', max: 100 },
   ];
 
   it('reads the typed list out of error details and drops what it does not know', () => {

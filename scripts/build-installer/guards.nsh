@@ -1,4 +1,4 @@
-; Onart installer guards (the uninstaller must never wipe the gallery).
+; Onart installer guards (the uninstaller deletes the install folder by name, never recursively, and never what the user left unticked).
 ;
 ; electron-builder includes this file (config key nsis.include) ahead of its stock script, and the
 ; stock script calls the macros below. The rules, each pinned by scripts/build-installer/guards.test.ts:
@@ -11,62 +11,77 @@
 ;   2. customRemoveFiles deletes the HKCU Run values that start this install's Onart.exe (autostart),
 ;      whatever their name; an upgrade (--updated) keeps them, because the new install does
 ;      not write them back.
-;   3. customInit sets no default folder: the stock per-user default (%LOCALAPPDATA%\Programs\${PRODUCT_NAME}) stands, an earlier
-;      install keeps its registered folder, and /D= wins over both. No drive letter is ever guessed (a card reader or a
-;      stick can be E:).
-;   4. The directory page refuses a folder that exists, is not empty and holds no earlier Onart
-;      install (.onVerifyInstDir turns the Install button off); a silent install refuses it in
-;      customInit, exit code 2, nothing written. "Earlier Onart install" = the registered
-;      InstallLocation, or a folder with both Onart.exe and its uninstaller, or a folder whose
-;      entries are all leftovers of an earlier uninstall (KEPT_FILES in guards.ts: the shell's pointer
-;      onart-data.json), so a reinstall into the same folder works.
-;   5. The studio's data lives in one root outside the install folder (by default %USERPROFILE%\${PRODUCT_NAME}; the data,
-;      engine, models and gallery folders are under it): nothing here creates, reads or names a folder of it, and the
-;      uninstaller deletes only names it installed. The pointer file onart-data.json is the one thing the app
-;      keeps in the install folder: the app writes it, the installer never installs it, so an upgrade and an uninstall
-;      leave it where it is; only the reinstall allowlist names it.
+;   3. The program goes into <Onart folder>\${ONART_PROGRAM_FOLDER}. A fresh install takes the Onart folder from the folder page
+;      (folders-page.nsh) or, silent, from /D= (else %USERPROFILE%\${PRODUCT_NAME}), with the folder for engines and models at
+;      <Onart folder>\${ONART_HEAVY_FOLDER}. An install of Onart that is registered (its InstallLocation) is updated where it is,
+;      whatever /D= says: an old install in %LOCALAPPDATA%\Programs\${PRODUCT_NAME} keeps its place and its folders. No drive
+;      letter is ever guessed (a card reader or a stick can be E:).
+;   4. A fresh install refuses an Onart folder that is not empty and holds no earlier Onart (the page turns the Install button off
+;      and says why; a silent install quits in customInit, exit code 2, nothing written). "Earlier Onart" = every entry is one an
+;      Onart folder holds (ONART_FOLDER_ENTRIES in guards.ts), a file only Onart writes is there (ONART_FOLDER_MARKS), and its program
+;      folder is empty, holds Onart.exe and its uninstaller, or holds only leftovers of an uninstall (KEPT_FILES: the pointer
+;      onart-data.json). So a reinstall into an Onart folder that kept its data and projects works and uses them as they are.
+;   5. The studio's data lives beside the program in the Onart folder (data, projects; the app finds them by its own layout) and
+;      its engines and models in the folder for them: nothing here creates, reads or names a folder of those, and this script
+;      deletes only names it installed; their folders go only through the uninstall page's script (rule 12). The pointer
+;      file onart-data.json is the one thing the app keeps in the program folder: the app writes it, the installer never installs
+;      it, so an upgrade leaves it where it is, an uninstall leaves it unless the data row is ticked (that script then takes it
+;      with the data folder), and only the reinstall allowlist names it here.
 ;   6. customInstall deletes the copy of the installer that electron-builder's template leaves in
 ;      %LOCALAPPDATA%\<package>-updater (APP_INSTALLER_STORE_FILE; 142 MB, on C:) and that folder: the stock store, which
 ;      nothing of ours reads. The studio's own updater keeps its installers in <root>\data\updates, never there, so this
 ;      clears only the stock store.
 ;
-;   7. customInit refuses a registered InstallLocation whose path lacks ${APP_FILENAME}: the stock
-;      instFilesPre would append "\${APP_FILENAME}" to it, so an install made under another product name
-;      would be left behind with its data, engine and models. Exit code 2, nothing written.
+;   7. customInit refuses a registered InstallLocation whose path neither holds ${APP_FILENAME} nor ends in
+;      \${ONART_PROGRAM_FOLDER}: an install made under another product name would be taken over with its data, engine and
+;      models. Exit code 2, nothing written.
 ;
 ;   8. customRemoveFiles takes the entry `$INSTDIR\resources\cmd` (the folder of the `onart` command's launchers, the studio's
 ;      `commandDir`) out of the user's PATH (HKCU\Environment, kept as REG_EXPAND_SZ) unless the run is an upgrade. A PowerShell
 ;      step: NSIS has no string split, and `setx` would truncate the PATH.
 ;
-;   9. After the removal, customRemoveFiles says where the root stays, in one line: PowerShell reads the pointer
-;      onart-data.json (the root, or an earlier build's data folder) or takes the default root and writes the line to a file;
-;      the uninstaller shows it in a box of its own unless it was started with /S (the explicit /S is read from the command
-;      line). No program the uninstaller starts opens a window: nsExec waits on it with no bound, and a box of another process
-;      is not the uninstaller's to answer. It only reads; it deletes nothing. Not on an upgrade.
+;   9. Before any removal the uninstaller (not an upgrade) stops this install's studio: customCheckAppRunning, which the stock
+;      script runs first, calls the uninstall page's script with `stop`; it runs the bundled launcher with this install's data
+;      folder (down --force, reap, status) and ends what still runs from $INSTDIR by its path, never by a name. When something
+;      still runs, a box says so and the uninstaller quits with nothing removed. The installer keeps the stock check (the macro
+;      is defined for the uninstaller only), and an upgrade's uninstaller waits as the stock one does. The uninstaller's own
+;      finish page says what went and names each folder that stayed (the uninstall page's script writes the list). No program
+;      the uninstaller starts opens a window: nsExec waits on it with no bound, and a box of another process is not the
+;      uninstaller's to answer.
 ;
 ;  10. The uninstaller also deletes the files the stock installer script writes into the install folder (INSTALLER_WRITTEN_FILES in
 ;      guards.ts: uninstallerIcon.ico), by name: any file left there made a reinstall into the folder refuse it as "full".
-;      A folder the installer made is taken away again: when the install went into the default %LOCALAPPDATA%\Programs\${PRODUCT_NAME}
-;      and this install made %LOCALAPPDATA%\Programs (customInit reads its creation time), customInstall notes that in the install's own registry key
-;      (MadeProgramsFolder, which the uninstaller deletes with the key), and customRemoveFiles then runs a plain RMDir of
-;      %LOCALAPPDATA%\Programs: it succeeds only when empty, so a folder other programs use is never touched. A folder that
-;      was there before the install is never removed. Not on an upgrade.
+;      For an old install in the default %LOCALAPPDATA%\Programs\${PRODUCT_NAME}: when this install made %LOCALAPPDATA%\Programs
+;      (customInit reads its creation time), customInstall notes that in the install's own registry key (MadeProgramsFolder, which
+;      the uninstaller deletes with the key), and customRemoveFiles then runs a plain RMDir of %LOCALAPPDATA%\Programs: it succeeds
+;      only when empty, so a folder other programs use is never touched. Not on an upgrade.
 ;
-;  11. When customInit refuses the install (rule 7 or rule 4's silent refusal), it first takes away the default folder
-;      %LOCALAPPDATA%\Programs\${PRODUCT_NAME} that the stock init
-;      made before our checks ran (SetOutPath on the default folder, even when /D= names another): only when its creation
-;      time is this run's (ten minutes) and by a plain RMDir, which succeeds only on an empty folder. An older folder, or
-;      one that holds anything, stays. %LOCALAPPDATA%\Programs goes after it by a plain RMDir when this install made it
-;      too (rule 10's flag).
+;  11. The stock init makes the default folder %LOCALAPPDATA%\Programs\${PRODUCT_NAME} (SetOutPath on it, even when /D= names
+;      another) and %LOCALAPPDATA%\Programs before our checks run. When customInit refuses the install (rule 4's silent refusal,
+;      rule 7) and when a fresh install went into its Onart folder, they are taken away again (OnartDropInitFolder): the default
+;      folder only when its creation time is this run's (ten minutes) and by a plain RMDir, which succeeds only on an empty folder,
+;      Programs after it by a plain RMDir when this install made it too (rule 10's flag). An older folder, or one that holds
+;      anything, stays.
 ;
-;  12. The uninstall wizard's page (uninstall-page.nsh) lists what Onart brought (the engines, the models it downloaded, its caches),
-;      nothing ticked at first, and customRemoveFiles runs the ticked rows first, before the app's own files go (only the rows
-;      scripts/build-installer/uninstall/offer.ts offers; rule 1 stands: no recursive removal of the install folder). A silent
-;      uninstall shows no page and removes only the app; an upgrade (--updated) shows nothing and removes nothing more.
+;  12. The uninstall wizard's page (uninstall-page.nsh) lists the five places of Onart (the program, the pictures and projects, the
+;      data, the engines, the models), every one ticked at first, and customRemoveFiles runs the ticked rows first, before the
+;      app's own files go (only the rows scripts/build-installer/uninstall/offer.ts offers; rule 1 stands: no recursive removal of
+;      the install folder). A silent uninstall shows no page and removes only the app; an upgrade (--updated) shows nothing and
+;      removes nothing more.
 ;
-; The folder checked is the one the stock script will install into: the directory page adds
-; "\${APP_FILENAME}" to a path that does not contain it (instFilesPre in assistedInstaller.nsh); .onVerifyInstDir
-; does the same before it looks. Messages are ASCII on purpose (this file is read as ANSI).
+;  13. A fresh install hands its two folders to the app's first start: customInstall writes them to
+;      $INSTDIR\resources\${ONART_FOLDERS_FILE} (removed with resources; the app reads it once and deletes it), through PowerShell
+;      with the folders in the environment, so any character of a path is data. An update and a run over a registered install
+;      write none.
+;
+;  14. A fresh install notes in its own registry key the Onart folder and the folder for engines and models it found missing or
+;      empty when the folders were taken (MADE_FOLDER_VALUES in guards.ts; an empty one is a folder made with the Browse dialog's
+;      New folder). The uninstaller (not an upgrade) removes each by a plain RMDir after everything else: gone when empty, kept
+;      whole when a row the user unticked, or a file Onart did not write, left something in it. An update (and a run over a registered
+;      install) carries the values over: customInit reads them before the old uninstaller deletes the key, customInstall writes
+;      them back, as rule 10 does with MadeProgramsFolder.
+;
+; Messages are ASCII on purpose (this file is read as ANSI).
 
 !include LogicLib.nsh
 
@@ -74,12 +89,17 @@
 ; a cold PowerShell; after it the uninstall goes on and the details say which step ran out.
 !define ONART_STEP_TIMEOUT_MS 60000
 
-; The text above the folder field of the directory page and the label of the field: LangStrings of the generated include (the translation trees' words).
 !ifndef BUILD_UNINSTALLER
+  ; Rule 7 asks whether a path holds the app's name.
+  !include StrContains.nsh
   ; 1 when this install made %LOCALAPPDATA%\Programs (or an earlier install of ours did): rule 10.
   Var /GLOBAL onartProgramsNew
-  !define MUI_DIRECTORYPAGE_TEXT_TOP "$(onartFolderText)"
-  !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "$(onartFolderDestination)"
+  ; The folders a fresh install chose (the folder page or a silent run's); both "" on an update or a run over a registered install.
+  Var /GLOBAL onartOnart
+  Var /GLOBAL onartHeavy
+  ; The folders this install or an earlier one of ours made or found empty (MADE_FOLDER_VALUES), "" for none: rule 14.
+  Var /GLOBAL onartMadeOnart
+  Var /GLOBAL onartMadeHeavy
 !endif
 
 ; The install is for the current user always: the stock script then shows no install-mode page ("anyone who uses this computer"
@@ -91,44 +111,96 @@
 
 !macro customHeader
   !ifndef BUILD_UNINSTALLER
-    ; In: the folder on the stack. Out: "" when Onart may be installed into it, "full" when it exists,
-    ; is not empty and holds no earlier Onart install.
+    ; Rule 4. In: the Onart folder on the stack. Out: "" when Onart may be installed into it, "full" when it exists, is not empty
+    ; and holds no earlier Onart.
     Function OnartFolderProblem
       Exch $0
       Push $1
       Push $2
       Push $3
+      Push $4
       StrCpy $1 ""
+      StrCpy $4 0
       ${IfNot} ${FileExists} "$0\*.*"
-        Goto onartFolderDone
-      ${EndIf}
-      ReadRegStr $2 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
-      ${If} $2 == $0
-        Goto onartFolderDone
-      ${EndIf}
-      ReadRegStr $2 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
-      ${If} $2 == $0
-        Goto onartFolderDone
-      ${EndIf}
-      ${If} ${FileExists} "$0\${APP_EXECUTABLE_FILENAME}"
-      ${AndIf} ${FileExists} "$0\${UNINSTALL_FILENAME}"
         Goto onartFolderDone
       ${EndIf}
       FindFirst $2 $3 "$0\*.*"
       onartFolderLoop:
-        StrCmp $3 "" onartFolderEmpty
+        StrCmp $3 "" onartFolderListed
         StrCmp $3 "." onartFolderNext
         StrCmp $3 ".." onartFolderNext
-        StrCmp $3 "onart-data.json" onartFolderNext
+        IntOp $4 $4 + 1
+        StrCmp $3 "app" onartFolderNext
+        StrCmp $3 "data" onartFolderNext
+        StrCmp $3 "projects" onartFolderNext
+        StrCmp $3 "local" onartFolderNext
+        StrCmp $3 "engine" onartFolderNext
+        StrCmp $3 "engines" onartFolderNext
+        StrCmp $3 "models" onartFolderNext
         FindClose $2
         StrCpy $1 "full"
         Goto onartFolderDone
       onartFolderNext:
         FindNext $2 $3
         Goto onartFolderLoop
-      onartFolderEmpty:
+      onartFolderListed:
         FindClose $2
+      ${If} $4 == 0
+        Goto onartFolderDone
+      ${EndIf}
+      Push $0
+      Call OnartFolderMarked
+      Pop $2
+      ${If} $2 != 1
+        StrCpy $1 "full"
+        Goto onartFolderDone
+      ${EndIf}
+      Push "$0\${ONART_PROGRAM_FOLDER}"
+      Call OnartProgramProblem
+      Pop $1
       onartFolderDone:
+      StrCpy $0 $1
+      Pop $4
+      Pop $3
+      Pop $2
+      Pop $1
+      Exch $0
+    FunctionEnd
+
+    ; Rule 4. In: an Onart folder on the stack. Out: 1 when it holds a file only Onart writes (ONART_FOLDER_MARKS in guards.ts: the
+    ; data's database, the program or the pointer an uninstall leaves in the program folder, the marker of the projects folder or of
+    ; a project folder in it), else 0: folders of the same names that another program made are not an earlier Onart.
+    Function OnartFolderMarked
+      Exch $0
+      Push $1
+      Push $2
+      Push $3
+      StrCpy $1 1
+      ${If} ${FileExists} "$0\data\studio.db"
+      ${OrIf} ${FileExists} "$0\app\${APP_EXECUTABLE_FILENAME}"
+      ${OrIf} ${FileExists} "$0\app\onart-data.json"
+      ${OrIf} ${FileExists} "$0\projects\.onart-made.json"
+        Goto onartMarkedDone
+      ${EndIf}
+      StrCpy $1 0
+      ${IfNot} ${FileExists} "$0\projects\*.*"
+        Goto onartMarkedDone
+      ${EndIf}
+      FindFirst $2 $3 "$0\projects\*.*"
+      onartMarkedLoop:
+        StrCmp $3 "" onartMarkedListed
+        StrCmp $3 "." onartMarkedNext
+        StrCmp $3 ".." onartMarkedNext
+        ${If} ${FileExists} "$0\projects\$3\.onart-made.json"
+          StrCpy $1 1
+          Goto onartMarkedListed
+        ${EndIf}
+      onartMarkedNext:
+        FindNext $2 $3
+        Goto onartMarkedLoop
+      onartMarkedListed:
+        FindClose $2
+      onartMarkedDone:
       StrCpy $0 $1
       Pop $3
       Pop $2
@@ -136,10 +208,47 @@
       Exch $0
     FunctionEnd
 
-    ; Rule 11: called where customInit refuses. Exit code 1 of PowerShell says the default
-    ; folder was made in the last ten minutes; anything else (older, not there, a failed PowerShell) leaves it. SetOutPath moves
-    ; the installer out of it first. The parent goes after it only when this install made that too (customInit's flag); both
-    ; are plain RMDir, which succeeds only on an empty folder.
+    ; Rule 4. In: the program folder on the stack. Out: "" when it is missing, empty, an earlier install (the executable and its
+    ; uninstaller) or holds only leftovers of an uninstall; "full" otherwise.
+    Function OnartProgramProblem
+      Exch $0
+      Push $1
+      Push $2
+      Push $3
+      StrCpy $1 ""
+      ${IfNot} ${FileExists} "$0\*.*"
+        Goto onartProgramDone
+      ${EndIf}
+      ${If} ${FileExists} "$0\${APP_EXECUTABLE_FILENAME}"
+      ${AndIf} ${FileExists} "$0\${UNINSTALL_FILENAME}"
+        Goto onartProgramDone
+      ${EndIf}
+      FindFirst $2 $3 "$0\*.*"
+      onartProgramLoop:
+        StrCmp $3 "" onartProgramEmpty
+        StrCmp $3 "." onartProgramNext
+        StrCmp $3 ".." onartProgramNext
+        StrCmp $3 "onart-data.json" onartProgramNext
+        FindClose $2
+        StrCpy $1 "full"
+        Goto onartProgramDone
+      onartProgramNext:
+        FindNext $2 $3
+        Goto onartProgramLoop
+      onartProgramEmpty:
+        FindClose $2
+      onartProgramDone:
+      StrCpy $0 $1
+      Pop $3
+      Pop $2
+      Pop $1
+      Exch $0
+    FunctionEnd
+
+    ; Rule 11: called where customInit refuses and after a fresh install went into its Onart folder. Exit code 1 of PowerShell says
+    ; the default folder was made in the last ten minutes; anything else (older, not there, a failed PowerShell) leaves it.
+    ; SetOutPath moves the installer out of it first. The parent goes after it only when this install made that too (customInit's
+    ; flag); both are plain RMDir, which succeeds only on an empty folder.
     Function OnartDropInitFolder
       Push $0
       SetOutPath $TEMP
@@ -154,33 +263,20 @@
       Pop $0
     FunctionEnd
 
-    ; The directory page calls this on every change of the folder; Abort turns the Install button off.
-    Function .onVerifyInstDir
+    ; Rules 13 and 11, after a fresh install's files are in: the two folders go into the handoff file, and the default folder the
+    ; stock init made goes again.
+    Function OnartHandFolders
       Push $0
-      Push $1
-      Push $2
-      StrCpy $0 $INSTDIR
-      onartTrim:
-      StrCpy $1 $0 1 -1
-      ${If} $1 == "\"
-        StrCpy $0 $0 -1
-        Goto onartTrim
+      ; The folders reach PowerShell through the environment: a quote or a `$` in a path is then no part of the script.
+      System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_FOLDERS_FILE", t "$INSTDIR\resources\${ONART_FOLDERS_FILE}")i'
+      System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_ONART", t "$onartOnart")i'
+      System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_HEAVY", t "$onartHeavy")i'
+      nsExec::ExecToLog /TIMEOUT=${ONART_STEP_TIMEOUT_MS} `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "[IO.File]::WriteAllText($$env:ONART_FOLDERS_FILE, (ConvertTo-Json ([ordered]@{ onart = $$env:ONART_ONART; heavy = $$env:ONART_HEAVY })))"`
+      Pop $0
+      ${If} $0 != "0"
+        DetailPrint "The folders for the first start were not written ($0): engines and models start beside the data."
       ${EndIf}
-      ${StrContains} $1 "${APP_FILENAME}" $0
-      ${If} $1 == ""
-        StrCpy $0 "$0\${APP_FILENAME}"
-      ${EndIf}
-      Push $0
-      Call OnartFolderProblem
-      Pop $2
-      ${If} $2 != ""
-        Pop $2
-        Pop $1
-        Pop $0
-        Abort
-      ${EndIf}
-      Pop $2
-      Pop $1
+      Call OnartDropInitFolder
       Pop $0
     FunctionEnd
   !endif
@@ -189,6 +285,7 @@
 !macro customInit
   Push $0
   Push $1
+  Push $2
   ; Rule 10. The stock .onInit has already run SetOutPath on the default folder, which makes %LOCALAPPDATA%\Programs when it is
   ; missing, so "was it there" is read from its creation time: made in the last ten minutes means this install made it.
   ; Exit code 1 says so; anything else (an older folder, a failed PowerShell) says no, and nothing is removed later.
@@ -202,16 +299,24 @@
   ${If} $1 == "1"
     StrCpy $onartProgramsNew 1
   ${EndIf}
+  ; Rule 14: an earlier install's made folders, which the old uninstaller an update runs deletes with the key.
+  ReadRegStr $onartMadeOnart HKCU "${INSTALL_REGISTRY_KEY}" MadeOnartFolder
+  ReadRegStr $onartMadeHeavy HKCU "${INSTALL_REGISTRY_KEY}" MadeHeavyFolder
+  StrCpy $onartOnart ""
+  StrCpy $onartHeavy ""
   ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
   ${If} $0 == ""
     ReadRegStr $0 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
   ${EndIf}
-  ; Rule 7: a registered install folder whose path lacks the app's sub-folder name would get that name
-  ; appended by the stock instFilesPre, hiding the data, engine and models beside it (a folder an
-  ; earlier build with another product name made). It is refused, never appended to.
   ${If} $0 != ""
+    ; Rule 7: a registered install folder that is neither an old layout's (its path holds the app's name) nor a program folder
+    ; of an Onart folder is another product's: it is refused, never taken over.
     ${StrContains} $1 "${APP_FILENAME}" $0
+    StrLen $2 "\${ONART_PROGRAM_FOLDER}"
+    IntOp $2 0 - $2
+    StrCpy $2 $0 "" $2
     ${If} $1 == ""
+    ${AndIf} $2 != "\${ONART_PROGRAM_FOLDER}"
       ${IfNot} ${Silent}
         MessageBox MB_OK|MB_ICONSTOP "An install of an earlier build is registered in $0. Uninstall it first, then run this installer again; nothing was changed."
       ${EndIf}
@@ -219,24 +324,31 @@
       SetErrorLevel 2
       Quit
     ${EndIf}
-  ${EndIf}
-  ${If} ${Silent}
-    StrCpy $0 $INSTDIR
-    onartInitTrim:
-    StrCpy $1 $0 1 -1
-    ${If} $1 == "\"
-      StrCpy $0 $0 -1
-      Goto onartInitTrim
+    ; Rule 3: the registered install is updated where it is.
+    StrCpy $INSTDIR $0
+  ${ElseIf} ${Silent}
+    ; Rule 3: a silent fresh install takes /D= as its Onart folder, else the default one; rule 4 refuses a folder of other files.
+    !insertmacro GetDParameter $1
+    ${If} $1 == ""
+      StrCpy $1 "$PROFILE\${PRODUCT_NAME}"
     ${EndIf}
-    Push $0
-    Call OnartFolderProblem
+    Push $1
+    Call OnartTrimFolder
     Pop $1
-    ${If} $1 != ""
+    Push $1
+    Push "onart"
+    Call OnartJudge
+    Pop $2
+    ${If} $2 != ""
       Call OnartDropInitFolder
       SetErrorLevel 2
       Quit
     ${EndIf}
+    StrCpy $onartOnart $1
+    StrCpy $onartHeavy "$1\${ONART_HEAVY_FOLDER}"
+    Call OnartTakeFolders
   ${EndIf}
+  Pop $2
   Pop $1
   Pop $0
 !macroend
@@ -246,11 +358,32 @@
   ${AndIf} "$INSTDIR" == "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
     WriteRegStr SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MadeProgramsFolder "1"
   ${EndIf}
+  ${If} $onartHeavy != ""
+    Call OnartHandFolders
+  ${EndIf}
+  ${If} $onartMadeOnart != ""
+    WriteRegStr SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MadeOnartFolder "$onartMadeOnart"
+  ${EndIf}
+  ${If} $onartMadeHeavy != ""
+    WriteRegStr SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MadeHeavyFolder "$onartMadeHeavy"
+  ${EndIf}
   !ifdef APP_INSTALLER_STORE_FILE
     Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
     RMDir "$LOCALAPPDATA\${APP_PACKAGE_NAME}-updater"
   !endif
 !macroend
+
+; Rule 9. Defined for the uninstaller only: the installer's pass has no such macro, so the stock script keeps its own check there.
+!ifdef BUILD_UNINSTALLER
+  !macro customCheckAppRunning
+    ${If} ${isUpdated}
+      ; an upgrade's installer has already stopped the old app by the stock check: only a moment for it to let go of its files
+      Sleep 300
+    ${Else}
+      Call un.OnartStopStudio
+    ${EndIf}
+  !macroend
+!endif
 
 !macro customRemoveFiles
   Push $R0
@@ -350,38 +483,14 @@
     ${EndIf}
   ${EndIf}
   ${IfNot} ${isUpdated}
-    ; Rule 9: one line saying where the root stays. PowerShell only finds the folder and writes its path (the folder and the file
-    ; reach it through the environment); the words come from the uninstaller's LangString, in its language, with the path after
-    ; them. The box is the uninstaller's own, owned by its window. A box PowerShell opened would be a window of another
-    ; process, which nsExec waits on with no bound: the progress page would stand still until someone found that box.
-    ; A pointer that cannot be read leaves the file empty: no line is better than a wrong one.
-    ClearErrors
-    ${GetParameters} $R0
-    ${GetOptions} $R0 "/S" $R1
-    ${If} ${Errors}
-      StrCpy $R1 ""
-    ${Else}
-      StrCpy $R1 "1"
+    ; Rule 14: the folders a fresh install made go last, each only when empty (a plain RMDir); the heavy one may lie in the other.
+    ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MadeHeavyFolder
+    ${If} $R0 != ""
+      RMDir "$R0"
     ${EndIf}
-    InitPluginsDir
-    System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_INSTALL_DIR", t "$INSTDIR")i'
-    System::Call 'Kernel32::SetEnvironmentVariable(t "ONART_LINE_FILE", t "$PLUGINSDIR\root-line.txt")i'
-    nsExec::ExecToLog /TIMEOUT=${ONART_STEP_TIMEOUT_MS} `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$f = Join-Path $$env:ONART_INSTALL_DIR 'onart-data.json'; $$r = Join-Path $$env:USERPROFILE '${PRODUCT_NAME}'; if (Test-Path -LiteralPath $$f) { $$r = $$null; try { $$j = Get-Content -LiteralPath $$f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($$j.root) { $$r = [string]$$j.root } elseif ($$j.dataDir) { $$r = [string]$$j.dataDir } } catch { } }; if (-not $$r) { $$r = '' }; [IO.File]::WriteAllText($$env:ONART_LINE_FILE, $$r, [Text.Encoding]::Unicode)"`
-    Pop $R0
-    ${If} $R0 == "timeout"
-      DetailPrint "$(onartUnRootLineTimedOut)"
-    ${EndIf}
-    ; The folder is read from the file in UTF-16 (past its BOM): a root outside ASCII would come through the console mangled.
-    ${If} $R1 != "1"
-      FileOpen $R2 "$PLUGINSDIR\root-line.txt" r
-      ${If} $R2 != ""
-        FileSeek $R2 2 SET
-        FileReadUTF16LE $R2 $R3
-        FileClose $R2
-        ${If} $R3 != ""
-          MessageBox MB_OK|MB_ICONINFORMATION "$(onartUnRootLine) $R3" /SD IDOK
-        ${EndIf}
-      ${EndIf}
+    ReadRegStr $R0 SHELL_CONTEXT "${INSTALL_REGISTRY_KEY}" MadeOnartFolder
+    ${If} $R0 != ""
+      RMDir "$R0"
     ${EndIf}
   ${EndIf}
   Pop $R7

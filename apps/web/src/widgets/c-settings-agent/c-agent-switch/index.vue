@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { w } from '../../../shared/i18n/index.ts';
+import { PHONE_QUERY, useMediaQuery } from '../../../shared/lib/index.ts';
 import { computed } from 'vue';
 
 import { CFacts, CIconButton, CSettingRow, CSwitch } from '../../../shared/ui/index.ts';
@@ -37,6 +38,8 @@ const props = withDefaults(
   },
 );
 defineEmits<{ pick: [on: boolean]; retry: [] }>();
+// on the phone the note's facts take the lines they need: a narrow row cuts no word of the reason
+const phone = useMediaQuery(PHONE_QUERY);
 
 /** The one value cell of the read form: the server's state while it has one («Працює», «Запускається»), else the switch's «Увімкнено» / «Вимкнено»; the rest of a failure's words is its tooltip. */
 const fact = computed(() => {
@@ -70,7 +73,7 @@ const fact = computed(() => {
           aria-hidden="true"
           data-testid="agent-state-dot"
         ></span>
-        <c-facts :parts="note.parts" />
+        <c-facts :parts="note.parts" :wrap="phone" />
       </span>
     </template>
     <span class="c-agent-switch__controls">
@@ -107,6 +110,9 @@ const fact = computed(() => {
   min-width: 0
   overflow: hidden
   white-space: nowrap
+  +phone
+    overflow: visible
+    white-space: normal
 
 // the queue pill's dot, lit: the server is working
 .c-agent-switch__dot

@@ -2,7 +2,7 @@
 // widget's (`widgets/c-settings-transfer`).
 
 export {
-  followTransfer,
+  followFileAct,
   useNoteTransfer,
   useTransferContents,
   useTransferStatus,

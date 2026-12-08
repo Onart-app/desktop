@@ -23,6 +23,8 @@ interface Rows {
   view: Ref<EnvironmentView | null>;
   llama: Ref<LlamaView | null>;
   localOn: Ref<boolean>;
+  /** The engine whose download or update waits for the other engine's run, or null. */
+  waiting: Ref<'comfy' | 'llama' | null>;
   press: () => void;
   pressLlama: () => void;
 }
@@ -51,7 +53,7 @@ export function useEngineLines(rows: Rows): ComputedRef<EngineLine[]> {
         return now.moves;
     }
   });
-  return computed(() => {
+  const lines = computed<EngineLine[]>(() => {
     const now = rows.view.value;
     if (now === null) {
       return [];
@@ -84,4 +86,16 @@ export function useEngineLines(rows: Rows): ComputedRef<EngineLine[]> {
           },
         ];
   });
+  // a press that waits for the other engine's run: its row says so at once, and its button is the «Зупинити» that takes it out of the line
+  return computed(() =>
+    lines.value.map((line) =>
+      line.engine === rows.waiting.value
+        ? {
+            ...line,
+            words: w().web.entities.environment.waiting,
+            view: { ...line.view, action: null, meta: null, stop: true },
+          }
+        : line,
+    ),
+  );
 }

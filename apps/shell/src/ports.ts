@@ -7,8 +7,6 @@ import type { WindowWebPreferences } from './guards.ts';
 import type { ShellLog } from './shell-log.ts';
 import type { TrayActionId, TrayMenuItem } from './tray-menu.ts';
 import type {
-  DataFolderRefusalReason,
-  DataFolderVerdict,
   FrameId,
   Health,
   JobId,
@@ -341,17 +339,6 @@ export interface StudioApiPort {
    */
   dragPath(id: FrameId): Promise<string | undefined>;
   /**
-   * `settings.dataFolderCheck`: the server's verdict on a folder as the app's data folder.
-   * The shell asks right before it writes the pointer; rejects when the server does not answer.
-   */
-  dataFolderCheck(path: string): Promise<DataFolderVerdict>;
-  /**
-   * `system.switchDataFolder`: the server serves `path` from now on, in the same process; the old folder is back in force when the
-   * new one does not open (`failed`). A server whose answer never came (a timeout, a dropped connection) is `unanswered`: it may
-   * have switched all the same.
-   */
-  switchDataFolder(path: string): Promise<SwitchAnswer>;
-  /**
    * `update.status`, reduced to why the studio is stopping once its act says `stopping`: the installer's file name once the «Оновити»
    * act has handed the studio over (in the updates folder, checked, the copies taken), or `other-copy` when it stops to make way for
    * the other copy of Onart; undefined while it does not stop or when the server does not answer.
@@ -384,19 +371,6 @@ export interface InstallerPort {
   start(file: string, args: readonly string[]): Promise<void>;
 }
 
-/** What `system.switchDataFolder` came to: the studio serves the folder, why it still serves the old one, or no answer at all. */
-export type SwitchAnswer =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      /**
-       * `busy`: work or a session is under way; `invalid`: the server's judge refused (`why`); `failed`: the folder did not open and
-       * the old one is back in force; `unanswered`: no answer came, so which folder the server serves is not known.
-       */
-      readonly reason: 'busy' | 'invalid' | 'failed' | 'unanswered';
-      readonly why?: DataFolderRefusalReason;
-    };
-
 /**
  * The look for the data folder at start-up, synchronous: it runs in the main script's
  * first tick, before Chromium fixes its profile folder and reads its switches (a folder set
@@ -410,6 +384,8 @@ export interface DataFolderLookPort {
   readText(file: string): string | undefined;
   /** Whether `path` is an existing folder; throws when it cannot be checked. */
   isFolder(path: string): boolean;
+  /** Whether `path` is an existing file, whatever its size (it is never read); throws when it cannot be checked. */
+  isFile(path: string): boolean;
   /** Creates `path` and any missing parents; nothing happens when it exists. */
   makeFolder(path: string): void;
 }
@@ -486,7 +462,7 @@ export interface LauncherRunnerPort {
    * (only the child it started) and answers `timedOut`.
    */
   run(
-    command: 'up' | 'down' | 'status' | 'reap',
+    command: 'up' | 'down' | 'status' | 'reap' | 'report',
     args: readonly string[],
     timeoutMs: number,
   ): Promise<LauncherRun>;

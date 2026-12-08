@@ -56,9 +56,10 @@ export interface HubFileRow {
   reveal?: boolean | undefined;
   /**
    * The file is here and may be deleted, whoever placed it: the slot holds the icon button `trash` «Видалити» (`remove`); `blocked` is the reason it
-   * cannot work now («Модель асистента»): the button reads in the tertiary tone, takes no press, and its tooltip adds the reason.
+   * cannot work now («Завантажується»): the button reads in the tertiary tone, takes no press, and its tooltip adds the reason; `hint` is its tooltip
+   * when the press does more than delete («Видалити · обраним стане Q4_K_M»).
    */
-  remove?: { blocked: string | null } | undefined;
+  remove?: { blocked: string | null; hint?: string | undefined } | undefined;
   /**
    * A model page's file row, a choice among the variants of a role: the variant's word fills a column of its own after the fit bar, the crown or the mark stands
    * right after it, and `size` or `word` stand in one column (`size` empty while a state word shows). The `path` tooltip lies on the name
@@ -98,6 +99,9 @@ const emit = defineEmits<{
   copy: [path: string];
 }>();
 defineSlots<{ controls?: (props: { row: HubFileRow }) => unknown }>();
+
+/** Why a chosen row's fill passes the list's inset, for the edge measure. */
+const CHOSEN_EDGE = "a chosen row's fill hangs out by the inset so its words stay on the line";
 
 /** The list is a choice among variants: its rows line up in columns. */
 const picker = computed(() => props.files.some((row) => row.variant !== undefined));
@@ -162,6 +166,7 @@ const keep = (key: string) => (el: unknown) => {
           ? 'the fit bar is one text line tall, the memory tag a line and a half; both stand on the row axis'
           : undefined
       "
+      :data-edge-free="row.chosen === true ? CHOSEN_EDGE : undefined"
       @click="press(row, $event)"
       @keydown.self.enter.space.prevent="press(row, $event)"
     >
@@ -291,6 +296,7 @@ const keep = (key: string) => (el: unknown) => {
               class="c-hub-files__remove"
               icon="trash"
               :label="w().common.delete"
+              :hint="row.remove.hint"
               :reason="row.remove.blocked ?? undefined"
               :data-testid="`${testPrefix}-file-delete`"
               @click="emit('remove', row.path)"
@@ -430,12 +436,12 @@ const keep = (key: string) => (el: unknown) => {
     color: accent()
 
 // a model page's choice: one grid for the list, every row a subgrid of it, so the variant words, the names and the sizes line up whatever they hold.
-// Columns: fit bar (no width where no row has one), the head (the variant word and, right after it, the crown or the mark), name, size or state word, the
-// 32 px slot. The gap after a cell is the cell's own margin, so a column no row fills takes no room. A row is the choice: the chosen one stands on the
-// surface lifted once, a pickable one lifts under the pointer
+// Columns: fit bar (no width where no row has one), the head (the variant word and, right after it, the crown or the mark), the memory tag, name, size
+// or state word, the 32 px slot. The gap after a cell is the cell's own margin, so a column no row fills takes no room. A row is the choice: the chosen
+// one stands on the surface lifted once, a pickable one lifts under the pointer
 .c-hub-files_picker
   display: grid
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto
   padding-inline: space(2)
 
 .c-hub-files_picker .c-hub-files__file
@@ -500,8 +506,16 @@ const keep = (key: string) => (el: unknown) => {
     width: size(icon-sm)
     height: size(icon-sm)
 
-.c-hub-files_picker .c-hub-files__title
+// the memory tag right after the head, in a column of its own so the tags line up and the names after them too
+.c-hub-files_picker .c-hub-files__need
   grid-column: 3
+  grid-row: 1
+  justify-self: start
+  margin-inline-end: space(2)
+
+.c-hub-files_picker .c-hub-files__title
+  grid-column: 4
+  grid-row: 1
   margin-inline-end: space(2)
 
 // the end group stops being a box: its word and size share one column (the size is empty while a state word shows), the slot is the last
@@ -510,7 +524,7 @@ const keep = (key: string) => (el: unknown) => {
 
 .c-hub-files_picker .c-hub-files__word,
 .c-hub-files_picker .c-hub-files__size
-  grid-column: 4
+  grid-column: 5
   grid-row: 1
   justify-self: end
   margin-inline-end: space(2)
@@ -522,13 +536,13 @@ const keep = (key: string) => (el: unknown) => {
     +tone(3)
 
 .c-hub-files_picker .c-hub-files__slot
-  grid-column: 5
+  grid-column: 6
   grid-row: 1
   justify-self: end
 
 // the download button takes the size column and the slot's together
 .c-hub-files_picker .c-hub-files__act
-  grid-column: 4 / 6
+  grid-column: 5 / 7
   grid-row: 1
   justify-self: end
 

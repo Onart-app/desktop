@@ -55,4 +55,12 @@ describe('help budgets', () => {
     expect(commands.length).toBeGreaterThan(0);
     expect(faults).toEqual([]);
   });
+
+  it('no help text speaks of a person: the reader is the user', () => {
+    const person = /\b(he|him|his|himself|she|her|hers|herself)\b/i;
+    const faults = commands
+      .filter((command) => person.test(helpFor(command)))
+      .map((command) => `${nameOf(command)}: ${person.exec(helpFor(command))?.[0] ?? ''}`);
+    expect(faults).toEqual([]);
+  });
 });

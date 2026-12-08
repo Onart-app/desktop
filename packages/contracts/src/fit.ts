@@ -36,9 +36,51 @@ export function ramSpillMb(ramTotalMb: number | null | undefined): number {
   return known(ramTotalMb) && ramTotalMb > 0 ? ramTotalMb / 2 : 0;
 }
 
+/** Where a model's need falls: the card's reserve and budget, the part in VRAM, the RAM room and the part in it, and what fits neither. MiB. */
+export interface FitSplit {
+  /** What the card keeps for the desktop and the driver: {@link VRAM_RESERVE_MB}, or the whole card when it is smaller. */
+  readonly reserveMb: number;
+  /** What the card gives the model: its total less the reserve. */
+  readonly budgetMb: number;
+  /** The part of the need that sits in VRAM. */
+  readonly vramNeedMb: number;
+  /** The RAM the model may spill into ({@link ramSpillMb}). */
+  readonly ramRoomMb: number;
+  /** The part of the need that sits in RAM. */
+  readonly ramNeedMb: number;
+  /** What fits neither memory. */
+  readonly shortMb: number;
+}
+
 /**
- * The one fit judgement of the studio, pure. With `B` = the GPU's total − {@link VRAM_RESERVE_MB} and `R` =
- * {@link ramSpillMb} (half the RAM): `full` when the need is at most `B`, `partial` when it is at most `B + R`, `none`
+ * Splits a need over the card and the RAM: the VRAM takes what its budget holds, the RAM what is left up to its room, the rest is
+ * short. The one place that divides a need; {@link fitTier} reads its answer and the fit card draws its bars from it, so the tier
+ * and the bars cannot disagree. The figures must be known and non-negative (a caller judges that first, as `fitTier` does).
+ */
+export function fitSplit(input: {
+  readonly needMb: number;
+  readonly gpuTotalMb: number;
+  readonly ramTotalMb: number | null | undefined;
+}): FitSplit {
+  const { needMb, gpuTotalMb } = input;
+  const reserveMb = Math.min(VRAM_RESERVE_MB, gpuTotalMb);
+  const budgetMb = gpuTotalMb - reserveMb;
+  const vramNeedMb = Math.min(needMb, budgetMb);
+  const ramRoomMb = ramSpillMb(input.ramTotalMb);
+  const ramNeedMb = Math.min(needMb - vramNeedMb, ramRoomMb);
+  return {
+    reserveMb,
+    budgetMb,
+    vramNeedMb,
+    ramRoomMb,
+    ramNeedMb,
+    shortMb: needMb - vramNeedMb - ramNeedMb,
+  };
+}
+
+/**
+ * The one fit judgement of the studio, pure, read off {@link fitSplit}: `full` when the card's budget (its total less
+ * {@link VRAM_RESERVE_MB}) holds the need, `partial` when the RAM room ({@link ramSpillMb}, half the RAM) takes the rest, `none`
  * beyond, and `unknown` when the GPU or the need is not known (or the need is negative). The diffusion model's own VRAM is
  * not subtracted: the GPU lease frees it before an LLM call.
  */
@@ -47,11 +89,11 @@ export function fitTier(input: FitInput): FitTier {
   if (!known(needMb) || needMb < 0 || !known(gpuTotalMb) || gpuTotalMb <= 0) {
     return 'unknown';
   }
-  const vram = gpuTotalMb - VRAM_RESERVE_MB;
-  if (needMb <= vram) {
-    return 'full';
+  const split = fitSplit({ needMb, gpuTotalMb, ramTotalMb });
+  if (split.shortMb > 0) {
+    return 'none';
   }
-  return needMb <= vram + ramSpillMb(ramTotalMb) ? 'partial' : 'none';
+  return split.ramNeedMb > 0 ? 'partial' : 'full';
 }
 
 /**

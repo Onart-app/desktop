@@ -12,6 +12,7 @@ import CKbd from '../c-kbd/index.vue';
 import {
   afterPointerMoves,
   claimTooltip,
+  menuCoversTarget,
   noteTooltipClosed,
   pointerIsStill,
   releaseTooltip,
@@ -75,6 +76,10 @@ let liftTimer = 0;
 let stopWaiting: (() => void) | undefined;
 
 async function show(touch: boolean): Promise<void> {
+  if (menuCoversTarget(props.target)) {
+    hide();
+    return;
+  }
   byTouch.value = touch || isPhone();
   byFinger.value = touch;
   claimTooltip(hide);

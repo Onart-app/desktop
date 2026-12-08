@@ -43,6 +43,7 @@ const jobFor = (part: string): Job => ({
     folder: 'vae',
   },
   name: 'm.safetensors',
+  root: dir,
   dir,
   target: join(dir, 'm.safetensors'),
   part,

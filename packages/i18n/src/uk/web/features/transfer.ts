@@ -1,11 +1,15 @@
 import { count } from '../../../plural.ts';
 import { common } from '../../common.ts';
+import { tray } from '../../shell/tray.ts';
 
 import { conflictLines } from '../shared/lib/conflict-lines.ts';
 import { hubWords } from '../shared/lib/hub-words.ts';
 import { cParamsPanel } from '../widgets/c-params-panel.ts';
 import { cSettingsDisk } from '../widgets/c-settings-disk.ts';
 import { cTopBar } from '../widgets/c-top-bar.ts';
+import { environment } from '../entities/environment.ts';
+import { memory } from '../entities/memory.ts';
+import { storage } from '../entities/storage.ts';
 import { workspace } from '../entities/workspace.ts';
 import { pSettings } from '../pages/p-settings.ts';
 
@@ -14,9 +18,9 @@ const exportWord = 'Експорт';
 /** The one word of the button of the file's reading, and of the progress line of it. */
 const importWord = 'Імпорт';
 
-/** The Ukrainian words of `web/features/transfer`: the four acts under «Можна звільнити» in «Дисковий простір» that move the settings and a gallery to another PC. */
+/** The Ukrainian words of `web/features/transfer`: the four acts of the row after the main block of «Дисковий простір» that move the settings and a gallery to another PC. */
 export const transfer = {
-  /** The label over the two rows. */
+  /** The name of the row of the two cells (read by a screen reader; the cells' own titles stand on screen). */
   title: 'Перенести на інший ПК',
   settings: {
     title: common.settings,
@@ -116,9 +120,43 @@ export const transfer = {
   /** Why an export or import did not end well, by the studio's cause. */
   failed: {
     cancelled: cTopBar.downloads.stopped,
-    room: 'Не вдалося: забракло місця на диску',
+    room: tray.reportFailed.room,
     format: 'Не вдалося: файл не з Onart або пошкоджений',
     copy: 'Не вдалося: файли не скопіювались',
+  },
+  /** The row of the support report in «Застосунок»: its title and fact, the ask before the file is written and the phone's line. */
+  report: {
+    title: tray.supportReport,
+    sub: 'Один файл із журналами, щоб знайти збій',
+    askTitle: 'Експорт звіту',
+    askHint: 'Без ключів і картинок, шляхи тек лишаються',
+    /** The bar's step while the file is being gathered. */
+    gathering: 'Збираю звіт…',
+    logs: storage.places.logs,
+    /** The logs by the part of Onart that writes each. */
+    parts: {
+      studio: 'Студія',
+      shell: 'Вікно',
+      launcher: 'Запуск',
+      engine: memory.engine.title,
+      assistant: common.assistant,
+      installer: environment.installingBare,
+    },
+    /** A log longer than the bound: the newest part stays, `kept` of `whole`. */
+    cut: (kept: string, whole: string): string => `останні ${kept} з ${whole}`,
+    versions: 'Версії',
+    versionsHint: 'Onart, рушій, Python, драйвер',
+    hardware: 'Залізо',
+    jobs: 'Останні завдання й помилки',
+    jobsHint: (n: number, days: number): string =>
+      `${String(n)} за ${String(days)} ${count('uk', days, { one: 'день', few: 'дні', many: 'днів' })}`,
+    /** The phone's line: the browser holds the file. */
+    downloaded: (size: string, file: string): string => `Завантажено ${size}: ${file}`,
+    /** Why a report was not written when the disk had room: a file it gathers could not be read, or its own file could not be written. */
+    failed: {
+      read: tray.reportFailed.read,
+      write: tray.reportFailed.write,
+    },
   },
   /** What a refused start is told by, by the reason the studio gave. */
   refused: {

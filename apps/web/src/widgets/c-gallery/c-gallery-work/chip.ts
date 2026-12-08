@@ -1,3 +1,5 @@
+import { fractionPercent } from '../../../shared/lib/index.ts';
+
 /** What a working tile knows that decides its chip and its middle. */
 export interface WorkFacts {
   /** The request makes more than one frame. */
@@ -35,7 +37,7 @@ export interface WorkView {
  * too narrow for a part drops it by its own width, not here.
  */
 export function workView(facts: WorkFacts): WorkView {
-  const percent = facts.progress === null ? null : Math.floor(facts.progress * 100);
+  const percent = facts.progress === null ? null : fractionPercent(facts.progress);
   const stateInChip = percent === null && facts.picture;
   return {
     place: facts.several,

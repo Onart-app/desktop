@@ -20,6 +20,13 @@ export const DOWNLOAD_PROGRESS = {
   percent: PercentSchema,
 } as const;
 
+/**
+ * How far the whole download a file belongs to is, in the one figure every surface shows for it: the studio sums the bytes of
+ * the owner's (a model's) files that were queued, are running or finished since its queue was last empty, so a file already on disk
+ * is in no side of it, and `percent` is the studio's own. A surface says this figure and never adds files up.
+ */
+export const DownloadRunSchema = z.object(DOWNLOAD_PROGRESS);
+
 /** Why a download failed: a `reason` slug (`low-disk`, `network`, …) and one human line. */
 export const DownloadErrorSchema = z.object({
   reason: z.string().min(1),

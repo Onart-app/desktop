@@ -60,9 +60,13 @@ export const cTopBar = {
     clear: 'Очистити чергу',
     resume: 'Продовжити чергу',
     pause: 'Пауза черги',
+    /** The two buttons under the top block's line: what a press does, in one word each (the long words above are their tooltips). */
+    pauseButton: common.pause,
+    resumeButton: common.resume,
     now: cPreview.crop.now,
-    finished: 'Готово',
-    totalFrames: 'Усього кадрів',
+    finished: common.done,
+    /** The accessible name of the whole queue's segmented line. */
+    progress: 'Хід черги',
     maintenance: 'Обслуговування',
     cancelRequest: 'Зняти запит',
     /** The tooltips of − and + on a queued request's row. */
@@ -75,9 +79,9 @@ export const cTopBar = {
     /** «3 помилки»: a turn's errors. */
     errors: (n: number): string =>
       `${String(n)} ${count('uk', n, { one: 'помилка', few: 'помилки', many: 'помилок' })}`,
-    /** The popover's total line: «Усього 7 з 24 кадрів». */
-    total: (args: { done: number; frames: number; noun: string }): string =>
-      `Усього ${String(args.done)} з ${String(args.frames)} ${args.noun}`,
+    /** The top block's total line: «Усього 7 з 24» (the queue holds any kind of work, so no word for what is counted). */
+    total: (args: { done: number; frames: number }): string =>
+      `Усього ${String(args.done)} з ${String(args.frames)}`,
   },
   /** The state word of a call to the local assistant, the popover row's second line (the waiting words are the frame's). */
   llm: {
@@ -108,7 +112,7 @@ export const cTopBar = {
     builds: (n: number): string =>
       `${String(n)} ${count('uk', n, { one: 'збірка', few: 'збірки', many: 'збірок' })}`,
     /** The window's row that opens the section with those builds ticked. */
-    oldBuilds: 'Старі збірки рушіїв',
+    oldBuilds: 'Старі збірки та кеш рушія',
     /** The window's row of the trashes. */
     trash: project.trash,
     /** The trash row's second line: when its oldest frame went in (`day` is a day already in words). */

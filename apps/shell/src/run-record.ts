@@ -80,21 +80,14 @@ export const readRunRecord = async (file: string): Promise<RecordRead> => {
   return typeof text === 'string' ? parseRecord(text) : text;
 };
 
-/** A data folder, or where to read the one in force now: it moves when the studio switches to another folder. */
-export type FolderRef = string | (() => string);
-
-/** The folder a {@link FolderRef} names now. */
-export const folderNow = (folder: FolderRef): string =>
-  typeof folder === 'string' ? folder : folder();
-
-/** The record of the studio whose data folder is `dataDir` (read at each call when it is a function). */
+/** The record of the studio whose data folder is `dataDir`. */
 export const fileRunRecord = (
-  dataDir: FolderRef,
+  dataDir: string,
   look: ProcessLook = nodeProcessLook,
 ): RunRecordPort => ({
-  state: async () => recordState(await readRunRecord(runRecordFile(folderNow(dataDir))), look),
+  state: async () => recordState(await readRunRecord(runRecordFile(dataDir)), look),
   livePort: async () => {
-    const read = await readRunRecord(runRecordFile(folderNow(dataDir)));
+    const read = await readRunRecord(runRecordFile(dataDir));
     return read.kind === 'record' && (await recordState(read, look)) === 'alive'
       ? read.port
       : undefined;

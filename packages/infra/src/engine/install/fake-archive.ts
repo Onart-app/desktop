@@ -160,18 +160,41 @@ export const fakePinFiles = (): Record<string, string> => ({
 });
 
 /**
- * A `fetch` that serves the fake archives by their URL and answers 404 to any other; `archives` replaces the bytes of a URL
- * (a repacked archive, a changed file).
+ * The bytes of a file of the fixture's Python pin and file lists: its own name as text, which is what those lists hash. Any other
+ * URL has none.
+ */
+const fixtureFileBytes = (url: string): Buffer | undefined =>
+  /^https:\/\/(files|mirror)\.example\//.test(url)
+    ? Buffer.from(decodeURIComponent(url.slice(url.lastIndexOf('/') + 1)))
+    : undefined;
+
+/**
+ * A `fetch` that serves the fake archives by their URL, and the files of the fixture's Python pin and file lists, and answers 404 to
+ * any other; `archives` replaces the bytes of a URL (a repacked archive, a changed file).
  */
 export const fakeFetch =
   (archives: Readonly<Record<string, Buffer>> = {}): typeof fetch =>
   (input) => {
     const url = input instanceof Request ? input.url : String(input);
     const known = [FAKE_COMFY, FAKE_PACK].find((source) => source.url === url);
-    const bytes = archives[url] ?? known?.archive;
+    const bytes = archives[url] ?? known?.archive ?? fixtureFileBytes(url);
     return Promise.resolve(
       bytes === undefined
         ? new Response('not found', { status: 404 })
         : new Response(new Uint8Array(bytes), { status: 200 }),
     );
+  };
+
+/**
+ * A `fetch` that serves what an install of the fake engine asks for (the fake archives and the files of the fixture's Python pin and
+ * file lists, as {@link fakeFetch} does) and hands every other request to `other` (a test's own fake network).
+ */
+export const withFakeArchives =
+  (other: typeof fetch): typeof fetch =>
+  (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const ours =
+      [FAKE_COMFY, FAKE_PACK].some((source) => source.url === url) ||
+      fixtureFileBytes(url) !== undefined;
+    return ours ? fakeFetch()(input, init) : other(input, init);
   };

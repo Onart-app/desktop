@@ -34,7 +34,11 @@ const props = withDefaults(
 
 /** The parts in the order they stand; with `wrap` and `keep` the last `keep` of them are one unbreakable group. */
 const groups = computed(() => {
-  const entries = props.parts.map((part, index) => ({ part, index }));
+  const entries = props.parts.map((part, index) => ({
+    part,
+    index,
+    marked: index >= props.marksFrom && index < props.marksFrom + props.marks,
+  }));
   const size = props.wrap && !props.fit ? Math.min(props.keep, entries.length) : 0;
   if (size < 2) {
     return entries.map((entry) => ({ key: entry.index, together: false, entries: [entry] }));
@@ -122,7 +126,7 @@ onBeforeUnmount(() => {
       :class="{ 'c-facts__group_together': group.together }"
     >
       <span
-        v-for="{ part, index } in group.entries"
+        v-for="{ part, index, marked } in group.entries"
         :key="`${String(index)}:${part}`"
         class="c-facts__item"
       >
@@ -131,7 +135,7 @@ onBeforeUnmount(() => {
           class="c-facts__part"
           :class="{
             'c-facts__part_fluid': !wrapped && index === fluid,
-            'c-facts__part_mark': index >= marksFrom && index < marksFrom + marks,
+            'c-facts__part_mark': marked,
           }"
           data-part
         >

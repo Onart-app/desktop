@@ -424,7 +424,7 @@ export async function llmInstallCommand(
   );
 }
 
-/** `onart llm remove <id> --yes` (`llm.delete`): an installed GGUF the studio downloaded, held for 60 s. */
+/** `onart llm remove <id> --yes` (`llm.delete`): an installed GGUF the studio downloaded, held for 60 s; the studio moves a choice that named it. */
 export async function llmRemoveCommand(
   ctx: StudioContext,
   id: string,

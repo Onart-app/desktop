@@ -1,3 +1,4 @@
+import type { ActDownloads } from './act-downloads.ts';
 import type { AnonymousScope } from './anonymous-scope.ts';
 import type { SpendSide } from './cloud-spend.ts';
 import type { ModelDeletionRoutes } from './model-deletion.ts';
@@ -82,6 +83,8 @@ export interface RouterContext {
   llmHub: LlmHubRoutes;
   /** `helpers.list | facets | detail | download | cancel | openFolder`. */
   helperHub: HelperHubRoutes;
+  /** The acts' files on the download chain (the update's installers, the engines' archives and zips): `models.downloads` lists them. */
+  actDownloads: ActDownloads;
   /** `models.catalog | catalogFacets | detail`. */
   diffusionHub: DiffusionHubRoutes;
   /** `models.endedDownloads | dismissFailed | deleteLeftover`. */
@@ -108,8 +111,6 @@ export interface RouterContext {
   /** Hears what each helper call's `<loras>` block came to: one log line, no card text. */
   onLorasBlock: (info: LorasBlockReport) => void;
   shutdown: (reason?: ShutdownReason) => ShutdownResult;
-  /** Serves another data folder in this process and answers its config (`createApp`'s `switchFolder`); behind the judge and the busy check. */
-  switchDataFolder: (dataDir: string) => Promise<StudioConfig>;
   /** Hears a job of the anonymous session its engine could not forget: the session's own log. */
   onForgetFailed: (jobId: JobId, error: unknown) => void;
   /** What an agent may not reach: the one scope the router, the logs and the work side share. */

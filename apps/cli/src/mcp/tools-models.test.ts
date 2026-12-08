@@ -149,6 +149,7 @@ describe('models', () => {
         received: 0,
         total: 100,
         percent: 0,
+        run: { received: 0, total: 100, percent: 0 },
       },
     ];
     const leftovers = [

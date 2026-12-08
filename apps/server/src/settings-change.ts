@@ -10,6 +10,7 @@ import { engineFile, engineFlagsRefusal } from './settings-engine.ts';
 import { historyFile } from './settings-history.ts';
 import { keysFile } from './settings-hotkeys.ts';
 import { llmFlagsRefusal, llmFlagWords, llmRecommended, localSection } from './settings-llm.ts';
+import { llmServersFile, SERVER_KEYS, withoutKeys } from './settings-llm-servers.ts';
 import { memoryFile, memoryPatchRefusal, memorySettingsOf } from './settings-memory.ts';
 import type { PartTypeOf } from './settings-memory.ts';
 import { modelsFile, paramsRefusal, variantRefusal } from './settings-models.ts';
@@ -103,20 +104,19 @@ const networkFile = (
   ...given(patch?.port, (port) => ({ ports: applyPatch(root.ports, { server: port }) })),
 });
 
-/** The `llm` section of `config.json` after a change. */
+/** The `llm` section of `config.json` after a change: the assistant's servers by `llmServersFile`, the rest key by key. */
 const llmFile = (
   stored: unknown,
   patch: LlmPatch,
   recommended: Recommended,
 ): Record<string, unknown> => {
-  const { local, flags, sampling, monthlyLimit, ...rest } = patch;
-  const base = applyPatch(stored, {
-    ...rest,
+  const { local, flags, monthlyLimit } = patch;
+  const base = applyPatch(llmServersFile(stored, patch), {
+    ...withoutKeys(patch, [...SERVER_KEYS, 'local', 'flags', 'monthlyLimit']),
     // the flags are stored as one line of single-spaced words; an empty line forgets them
     ...given(flags, (line) => ({ flags: llmFlagWords(line).join(' ') })),
     // a limit set to `null`, and a sampling with no value left, are forgotten as an empty text is
     ...given(monthlyLimit, (limit) => ({ monthlyLimit: limit ?? '' })),
-    ...given(sampling, (set) => ({ sampling: Object.keys(set).length === 0 ? '' : set })),
   });
   return local === undefined
     ? base

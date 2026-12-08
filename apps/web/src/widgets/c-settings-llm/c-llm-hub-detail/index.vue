@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { w } from '../../../shared/i18n/index.ts';
+import { chosenQuantOf, quantsOfModel, storedQuantOf } from '@onart/contracts';
 import { computed } from 'vue';
 
 import {
@@ -11,11 +12,15 @@ import {
   modelsOf,
   projectorRows,
   quantRows,
+  useHelperChoice,
   useLlmHubDetail,
 } from '../../../entities/llm/index.ts';
+import { NEXT_TASK } from '../../../entities/model-files/index.ts';
 import {
   CDeleteAsks,
-  removeAt,
+  fateHint,
+  fateToast,
+  quantFate,
   removeVision,
   useModelDelete,
   useRepoDelete,
@@ -38,6 +43,7 @@ import {
   CHubDownloads,
   CHubSection,
   pageRow,
+  showToast,
   stillCard,
 } from '../../../shared/ui/index.ts';
 import CLlmParams from '../c-llm-params/index.vue';
@@ -54,7 +60,10 @@ import type { LlmInstalled, LlmModelOverrides, LlmModelOverridesPatch } from '@o
  * «Видалити» —, pictures, «Опис») with «Кванти» (36 px rows: the label, «рекомендований», whether it fits, «≈ 4,4GB VRAM», the size, the word, one slot; the studio's order, the biggest first; a split file «не підтримується», no slot),
  * «Зір» (the projectors, the studio's pick «типовий») and, while a model of the repo is on this PC, «Параметри» (`c-llm-params` of the one that answers the helper, else the biggest) on the page's settings sub-page (the `settings` slot, behind the status row's «Налаштувати»; the GPU / CPU choice has no other home, so it stays there; `tune` opens the page on it). «покладено вручну» is the status row's icon (`placed`). The page picks no helper (the parameters panel's cell does). It reads its own query; with nothing cached
  * and no network it says so (`wifi-off`). A file that is here (a quant or a projector, whoever placed it) has the icon buttons «Показати в теці» (the PC) and «Видалити» (the model and its projector, unless another quant pairs it; a projector asks once, naming the quants that pair it), a file placed by hand wears the hand after its name, and the status
- * row's «Видалити» deletes every quant of the repo that is here (a file placed by hand with a quant's hash is the repo's — «покладено вручну» in the status line); both are disabled with «Модель асистента» on the helper's active model (`helperId`); what stayed because another model needs it is said once in the status line.
+ * row's «Видалити» deletes every quant of the repo that is here (a file placed by hand with a quant's hash is the repo's — «покладено вручну» in the status line); what stayed because another model needs it is said once in the status line.
+ * «Кванти» is the model's choice of the quant it runs (the «Зір» picker's form): the chosen one (`chosenQuantOf` over `quants` and `active`) stands on the accent, a press on another
+ * of its quants that is here picks it (one `settings.set` of `llm.local.quants`, and `llm.local.active` while the model is the assistant's: the next call runs it, nothing loads),
+ * and any quant may be deleted: the trash's tooltip says beforehand which quant becomes chosen or that the assistant (`helperId`) is left with none, the toast says it after.
  * The licence is said once, in the page's last row; the quants and the vision are said once, in their groups, and what stayed after a delete in the delete's toast.
  * A gated repo with no Hugging Face token stored (`needsKey`) has its downloads locked and one row by the status row (`c-hub-detail`) whose «Додати токен» opens the keys page. Test ids: `llm-detail`, `llm-files`, `llm-readme`, `llm-refusal`.
  */
@@ -71,8 +80,12 @@ const props = defineProps<{
   refusal: string | null;
   /** A download is on its way: «Встановити» waits. */
   busy: boolean;
-  /** The installed id of the helper's active model while the helper is the studio's own; its «Видалити» is disabled. */
+  /** The installed id of the helper's active model while the helper is the studio's own: deleting its model's last quant leaves the assistant with none. */
   helperId: string | undefined;
+  /** The assistant's file whatever answers it (`llm.local.active`): its model runs it. */
+  active: string | undefined;
+  /** The quant each model runs where it departs from the studio's own pick (`llm.local.quants`). */
+  quants: Readonly<Record<string, string>>;
   /** The page opens on the model's settings (a menu's «Параметри»). */
   tune?: boolean;
   /** Sends one patch of a model's own values (the sliders'); null when it went through, else the refusal. */
@@ -105,9 +118,32 @@ const here = computed(() => filesHere(detail.value?.quants ?? []));
 /** The repo's models on this PC, the biggest first, and the one «Параметри» and the status row are about: the one that answers the helper, else the biggest. A file placed by hand that the studio names as a quant (its hash, or its name and size) is the repo's too. */
 const own = computed(() => modelsOf(props.models, props.repo, [...here.value.values()]));
 /** The status row's «Видалити» over the quants that are here (what `llm.delete` takes), whoever placed them. */
-const { rights } = useRepoDelete(deletion, 'llm', {
-  here: () => here.value,
-  activeLlm: () => props.helperId,
+const { rights } = useRepoDelete(deletion, 'llm', { here: () => here.value });
+/** The quants of the model this page is (the files that came from its repo; one placed by hand is a model of its own), and the one it runs. */
+const quantsOfRepo = computed(() => quantsOfModel(props.models, props.repo));
+const chosen = computed(() =>
+  chosenQuantOf(quantsOfRepo.value, props.quants[props.repo], props.active),
+);
+/** The model is the one the assistant runs: a pick moves the assistant too, and deleting its last quant leaves the assistant with none. */
+const isAssistant = computed(() => quantsOfRepo.value.some((one) => one.id === props.active));
+/** What deleting the quants `ids` does to the model's choice. */
+const fateOf = (ids: Iterable<string>) =>
+  quantFate(
+    quantsOfRepo.value,
+    chosen.value,
+    new Set(ids),
+    quantsOfRepo.value.some((one) => one.id === props.helperId),
+  );
+/** The path in the repo of the installed id `id`. */
+const pathOf = (id: string | undefined): string | undefined =>
+  [...here.value].find(([, name]) => name === id)?.[0];
+/** The rows that are a choice: the model's own quants that are here, while there are two to choose from and this device may change the settings. */
+const quantPick = computed(() => {
+  const choosable = !paramsReadOnly.value && quantsOfRepo.value.length > 1;
+  return {
+    chosen: pathOf(chosen.value?.id),
+    pickable: new Set(choosable ? quantsOfRepo.value.flatMap((one) => pathOf(one.id) ?? []) : []),
+  };
 });
 const aimed = computed(
   () => own.value.find((model) => model.id === props.helperId) ?? own.value[0],
@@ -141,19 +177,14 @@ const visionHere = computed(
       ),
     ) as ReadonlyMap<string, string>,
 );
-/** The installed id of the vision file the helper's active model runs with (the one beside it): its «Видалити» is disabled as the model's is. */
-const activeVision = computed(() => {
-  const active = props.models.find((model) => model.id === props.helperId);
-  const projector = active?.projector?.name;
-  return active === undefined || projector === undefined
-    ? undefined
-    : `${active.id.slice(0, active.id.lastIndexOf('/') + 1)}${projector}`;
-});
-/** A file's line with its «Показати в теці» (the PC) and «Видалити» (while the file is here, whoever placed it, and the door is there): its id by `names`, disabled while `active` (the helper's) is it. */
+/**
+ * A file's line with its «Показати в теці» (the PC) and «Видалити» (while the file is here, whoever placed it, and the door is there): its id by `names`; a quant's trash
+ * (`quant`) says what its delete does to the model's choice.
+ */
 const withRemove = (
   file: HubFileRow,
   names: ReadonlyMap<string, string>,
-  active: string | undefined,
+  quant = false,
 ): HubFileRow => {
   const name = names.get(file.path);
   return name === undefined
@@ -162,7 +193,12 @@ const withRemove = (
         ...file,
         ...(props.phone ? {} : { reveal: true }),
         ...(actsShown(props)
-          ? { remove: { blocked: refusedBy(props) ?? deletion.block('llm', name, active) } }
+          ? {
+              remove: {
+                blocked: refusedBy(props) ?? deletion.block('llm', name),
+                hint: quant ? fateHint(fateOf([name])) : undefined,
+              },
+            }
           : {}),
       };
 };
@@ -187,9 +223,12 @@ const groups = computed<HubFileGroup[]>(() => {
       title: t().quants,
       count: one.quantCount,
       prefix: 'llm',
-      files: quantRows(one.repo, one.quants, ctx.value, fitReading(one)).map((file) =>
-        withRemove(file, here.value, props.helperId),
-      ),
+      files: quantRows(
+        one.repo,
+        one.quants,
+        { ...ctx.value, pick: quantPick.value },
+        fitReading(one),
+      ).map((file) => withRemove(file, here.value, true)),
     },
     ...(projectors.length > 0
       ? [
@@ -197,12 +236,42 @@ const groups = computed<HubFileGroup[]>(() => {
             key: 'vision',
             title: t().vision,
             prefix: 'llm-projector',
-            files: projectors.map((file) => withRemove(file, visionHere.value, activeVision.value)),
+            files: projectors.map((file) => withRemove(file, visionHere.value)),
           },
         ]
       : []),
   ];
 });
+const helperChoice = useHelperChoice();
+/**
+ * A press on a quant that is here: the model runs it from the next call (`llm.local.quants`, only a departure from the studio's own pick is stored), and so does the assistant
+ * while the model is its (`llm.local.active`, in the same change). Nothing loads; the toast says when it takes effect, a refusal leaves the choice where it was.
+ */
+async function pickQuant(path: string): Promise<void> {
+  const id = here.value.get(path);
+  if (id === undefined || id === chosen.value?.id) {
+    return;
+  }
+  const stored = storedQuantOf(quantsOfRepo.value, id);
+  const refusal = await helperChoice.commit(
+    {
+      local: {
+        quants: { [props.repo]: stored ?? null },
+        ...(isAssistant.value ? { active: id } : {}),
+      },
+    },
+    t().quantChanged,
+  );
+  showToast(refusal === null ? { text: NEXT_TASK } : { text: t().quantNotSaved, failed: true });
+}
+/** A press on a row of «Кванти» or «Зір». */
+function pickFile(group: string, path: string): void {
+  if (group === 'vision') {
+    pickProjector(path);
+  } else {
+    void pickQuant(path);
+  }
+}
 /**
  * A press on a projector: it is the one every model of the repo that is here runs with (`llm.local.models`, the file name); the studio's own
  * pick (the crown) forgets the choice, «Авто». A model already holding the value is left alone.
@@ -233,8 +302,23 @@ const removeFile = (group: string, path: string): void => {
         path,
         detail.value?.projectors.find((file) => file.path === path)?.usedBy,
       )
-    : removeAt(deletion, 'llm', here.value, path));
+    : removeQuant(path));
 };
+/** «Видалити» of a quant's line: one file, the toast saying where the model's choice went when it moved. */
+async function removeQuant(path: string): Promise<boolean> {
+  const id = here.value.get(path);
+  if (id === undefined) {
+    return false;
+  }
+  const text = fateToast(fateOf([id]));
+  return deletion.remove('llm', [id], { file: true, ...(text === undefined ? {} : { text }) });
+}
+/** The status row's «Видалити»: every quant of the repo that is here, the assistant left with none when it ran one. */
+function removeAll(): void {
+  const ids = [...here.value.values()];
+  const text = fateToast(fateOf(ids));
+  void deletion.remove('llm', ids, text === undefined ? {} : { text });
+}
 /** «Показати в теці» of a line: the file by its installed id. */
 const revealFile = (group: string, path: string): void => {
   const id = (group === 'vision' ? visionHere.value : here.value).get(path);
@@ -273,7 +357,7 @@ function setParams(patch: LlmModelOverrides): Promise<Refusal | null> {
     @cancel="actOnCard(true)"
     @folder="emit('folder', [...here.values()][0])"
     @add-key="(name) => void openKeys(name)"
-    @remove="() => void deletion.remove('llm', [...here.values()])"
+    @remove="removeAll"
   >
     <template v-if="row !== undefined" #card>
       <c-catalog-card still test-prefix="llm" v-bind="stillCard(row)" thumb-icon="llm" />
@@ -285,7 +369,7 @@ function setParams(patch: LlmModelOverrides): Promise<Refusal | null> {
       @cancel="(_group, path) => send(path, true)"
       @remove="removeFile"
       @reveal="revealFile"
-      @pick="(_group, path) => pickProjector(path)"
+      @pick="pickFile"
     />
     <c-delete-asks :asks="deletion" />
     <template v-if="aimed !== undefined" #settings>

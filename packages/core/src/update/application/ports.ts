@@ -37,15 +37,18 @@ export interface UpdateWork {
  */
 export interface UpdateInstallers {
   /**
-   * Fetches the release's installer and its hash file, writing the installer under its own name only once it is whole; `report` hears
-   * the bytes so far and the total. Resolves with the installer's file name.
+   * Fetches the release's installer, checked against the SHA-256 the release states for it (none: `hash-missing`), writing it under its
+   * own name only once it is whole; `report` hears
+   * the bytes so far and the total. `kept` says the installer is the running version's, kept for the way back (its row in
+   * «Завантаження» says so). Resolves with the installer's file name.
    */
   download(
     release: UpdateRelease,
     report: (received: number, total: number) => void,
     signal: AbortSignal,
+    kept: boolean,
   ): Promise<string>;
-  /** Checks the downloaded installer's SHA-256 against the release's hash file; a file that differs is removed. */
+  /** Checks the downloaded installer's SHA-256 against the one the release states; a file that differs is removed. */
   verify(release: UpdateRelease, signal: AbortSignal): Promise<void>;
 }
 

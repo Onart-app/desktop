@@ -1,7 +1,7 @@
 import { canUnload, partLoadType } from '@onart/contracts';
 
 import { w } from '../../shared/i18n/index.ts';
-import { bytesOf, formatPercent, percentOfBytes } from '../../shared/lib/index.ts';
+import { formatPercent } from '../../shared/lib/index.ts';
 import { fixedRefusalOf } from './memory-fit.ts';
 import { clockOf, failedWord } from './memory-rows.ts';
 import { shownName } from './row-names.ts';
@@ -272,8 +272,8 @@ function modelStandingOf(
 /** What the «Модель» cell knows of the panel's model besides the memory: its files are not all on disk, and the files of it on the download chain. */
 export interface ModelFacts {
   filesMissing: boolean;
-  /** The model's files queued or downloading now, each as received and total bytes. */
-  downloads: readonly { received: number; total: number }[];
+  /** The model's files queued or downloading now, each with the studio's figure for the model's whole download. */
+  downloads: readonly { state: 'queued' | 'downloading'; run: { percent: number } }[];
 }
 
 /**
@@ -289,13 +289,10 @@ export function modelCaptionOf(facts: ModelFacts): string | null {
   return facts.filesMissing ? w().web.shared.lib.engineWords.modelFilesMissingShort : null;
 }
 
-/** The percent of the model's files received so far, 0 to 100, from the files on the download chain; null when none is on it. */
+/** The percent of the model's download, 0 to 100, as the studio says it for the whole download (`run` of the file that runs); null when no file is on the chain. */
 export function modelDownloadPercent(downloads: ModelFacts['downloads']): number | null {
-  if (downloads.length === 0) {
-    return null;
-  }
-  const { received, total } = bytesOf(downloads);
-  return percentOfBytes(received, total);
+  const shown = downloads.find((file) => file.state === 'downloading') ?? downloads[0];
+  return shown === undefined ? null : shown.run.percent;
 }
 
 /** The helper is on its way in for a call: loading or waiting, or parked (its VRAM went to a frame), which starts again with the call in both modes. */

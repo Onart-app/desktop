@@ -26,7 +26,7 @@ import {
   TERMINAL_JOB_STATES,
 } from '@onart/contracts';
 import { makeEngineRegistry } from '@onart/core';
-import { makeStubEngine } from '@onart/infra';
+import { makeStubEngine, OWNED_FOLDER_FILE } from '@onart/infra';
 import { flatPng } from '@onart/infra/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { waitFor } from '@onart/contracts/testing';
@@ -160,9 +160,15 @@ const fingerprints = (folder: string, prefix = ''): Record<string, string> => {
 
 /** Every file of the old gallery is in the new one with the same bytes, but for the rewritten sidecars. */
 const expectCopied = (before: Record<string, string>, after: Record<string, string>): void => {
-  expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
-  const bytes = (files: Record<string, string>) =>
-    Object.entries(files).filter(([path]) => !path.endsWith('.json'));
+  // the marks of the folders Onart made are not files of the gallery: none is carried, the new gallery carries its own
+  const files = (all: Record<string, string>) =>
+    Object.keys(all)
+      .filter((path) => !path.endsWith(OWNED_FOLDER_FILE))
+      .sort();
+  expect(Object.keys(after)).toContain(OWNED_FOLDER_FILE);
+  expect(files(after)).toEqual(files(before));
+  const bytes = (all: Record<string, string>) =>
+    Object.entries(all).filter(([path]) => !path.endsWith('.json'));
   expect(bytes(after)).toEqual(bytes(before));
 };
 
@@ -258,13 +264,30 @@ describe('the sandbox project of a studio with none', () => {
     expect(projects.map((project) => project.slug)).toEqual(['sandbox']);
     expect(projects[0]?.outputRoot.win).toBe(join(oldGallery, 'sandbox'));
     expect(existsSync(join(oldGallery, 'sandbox'))).toBe(true);
+    // the gallery was there: it gets no marker; the project folder was made now: it carries one
+    expect(existsSync(join(oldGallery, OWNED_FOLDER_FILE))).toBe(false);
+    expect(existsSync(join(oldGallery, 'sandbox', OWNED_FOLDER_FILE))).toBe(true);
+  });
+
+  it('marks a gallery folder it makes as well', async () => {
+    const fresh = join(base, 'fresh-gallery');
+    writeFileSync(join(dataDir, 'config.json'), JSON.stringify({ paths: { gallery: fresh } }));
+    const app = createApp(await loadConfig({ dataDir, port: 0 }), {
+      engines: engines(),
+      gpu: noGpu,
+    });
+    apps.push(app);
+    await app.start();
+
+    expect(existsSync(join(fresh, OWNED_FOLDER_FILE))).toBe(true);
+    expect(existsSync(join(fresh, 'sandbox', OWNED_FOLDER_FILE))).toBe(true);
   });
 });
 
 /** The bytes of every file under `folder`. */
 const weigh = (folder: string): number =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    .filter((entry) => entry.isFile() && entry.name !== OWNED_FOLDER_FILE)
     .reduce((sum, entry) => sum + statSync(join(entry.parentPath, entry.name)).size, 0);
 
 describe('gallery.room', () => {

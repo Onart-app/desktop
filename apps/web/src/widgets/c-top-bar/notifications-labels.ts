@@ -53,6 +53,7 @@ export function notificationsView(rows: readonly Notification[]): NotificationsV
           undone: false,
           dead: false,
           boundary: false,
+          wrap: true,
           ...(failed ? { lead: { icon: 'alert', danger: true } } : {}),
           button: {
             target: null,

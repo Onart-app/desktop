@@ -368,11 +368,16 @@ onMounted(() => {
   padding: 0
   list-style: none
 
-// a narrow section (a phone): the picture is the 56 px one, as the card's
+// a narrow section (a phone): the picture is the 56 px one, as the card's, and it shares the head's first line with the name; the hairline
+// runs the content's width under them and the facts stand under it on the block's left line, a wrapped line of them starting where the picture does
 +container-below(panel, panel-narrow)
   .c-hub-detail__main_card
+    grid-template-areas: "thumb head head" "rule rule rule" "facts facts facts"
     grid-template-columns: size(hub-thumb) minmax(0, 1fr) auto
+    grid-template-rows: auto auto auto
     column-gap: space(2)
+  .c-hub-detail__head
+    align-self: center
 
 // the page's last row, under a full-width hairline: what the licence allows at the left, its name and the page's icon at the right
 .c-hub-detail__license-rule
@@ -388,6 +393,12 @@ onMounted(() => {
 
 .c-hub-detail__meaning
   min-width: 0
+
+// a narrow section: what the licence allows takes its line and the link starts the next one, never squeezing the words into the room it leaves
++container-below(panel, panel-narrow)
+  .c-hub-detail__license
+    flex-wrap: wrap
+    row-gap: space(1)
 
 // the name and the icon are one link in the secondary tone, the primary one under the pointer
 .c-hub-detail__license-link

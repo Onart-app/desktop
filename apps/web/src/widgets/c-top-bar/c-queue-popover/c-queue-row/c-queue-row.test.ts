@@ -19,7 +19,6 @@ const view = (over: Partial<RowView> = {}): RowView => ({
   title: 'a fox',
   meta: [],
   state: '',
-  detail: [],
   fold: null,
   children: [],
   bar: null,

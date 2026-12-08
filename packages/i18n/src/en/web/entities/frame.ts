@@ -34,6 +34,7 @@ export const frame = {
       modelNotInMemory,
       paused: 'paused',
       waitingGpu: 'waiting for GPU',
+      noFit: 'does not fit in VRAM',
       queued: 'queued',
       waitingEngine: 'waiting for engine',
       starting: 'starting',

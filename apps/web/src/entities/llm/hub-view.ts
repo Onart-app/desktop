@@ -61,7 +61,7 @@ export function runMarks(on: {
 export const fetchFact = modelsFetchFact;
 
 /**
- * The facts of a page, the licence being what the page says: the author, the size label, «до 262k контексту», the architecture, «зір», «4,1 тис. завантажень»,
+ * The facts of a page, the licence being what the page says: the author, the size label, «до 256k контексту», the architecture, «зір», «4,1 тис. завантажень»,
  * «120 вподобань» and the licence — a link when the repo gives one. The marks lead.
  */
 export function detailFacts(detail: LlmHubDetail): DetailFacts {

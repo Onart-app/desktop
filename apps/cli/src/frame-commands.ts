@@ -55,7 +55,7 @@ export interface RestoreFlags {
  * `onart frames restore <frm_…>… [--project <slug>]`: brings trashed frames back (`frames.restore`), each
  * to the place it left, or into the named project's `main` thread. A frame whose project was deleted (its list entry has
  * `projectDeleted: true`) needs `--project`: without it the studio answers `CONFLICT` `source-gone` (exit 1) and nothing
- * is restored. The answer is `{ items }`, the frames as they are now.
+ * is restored. The answer is `{ changed }`, how many frames came back, as `frames trash` answers (`--full` gives `{ items }`).
  */
 export async function restoreCommand(
   ctx: StudioContext,

@@ -12,6 +12,7 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { PROGRAM_FOLDER } from '../../packages/contracts/src/install-folders.ts';
 import { POINTER_FILE } from '../build-installer/guards.ts';
 import { DECOY_RUN_NAME, PLANTED_RUN_NAME, checkLayout, startMenuLink } from './plan.ts';
 import { formatReport, hashTree, preflightProblem, runCheck, seedData } from './steps.ts';
@@ -73,7 +74,9 @@ const fakeMachine = (fault: Fault, preset: { entries?: UninstallEntry[] } = {}) 
     rmSync(join(dir, 'resources'), { recursive: true, force: true });
     rmSync(join(dir, 'locales'), { recursive: true, force: true });
     if (!updated && fault !== 'keeps-run-value') runValues.delete(PLANTED_RUN_NAME);
-    if (fault === 'wipes-data') rmSync(join(dir, '..', 'data', 'config.json'), { force: true });
+    if (fault === 'wipes-data') {
+      rmSync(join(dir, '..', '..', 'data', 'config.json'), { force: true });
+    }
     if (fault === 'wipes-pointer') rmSync(join(dir, POINTER_FILE), { force: true });
   };
   const ports: CheckPorts = {
@@ -85,12 +88,14 @@ const fakeMachine = (fault: Fault, preset: { entries?: UninstallEntry[] } = {}) 
         state.link = false;
         return 0;
       }
-      const own = existsSync(join(dir, 'Onart.exe'));
+      // `/D=` names the Onart folder: the program goes into its program folder
+      const program = join(dir, PROGRAM_FOLDER);
+      const own = existsSync(join(program, 'Onart.exe'));
       if (!own && refuses(dir, fault)) return 2;
-      if (args.includes('--updated')) uninstall(dir, true);
-      install(dir);
+      if (args.includes('--updated')) uninstall(program, true);
+      install(program);
       entries.length = 0;
-      entries.push({ key: '{GUID}', displayName: 'Onart', installLocation: dir });
+      entries.push({ key: '{GUID}', displayName: 'Onart', installLocation: program });
       state.link = true;
       return 0;
     },
@@ -109,11 +114,16 @@ const fakeMachine = (fault: Fault, preset: { entries?: UninstallEntry[] } = {}) 
   return { ports, runValues, deleted };
 };
 
-/** Whether the fake installer turns the folder `dir` away. */
+/** Whether the fake installer turns the Onart folder `dir` away: anything but a program folder of leftovers. */
 const refuses = (dir: string, fault: Fault): boolean => {
   if (!existsSync(dir) || fault === 'no-refusal' || !readNonEmpty(dir)) return false;
   const kept = [POINTER_FILE, 'Uninstall Onart.exe'];
-  return fault === 'refuses-reinstall' || !readdirSync(dir).every((name) => kept.includes(name));
+  const program = join(dir, PROGRAM_FOLDER);
+  return (
+    fault === 'refuses-reinstall' ||
+    !readdirSync(dir).every((name) => name === PROGRAM_FOLDER) ||
+    !readdirSync(program).every((name) => kept.includes(name))
+  );
 };
 
 const readNonEmpty = (dir: string): boolean => hashTree(dir).size > 0;

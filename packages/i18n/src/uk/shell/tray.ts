@@ -15,6 +15,16 @@ export const tray = {
   stopBackend: 'Зупинити бекенд',
   autostart: 'Автозапуск',
   quit: shellPage.buttons.quit,
+  /** The row that writes the support report into Downloads, the studio up or not, and the question in the window when it fails. */
+  supportReport: 'Звіт для підтримки',
+  reportRetry: common.retry,
+  reportClose: common.close,
+  reportFailed: {
+    room: 'Не вдалося: забракло місця на диску',
+    read: 'Не вдалося: файл журналу не прочитався',
+    write: 'Не вдалося: файл звіту не записався',
+    slow: 'Не вдалося: звіт не зібрався за дві хвилини',
+  },
   // Info-row name of a loaded part that belongs to the other side (the image model for the assistant's side, and the reverse).
   otherSideModel: 'модель іншого боку',
   /** A part the engine holds with no file and no class to name it by. */

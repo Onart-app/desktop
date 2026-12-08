@@ -8,7 +8,6 @@ import { onButton, pointIn } from './view-point.ts';
 import {
   actualScale,
   bottomInset,
-  canShowActual,
   canStep,
   carryOver,
   doubleClickScale,
@@ -62,7 +61,7 @@ export interface ZoomState {
   percent: Readonly<Ref<number>>;
   /** Zoomed in past 100 % (never at fit): the original gets `image-rendering: pixelated`. */
   crisp: Readonly<Ref<boolean>>;
-  /** 100 % is above fit, so «100%» and Shift+0 have somewhere to go; false for a small frame or a big view. */
+  /** «100%» and Shift+0 have somewhere to go: a picture is placed (a small frame goes down to 100 % from its larger fit). */
   canActual: Readonly<Ref<boolean>>;
   /** A `+` step has somewhere to go: false at the top level (1600 % of device pixels) and before the picture is placed. */
   canIn: Readonly<Ref<boolean>>;
@@ -322,9 +321,7 @@ function usePlacement(
     percent: computed(() => levelPercent(zoom.value.scale, dpr.value)),
     // sharp pixels are for inspecting: the fitted view is smooth even where a small frame is enlarged to fit
     crisp: computed(() => !fit.value && zoom.value.scale * dpr.value > 1.001),
-    canActual: computed(
-      () => image.value !== undefined && canShowActual(image.value, fitView.value, dpr.value),
-    ),
+    canActual: computed(() => image.value !== undefined),
     scene,
     step: () => {
       pending = true;
@@ -361,7 +358,9 @@ function useCommands(
     if (what === 'fit') {
       place.zoom.value = fitted(scene.image, scene.view);
     } else if (what === 'actual') {
-      zoomAt(scene, actualScale(scene.dpr));
+      // a small frame that fit draws larger goes down to 100 % too
+      const actual = actualScale(scene.dpr);
+      zoomAt({ ...scene, floor: actual }, actual);
     } else {
       const limits = scaleLimits(scene.image, scene.view, scene.dpr);
       const direction = what === 'in' ? 1 : -1;

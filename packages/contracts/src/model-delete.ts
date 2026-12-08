@@ -19,7 +19,6 @@ export type HoldId = z.infer<typeof HoldIdSchema>;
  */
 export const DELETE_REFUSAL_REASONS = [
   'busy',
-  'active-llm',
   'downloading',
   'nothing-to-delete',
   'in-use',
@@ -50,7 +49,8 @@ export type KeptFile = z.infer<typeof KeptFileSchema>;
 /**
  * What a delete did: the `holdId` for `undoDelete`, the files taken away and their total size, those that stayed and why, the
  * profiles that name a deleted LoRA (a profile is a recipe and is left as it is), and, after a forced delete of a shared file,
- * the models that are incomplete now.
+ * the models that are incomplete now. `choiceStuck` is set when a choice that named a deleted file (the assistant's file, a model's
+ * chosen quant) could not be moved off it: the files are held and the undo works, but the settings still name them.
  */
 export const DeletedSchema = z.object({
   holdId: HoldIdSchema,
@@ -59,6 +59,7 @@ export const DeletedSchema = z.object({
   profiles: z.array(z.string()),
   freedBytes: BytesSchema,
   broken: z.array(z.string()),
+  choiceStuck: z.literal(true).optional(),
 });
 /** What a delete did. */
 export type Deleted = z.infer<typeof DeletedSchema>;

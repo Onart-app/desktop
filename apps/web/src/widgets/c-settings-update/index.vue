@@ -3,6 +3,8 @@ import { PRODUCT_NAME } from '@onart/contracts';
 import { computed, ref, watch } from 'vue';
 
 import {
+  notesDoc,
+  notesFor,
   updateView,
   useQueuedFrames,
   useUpdateAct,
@@ -12,10 +14,11 @@ import {
   useUpdateStatus,
 } from '../../entities/update/index.ts';
 import { useSettingsNav } from '../../features/settings-nav/index.ts';
-import { f, w } from '../../shared/i18n/index.ts';
+import { f, language, w } from '../../shared/i18n/index.ts';
 import { isLoopbackHost } from '../../shared/lib/index.ts';
 import {
   CButton,
+  CDoc,
   CEngineRow,
   COnartMark,
   CSettingsGate,
@@ -40,6 +43,12 @@ const view = computed(() =>
   status.data.value === undefined ? undefined : updateView(status.data.value),
 );
 const running = computed(() => status.data.value?.running ?? '');
+// the notes as the update modal draws them: the reader's section of the release's text, as a document
+const blocks = computed(() =>
+  view.value?.available === undefined || view.value.available === null
+    ? []
+    : notesDoc(notesFor(view.value.available.notes, language.value)),
+);
 const text = () => w().web.widgets.cSettingsUpdate;
 // another device draws the facts and no action: updating stops the studio and runs an installer on the PC
 const onPc = isLoopbackHost(window.location.hostname);
@@ -180,7 +189,9 @@ watch(
       </c-engine-row>
       <div v-if="view.available" class="c-settings-update__notes" data-testid="update-notes">
         <span class="c-settings-update__heading">{{ text().notes(view.available.version) }}</span>
-        <div class="c-settings-update__body">{{ view.available.notes }}</div>
+        <div class="c-settings-update__body" data-testid="update-notes-body">
+          <c-doc :blocks="blocks" />
+        </div>
       </div>
     </c-top-block>
   </c-settings-gate>
@@ -211,7 +222,6 @@ watch(
 .c-settings-update__body
   max-height: size(field-max-h)
   overflow-y: auto
-  white-space: pre-wrap
   overflow-wrap: anywhere
-  +text(hint)
+  +custom-scroll
 </style>

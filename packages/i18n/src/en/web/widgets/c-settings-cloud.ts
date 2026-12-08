@@ -5,11 +5,23 @@ import type { Words } from '../../../words.ts';
 
 /** The English words of `web/widgets/c-settings-cloud`. */
 export const cSettingsCloud = {
+  assistantServers: 'Assistant servers',
+  imageServers: 'Image servers',
   connect: 'Connect',
+  newService: 'New service',
+  priceQuoted: 'priced before each frame',
+  noPrice: 'no price',
+  picked: (n: number, of: number): string => `${String(n)} of ${String(of)}`,
+  inModelMenu: 'Its models stand in the panel’s Model menu',
+  inAssistant: 'The assistant runs on this server',
+  checking: 'Checking…',
+  useInMenu: 'In the Model menu',
+  useInMenuNote: 'This service’s models stand in the panel’s Model menu',
+  useInAssistant: 'For the assistant',
+  useInAssistantNote: 'The assistant writes prompts on this server',
+  modelInUse: 'Chosen in the Assistant menu',
   server: 'Server',
   badAddress: 'Invalid address',
-  urlChanged: 'Server address changed',
-  urlNotSaved: 'Address not saved',
   apiKey: 'API key',
   keySet: 'Set',
   keyNone: 'None',
@@ -30,26 +42,6 @@ export const cSettingsCloud = {
   limitRefused: 'Enter a sum above zero',
   limitNotSaved: 'The limit was not saved',
   activeNotSaved: 'The service was not saved',
-  providerNotes: {
-    fal: 'A cloud service for image models: each frame is paid from your fal account',
-    openrouter: 'One key for many image models: each frame is paid from your OpenRouter account',
-    openai: 'OpenAI’s GPT Image models: each frame is paid from your OpenAI account',
-    together:
-      'FLUX and other models on Together AI’s servers: each frame is paid from your account',
-    recraft:
-      'Recraft’s models for images and graphics: each frame is paid from your Recraft account',
-    bfl: 'FLUX models from their maker: each frame is paid from your Black Forest Labs account',
-    gemini: 'Nano Banana, Google’s image models: each frame is paid from your Gemini API account',
-    ideogram:
-      'Ideogram 4.6: images with exact text and edits with references, each frame is paid from your Ideogram account',
-    runware:
-      'FLUX, Krea and other fast models on Runware’s servers: each frame is paid from your Runware account',
-    replicate:
-      'FLUX, Ideogram, Recraft, Seedream and Qwen-Image on Replicate’s servers: each frame is paid from your Replicate account',
-    higgsfield:
-      'SOUL, Qwen Image, Ideogram, Recraft, Grok Imagine and Z-Image on Higgsfield’s servers: each frame is paid from your Higgsfield account',
-    'openai-compatible': 'Any service that speaks OpenAI’s images API: by its address and your key',
-  },
   providerTips: {
     fal: 'fal.ai’s models stand in the “Model” menu, in the “Servers” group. Each frame is paid from your fal account; the price shows on the button before a run.',
     openrouter:
@@ -96,7 +88,6 @@ export const cSettingsCloud = {
   serviceTimeout: 'The service did not answer in time',
   serviceRedirects: 'The service redirects to another address: type that one',
   connectionNotSaved: 'The connection was not saved',
-  modelsCount: (n: number): string => `Models: ${String(n)}`,
   models: 'Models',
   modelsAsked: 'Asking for the models…',
   modelsNotRead: 'The models could not be read',
@@ -108,10 +99,7 @@ export const cSettingsCloud = {
   addModel: 'Add',
   modelsNotSaved: 'The models were not saved',
   connectionNotRemoved: 'The connection was not removed',
-  keyIsSet: 'Key set',
   removeConnection: 'Remove connection',
   getKey: 'Get a key',
   keyRefused: hubWords.keys.civitai.refused,
-  nextOtherServer: 'Next: “Other server” in the panel’s “Assistant” menu',
-  nextPickModel: 'Next: pick a model in the panel’s “Assistant” menu',
 } satisfies Words<typeof ukSibling>;

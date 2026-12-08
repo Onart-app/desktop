@@ -73,6 +73,45 @@ describe('the «Асистент» cell', () => {
     });
   });
 
+  it('puts the assistant on another connected server from the menu: one llm.active write, the server in use is the one pressed, with a toast', async () => {
+    const studio = fakeParamsLlmStudio();
+    const server = (id: string, host: string) => ({
+      id,
+      address: `http://${host}/v1`,
+      host,
+      keySet: false,
+    });
+    studio.llm.settings = {
+      ...studio.llm.settings,
+      llm: {
+        ...studio.llm.settings.llm,
+        source: 'external',
+        servers: [server('llm-1', 'first.lan:8080'), server('llm-2', 'second.lan:8080')],
+        active: 'llm-1',
+      },
+    };
+    const { wrapper, queryClient } = await mountReady(studio);
+    await cellOf(wrapper, 'Асистент').trigger('click');
+    await until(() => {
+      expect(menuRows().map((row) => row.querySelector('.c-menu__label')?.textContent)).toContain(
+        'second.lan:8080',
+      );
+    });
+    await pickRow('second.lan:8080');
+    await until(() => {
+      expect(studio.llm.sets).toEqual([{ active: 'llm-2' }]);
+    });
+    expect(studio.llm.settings.llm.active).toBe('llm-2');
+    expect(toastTexts()).toContain(w().web.entities.llm.helperChoice.picked('second.lan:8080'));
+    // the panel mounts no event stream: the settings are read again, as `settings.changed` would make it
+    await queryClient.invalidateQueries();
+    expect(studio.llm.settings.llm.baseUrl).toBe('http://second.lan:8080/v1');
+    // the menu stays open on both servers after the settings are read again
+    expect(menuRows().map((row) => row.querySelector('.c-menu__label')?.textContent)).toEqual(
+      expect.arrayContaining(['first.lan:8080', 'second.lan:8080']),
+    );
+  });
+
   it('picks the server’s model with the switch on, and writes only llm.model', async () => {
     const studio = fakeParamsLlmStudio();
     studio.llm.settings = {

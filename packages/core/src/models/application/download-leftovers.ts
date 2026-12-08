@@ -66,7 +66,8 @@ const noLeftover = (file: StudioFileRef): AppError =>
 /** The place of a file's `.part`, or `undefined` for a file the catalogs do not download. */
 const placeOf = (targets: readonly ModelTarget[], file: StudioFileRef): Place | undefined => {
   if (file.catalog !== 'models') {
-    return hubFilePlace(file.catalog, file.repo, file.path);
+    // an act's file (the update's, an engine's) leaves no leftover of a catalog: its act owns its work folder
+    return 'repo' in file ? hubFilePlace(file.catalog, file.repo, file.path) : undefined;
   }
   return targets
     .find((target) => target.id === file.target)

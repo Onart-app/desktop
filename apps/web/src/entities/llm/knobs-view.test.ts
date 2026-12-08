@@ -60,14 +60,18 @@ describe('the patch a slider sends', () => {
   };
 
   it('is the temperature alone for the temperature', () => {
-    expect(knobPatch(rowOf('temperature'), 0.9, saved)).toEqual({ temperature: 0.9 });
+    expect(knobPatch(rowOf('temperature'), 0.9, saved, 'llm-2')).toEqual({ temperature: 0.9 });
   });
 
-  it('keeps the other values set for the server and adds the one moved', () => {
-    expect(knobPatch(rowOf('topP'), 0.5, saved)).toEqual({ sampling: { topK: 12, topP: 0.5 } });
+  it('keeps the other values set for the server and adds the one moved, for the server of the page by its id', () => {
+    expect(knobPatch(rowOf('topP'), 0.5, saved, 'llm-2')).toEqual({
+      serverSampling: { id: 'llm-2', sampling: { topK: 12, topP: 0.5 } },
+    });
   });
 
   it('forgets a value moved back to the reset one, so nothing nobody moved is sent', () => {
-    expect(knobPatch(rowOf('topK'), rowOf('topK').reset, saved)).toEqual({ sampling: {} });
+    expect(knobPatch(rowOf('topK'), rowOf('topK').reset, saved, 'llm-2')).toEqual({
+      serverSampling: { id: 'llm-2', sampling: {} },
+    });
   });
 });

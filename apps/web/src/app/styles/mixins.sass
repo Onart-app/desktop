@@ -11,6 +11,20 @@
 @use 'variables' as *
 @use 'functions' as *
 
+// ---- the theme's properties ----
+
+// the custom properties of a theme's column of the base table, to write in the rule that picks it (`theme.sass`)
+@mixin theme-properties($theme)
+  color-scheme: theme-scheme($theme)
+  // the logos that come set in white (`c-provider-logo`) turn dark on a light surface, so they read on both looks
+  --logo-white-filter: #{if($theme == light, invert(1), none)}
+  @each $key, $value in theme-colours($theme)
+    --color-#{$key}: #{$value}
+
+// a subtree that lies on a picture takes the dark column's roles in either theme, as the viewer's stage does: the roles under it answer the dark look
+@mixin dark-look
+  +theme-properties(dark)
+
 // ---- text ----
 
 // a text role (title, value, body, label, hint, small-value, code, figure): size, line height, weight and text step;
@@ -145,11 +159,14 @@
 // a page's first, main block: the one block that opens the page stands on a fill of its own (the raised surface) in a large squircle, and
 // holds the page's inset above and below. Its content takes the sides itself (a row carries its own 16 px, so a hover reaches the block's
 // edges), the way a panel's rows do. Hairlines inside it are the inset ones (`+hairline`, 12 px above and below). `$opens`: the block is
-// the first thing of a section's page, so it stands under the section's head by the block's side inset, and no hairline follows it (its fill parts it from what comes next)
+// the first thing of a section's page, so it stands under the section's head by the block's side inset, and no hairline follows it (its fill parts it from what comes next).
+// What comes next stands the standard gap (the block's side inset) under it, given here, so no page sets a gap of its own after a block; a block that follows another
+// one takes no gap above it (its parent says so), the first one's is the gap between them
 @mixin page-block($opens: false)
   +surface(raised)
   +squircle(lg)
   padding: space(4) 0
+  margin-bottom: space(4)
   @if $opens
     margin-top: space(4)
     // on a phone the section's body has the inset already
@@ -616,16 +633,28 @@ $hung-text-start: space(2) + size(icon-sm) + space(1)
 @mixin edge($side, $box: row-h(icon-btn))
   margin-#{$side}: calc((#{size(icon)} - #{$box}) / 2)
 
-// a finger's target on the phone: a control smaller than `size(touch-target)` takes the touches around it through a transparent layer
-// (`$box` is its height, and its width too unless `$axis` is y or x: one side only, for a control that is tall enough or wide enough already),
-// so the touch counts and the layout stays. Needs `overflow` visible;
-// the host is positioned only by a rule of no weight, so a placing class of the parent (absolute, fixed) still wins
-@mixin touch-layer($box: row-h(icon-btn), $axis: both)
+// a quiet control (a button, a well, a select) holds its own side padding `$inset`; hung out by it on `$side` (`left` or `right`), its first word, not
+// its box, stands on the line the page keeps
+@mixin words-on-line($inset, $side: left)
+  margin-#{$side}: -$inset
+
+// a part of a cell stands `$step` of the spacing scale under what is above it in the cell's column (a name over its facts, the acts under both);
+// the cell's own rows keep their place, so the cells of a row that share their lines stay level
+@mixin gap-above($step)
+  margin-top: space($step)
+
+// a finger's target on a touch screen of any width (the phone, a tablet): a control smaller than `size(touch-target)` takes the touches around it
+// through a transparent layer (`$box` is its height, and its width too unless `$axis` is y or x: one side only, for a control that is tall enough
+// or wide enough already), so the touch counts and the layout stays. It follows the finger (`+touch`), never the window's width: a narrow window
+// under a mouse gets none. Needs `overflow` visible;
+// the host is positioned only by a rule of no weight, so a placing class of the parent (absolute, fixed) still wins;
+// `$beside` is the gap to the neighbours in a row of controls: the layer then reaches half of it sideways, so two layers meet and none covers a neighbour
+@mixin touch-layer($box: row-h(icon-btn), $axis: both, $beside: null)
   // how far the layer reaches past the box, negative: a sum here, or a calc for a box that reads its row's height (`row-h()`)
   $out: calc((#{$box} - #{size(touch-target)}) / 2)
   @if meta.type-of($box) == number
     $out: -((size(touch-target) - $box) * .5)
-  +phone
+  +touch
     :where(&)
       position: relative
     &::after
@@ -635,6 +664,8 @@ $hung-text-start: space(2) + size(icon-sm) + space(1)
         inset: $out 0
       @else if $axis == x
         inset: 0 $out
+      @else if $beside
+        inset: $out calc(#{$beside} / -2)
       @else
         inset: $out
 
@@ -699,6 +730,47 @@ $hung-text-start: space(2) + size(icon-sm) + space(1)
       padding-inline: 0
     &:focus-visible
       outline: none
+
+// the queue popover's edges: one pair for the top block's content and for every head and row under it. `root` declares them on the popover
+// (`--queue-inset`: a step in from the panel's edge on the PC, the sheet's gutter on the phone; `--queue-text-start`: where a row's words start, after the
+// column of its kind mark); `block` is the top block's box (its fill is the caller's);
+// `edge` puts a head between the edges; `row` a row, its words after the mark's column; `bar` a row's bar back over that column; `first` the room under the top block; `history-row`, `history-main`
+// and `history-slot` bring the history's rows (the finished work) onto the same edges, the phone's already standing on them
+@mixin queue-popover($part: root)
+  @if $part == root
+    --queue-inset: #{space(3)}
+    --queue-text-start: calc(var(--queue-inset) + #{size(thumb) + space(2)})
+    +phone
+      --queue-inset: #{space(4)}
+  @else if $part == block
+    padding: space(3) var(--queue-inset)
+    +gutter-room-margin
+    +phone
+      margin-inline: space(2)
+      padding-inline: calc(var(--queue-inset) - #{space(2)})
+  @else if $part == edge
+    padding-inline: var(--queue-inset)
+  @else if $part == row
+    padding: 0 var(--queue-inset) 0 var(--queue-text-start)
+  @else if $part == bar
+    // a row's plain bar starts at the row's left edge, back over the mark's column and the gap, as wide as the top block's line
+    margin-left: -(size(thumb) + space(2))
+  @else if $part == first
+    // a step above the top block's own 12 px inset, so the block and the first list read as two groups
+    margin-top: space(4)
+  @else if $part == buttons
+    // the top block's buttons stand 12 px under its line, a step above their own 8 px between them
+    margin-top: space(1)
+  @else if $part == history-row
+    padding-right: var(--queue-inset)
+  @else if $part == history-main
+    padding-left: var(--queue-text-start)
+    +phone
+      padding-left: var(--queue-inset)
+  @else if $part == history-slot
+    left: var(--queue-inset)
+  @else
+    @error 'Unknown queue-popover part "#{$part}".'
 
 // a top-bar status pill (queue, memory, downloads, session): `box` is the pill, one control-sm box as wide as its content, with the hover of a row
 // (only where a pointer can hover) and the control's fill while the popover or window it opens is open; `trigger` is the button

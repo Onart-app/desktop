@@ -1,17 +1,29 @@
 import { activeProviderOf, DEFAULT_CLOUD_SETTINGS } from '@onart/contracts';
 
+import { llmServersAfter, serverTest, testedServer } from './llm-servers-fake.ts';
 import { fakeSettingsStudio, shareSettings } from './settings-studio.ts';
 
-import type { CloudSettings, CloudSettingsPatch } from '@onart/contracts';
+import type {
+  CloudSettings,
+  CloudSettingsPatch,
+  LlmSettingsPatch,
+  LlmTestInput,
+} from '@onart/contracts';
 import type { StudioClient } from '../shared/api/index.ts';
 import type { SettingsStudio } from './settings-studio.ts';
 
-/** A studio that also answers `settings.set` for `cloud`, for tests of the «Хмарні моделі» block of the image servers. */
+/** A studio that also answers `settings.set` for `cloud` and the assistant's servers, for tests of the servers page «Хмарні моделі». */
 export interface CloudStudio extends SettingsStudio {
   /** The `cloud` patch of every `settings.set` that names it, in order. */
   cloudSets: CloudSettingsPatch[];
+  /** The `llm` patch of every `settings.set` that names it, in order. */
+  llmSets: LlmSettingsPatch[];
   /** The next `settings.set` of a key, or of a connection, is refused as the key's host refuses a wrong key (once). */
   refuseNextKey: () => void;
+  /** The next `llm.connect` is refused as a server that does not answer (once). */
+  downNext: () => void;
+  /** What `settings.testLlm` of each server lists, by its id; a server not named lists none. */
+  serverModels: Record<string, string[]>;
   /** Sends the `settings.changed` event for the settings now stored. */
   emitChanged: () => void;
 }
@@ -79,17 +91,48 @@ const connectionsAfter = (
   ];
 };
 
+/**
+ * `settings.set` of `llm` (the assistant's servers: a connect refused as a server that does not answer while `down()` says so) and
+ * `settings.testLlm` (a server lists the models `serverModels` gives it) over the fake's settings.
+ */
+function llmProcedures(studio: CloudStudio, down: () => boolean) {
+  return {
+    setLlm: (llm: LlmSettingsPatch) => {
+      studio.llmSets.push(structuredClone(llm));
+      if (llm.connect !== undefined && down()) {
+        const data = { key: 'llm.connect', reason: 'unreachable' };
+        const error = Object.assign(new Error('unreachable'), { code: 'LLM_UNAVAILABLE', data });
+        return Promise.reject(error);
+      }
+      studio.settings = { ...studio.settings, llm: llmServersAfter(studio.settings.llm, llm) };
+      studio.emitChanged();
+      return Promise.resolve(structuredClone(studio.settings));
+    },
+    testLlm: (input: LlmTestInput) => {
+      const server = testedServer(input, studio.settings.llm);
+      const models = server === undefined ? undefined : studio.serverModels[server];
+      return Promise.resolve(serverTest(models));
+    },
+  };
+}
+
 /** `fakeSettingsStudio` plus `settings.set` for `cloud`: it applies the patch to the stored settings and sends `settings.changed` like the studio. */
 export function fakeCloudStudio(): CloudStudio {
   const base = fakeSettingsStudio();
   const feed = base.gallery.studio;
   let refuse = false;
+  let down = false;
   let eventId = 1800;
   const studio: CloudStudio = {
     ...base,
     cloudSets: [],
+    llmSets: [],
+    serverModels: {},
     refuseNextKey: () => {
       refuse = true;
+    },
+    downNext: () => {
+      down = true;
     },
     emitChanged: () => {
       eventId += 1;
@@ -104,7 +147,15 @@ export function fakeCloudStudio(): CloudStudio {
   shareSettings(studio, base);
   studio.settings = { ...studio.settings, cloud: structuredClone(DEFAULT_CLOUD_SETTINGS) };
   const client = feed.client as unknown as Record<string, Record<string, unknown>>;
-  const set = ({ cloud }: { cloud?: CloudSettingsPatch }) => {
+  const { setLlm, testLlm } = llmProcedures(studio, () => {
+    const was = down;
+    down = false;
+    return was;
+  });
+  const set = ({ cloud, llm }: { cloud?: CloudSettingsPatch; llm?: LlmSettingsPatch }) => {
+    if (llm !== undefined) {
+      return setLlm(llm);
+    }
     if (cloud === undefined) {
       return Promise.resolve(structuredClone(studio.settings));
     }
@@ -133,7 +184,7 @@ export function fakeCloudStudio(): CloudStudio {
     });
   feed.client = {
     ...client,
-    settings: { ...client.settings, set },
+    settings: { ...client.settings, set, testLlm },
     cloud: { ...client.cloud, check },
   } as unknown as StudioClient;
   return studio;

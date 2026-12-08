@@ -4,7 +4,7 @@
  * sharing a folder. It only reads.
  */
 import { existsSync, lstatSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { absolute, asObject, asString, keyOf, readJson, same } from './files.ts';
 
@@ -15,7 +15,17 @@ import type { DatabaseSync } from 'node:sqlite';
 export const ENGINES_ROOT_RECORD = '.onart-engines-root.json';
 /** The models folder's record's file, which every copy that uses the folder lists its config in at each start. */
 export const MODELS_ROOT_RECORD = '.onart-models-root.json';
-const POINTER_FILE = 'onart-data.json';
+/** The data folder pointer the app keeps in the install folder. */
+export const POINTER_FILE = 'onart-data.json';
+/**
+ * The file Onart writes into a folder it made (`OWNED_FOLDER_FILE` of `packages/infra/src/files/owned-folder.ts`, whose test pins
+ * the two names equal): a folder that holds it goes whole, any other loses only what Onart's records name.
+ */
+export const MADE_MARKER = '.onart-made.json';
+
+/** Whether `folder` holds the marker of a folder Onart made: a file whose JSON has the time it was made. */
+export const isMarked = (folder: string): boolean =>
+  asString(asObject(readJson(join(folder, MADE_MARKER)))?.made) !== undefined;
 
 /** The studio's places as the records name them. */
 export interface Places {
@@ -35,8 +45,37 @@ export interface Env {
 }
 
 /**
+ * The Onart folder's program folder (`PROGRAM_FOLDER` of `packages/contracts/src/install-folders.ts`, whose name the uninstall test
+ * pins equal): a program installed in it keeps its data in `<Onart folder>\data`.
+ */
+export const PROGRAM_FOLDER = 'app';
+
+/** The studio's database (the shell's `STUDIO_DATABASE`, whose name the uninstall test pins equal). */
+export const STUDIO_DATABASE = 'studio.db';
+
+/**
+ * The installer's handoff a fresh install leaves in the program's `resources` until the first start (`INSTALL_FOLDERS_FILE` of
+ * `packages/contracts/src/install-folders.ts`, whose name the uninstall test pins equal).
+ */
+export const INSTALL_FOLDERS_FILE = 'install-folders.json';
+
+/**
+ * The data folder of a program in `<Onart folder>\app` with no pointer: the Onart folder's `data` when it holds the studio or the
+ * handoff is still there, else `<home>\Onart\data` when it holds the studio (an earlier build's data kept by an update), else the
+ * Onart folder's `data`.
+ */
+const programDataDir = (install: string, onart: string, env: Env): string => {
+  const own = join(onart, 'data');
+  if (existsSync(join(own, STUDIO_DATABASE))) return own;
+  if (existsSync(join(install, 'resources', INSTALL_FOLDERS_FILE))) return own;
+  const old = env.USERPROFILE === undefined ? undefined : resolve(env.USERPROFILE, 'Onart', 'data');
+  return old !== undefined && existsSync(join(old, STUDIO_DATABASE)) ? old : own;
+};
+
+/**
  * The data folder the pointer names (`{root}` or an earlier build's `{dataDir}`), else an earlier build's `<install>\data`, else
- * `<home>\Onart\data`; undefined without a user folder.
+ * for a program in `<Onart folder>\app` its {@link programDataDir}, else `<home>\Onart\data`; undefined without a user folder.
+ * The shell's `resolveDataFolder` finds the same folder.
  */
 const dataDirOf = (install: string, env: Env): string | undefined => {
   const pointer = asObject(readJson(join(install, POINTER_FILE)));
@@ -46,6 +85,10 @@ const dataDirOf = (install: string, env: Env): string | undefined => {
   if (named !== undefined) return named;
   const earlier = join(install, 'data');
   if (existsSync(earlier)) return earlier;
+  const onart = dirname(resolve(install));
+  if (basename(install).toLowerCase() === PROGRAM_FOLDER && dirname(onart) !== onart) {
+    return programDataDir(install, onart, env);
+  }
   return env.USERPROFILE === undefined ? undefined : resolve(env.USERPROFILE, 'Onart', 'data');
 };
 
@@ -73,12 +116,30 @@ export const placesOf = (install: string, env: Env): Places | undefined => {
   };
 };
 
-/** The records of the database the model rows rest on, and every project's folder (the gallery's or elsewhere). */
+/** A frame the database lists: the folder of its project and the files its record names (the picture and its sidecar). */
+export interface FrameRecord {
+  readonly root: string;
+  readonly files: readonly string[];
+}
+
+/** The Windows paths of the picture and the sidecar a frame's stored body names; none for a body that names none. */
+const recordedFiles = (data: unknown): string[] => {
+  if (typeof data !== 'string') return [];
+  try {
+    const files = asObject(asObject(JSON.parse(data) as Json)?.files);
+    return ['image', 'sidecar'].flatMap((role) => absolute(asObject(files?.[role])?.win) ?? []);
+  } catch {
+    return []; // a body that will not parse names no file, so none of its folder is taken
+  }
+};
+
+/** The records of the database the rows rest on: the model origins, every project's folder and every frame it lists. */
 export interface Origins {
   readonly lora: ReadonlySet<string>;
   readonly llm: ReadonlySet<string>;
   readonly helper: ReadonlySet<string>;
   readonly projectRoots: readonly string[];
+  readonly frames: readonly FrameRecord[];
   /** True when the database was read: without it no model is offered. */
   readonly known: boolean;
 }
@@ -109,15 +170,40 @@ const column = (db: DatabaseSync, sql: string, name: string): string[] => {
   }
 };
 
-/** The origin tables and the project folders of the studio's database `file`. */
+/** Every frame of the database with its project's folder; none for an older database without the tables. */
+const frameRecords = (db: DatabaseSync): FrameRecord[] => {
+  try {
+    return db
+      .prepare(
+        'SELECT p.output_root AS root, f.data AS data FROM frames f JOIN projects p ON p.id = f.project_id',
+      )
+      .all()
+      .flatMap((row) => {
+        const { root, data } = row as Json;
+        return typeof root === 'string' ? [{ root, files: recordedFiles(data) }] : [];
+      });
+  } catch {
+    return []; // an older database lists no frames
+  }
+};
+
+/** The origin tables, the project folders and the frames of the studio's database `file`. */
 export const readOrigins = async (file: string): Promise<Origins> => {
   const db = await openDatabase(file);
   if (db === undefined) {
-    return { lora: new Set(), llm: new Set(), helper: new Set(), projectRoots: [], known: false };
+    return {
+      lora: new Set(),
+      llm: new Set(),
+      helper: new Set(),
+      projectRoots: [],
+      frames: [],
+      known: false,
+    };
   }
   try {
     return {
       projectRoots: column(db, 'SELECT output_root FROM projects', 'output_root'),
+      frames: frameRecords(db),
       lora: new Set(column(db, 'SELECT sha256 FROM lora_origins', 'sha256')),
       llm: new Set(column(db, 'SELECT sha256 FROM llm_origins', 'sha256')),
       // a file the user placed himself (source `local`) is his, whatever table it is listed in

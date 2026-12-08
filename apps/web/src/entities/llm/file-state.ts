@@ -9,6 +9,7 @@ import {
   INSTALLED_SLOT,
   NO_SLOT,
   repoDownloadWord,
+  repoRunSlot,
 } from '../../shared/lib/index.ts';
 
 import { fileNameOf } from './installed-view.ts';
@@ -40,26 +41,12 @@ export interface ListSlotContext extends SlotContext {
 export function afloatWords(downloads: readonly ActiveDownload[]): ReadonlyMap<string, string> {
   const words = new Map<string, string>();
   for (const one of downloads) {
-    if (one.catalog !== 'llm') {
-      continue;
-    }
-    const { received, total, percent } = one;
-    const { word } = hubFileSlot(
-      one.repo,
-      {
-        path: one.path,
-        bytes: total,
-        state:
-          one.state === 'queued'
-            ? { state: 'queued' }
-            : { state: 'downloading', received, total, percent },
-      },
-      false,
-      { failures: {}, phone: true },
-    );
-    // a running file's percent wins over a queued file's «у черзі»
-    if (word !== null && (one.state === 'downloading' || !words.has(one.repo))) {
-      words.set(one.repo, word);
+    if (one.catalog === 'llm') {
+      // every file of a repo carries the repo's one figure (`run`)
+      const word = repoDownloadWord(one.run);
+      if (word !== null) {
+        words.set(one.repo, word);
+      }
     }
   }
   return words;
@@ -71,11 +58,11 @@ export function afloatWords(downloads: readonly ActiveDownload[]): ReadonlyMap<s
  * row says so with its word («42%», «у черзі») and no button, as a LoRA's row does.
  */
 export function repoSlot(repo: LlmHubRepo, ctx: ListSlotContext): SlotView {
-  const slot = recommendedSlot(repo, ctx);
-  const word = slot.running
-    ? undefined
-    : (ctx.afloat?.get(repo.repo) ?? repoDownloadWord(repo.download) ?? undefined);
-  return word === undefined ? slot : { ...NO_SLOT, word, running: true };
+  // the row says the studio's figure for the repo (`download`, else the one the downloads list carries), never one file's own percent
+  return repoRunSlot(
+    recommendedSlot(repo, ctx),
+    repoDownloadWord(repo.download) ?? ctx.afloat?.get(repo.repo),
+  );
 }
 
 /**
@@ -166,27 +153,45 @@ function slotRow(file: LlmHubFile, slot: SlotView): Omit<CardFileRow, 'name' | '
 /**
  * The lines of «Кванти» (the studio's order: by size, the biggest first): the label, the fit mark and the memory tag «≈ 4,4GB» (its tooltip says where it loads), the size and the slot;
  * the studio's pick leads with the crown. A split file keeps the mark and has no memory. The mark's hover is the card of two bars drawn from the file's need and `reading` (what the answer's fits were judged with).
+ * With a `ctx.pick` the lines are the model's choice of the quant it runs: the quant reads in the variant column (the name's place stays empty, the path on hover), the chosen one
+ * stands on the accent, a file that is not here reads dim, and a press picks one of `pick.pickable`.
  */
 export function quantRows(
   repo: string,
   files: readonly LlmHubFile[],
-  ctx: SlotContext,
+  ctx: SlotContext & { readonly pick?: QuantPick | undefined },
   reading: FitReading,
 ): CardFileRow[] {
+  const { pick } = ctx;
   return files.map((file) => {
     const slot = fileSlot(repo, file, ctx);
     const fit = file.fit ?? 'unknown';
     const needMb = file.split === true ? undefined : file.needMb;
+    const here = file.state.state === 'present';
     return {
       ...slotRow(file, slot),
-      name: file.label,
+      name: pick === undefined ? file.label : '',
       fit,
       card: fitCard(fit, { needMb, ...reading }),
       ...(needMb === undefined ? {} : { need: approxSize(needMb) }),
       needHint: fileNeedHint(fit, needMb),
       word: slot.word ?? (file.split === true ? w().web.entities.llm.fileState.unsupported : null),
+      ...(pick === undefined
+        ? {}
+        : {
+            variant: file.label,
+            chosen: here && file.path === pick.chosen,
+            pickable: here && pick.pickable.has(file.path),
+            dim: !here,
+          }),
     };
   });
+}
+
+/** What makes the lines of «Кванти» a choice: the path of the quant the model runs, and the paths that are a choice (the model's quants that are here, while it has two). */
+export interface QuantPick {
+  readonly chosen: string | undefined;
+  readonly pickable: ReadonlySet<string>;
 }
 
 /** What makes the lines of «Зір» a choice: the file name of the projector that runs now, and whether a press may pick (the PC only). */

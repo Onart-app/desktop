@@ -1,5 +1,10 @@
 import { w } from '../i18n/index.ts';
-import { ImportRefusedSchema, MAX_IMPORT_BYTES } from '@onart/contracts';
+import {
+  ImportRefusedSchema,
+  MAX_IMPORT_BYTES,
+  PICTURE_HEAD_BYTES,
+  sniffPicture,
+} from '@onart/contracts';
 
 import { refusalData } from './refusals.ts';
 
@@ -72,7 +77,6 @@ export interface PrefilterRefusal {
   name: string;
   reason: ImportRefusalReason;
 }
-
 /**
  * Sorts files into what the studio can take and what it will refuse without asking: a type other than PNG, JPEG, WebP,
  * TIFF, AVIF or GIF is `format`, a file over 200 MiB is `too-large` (the server would refuse both; the page spares the upload).
@@ -121,17 +125,38 @@ export function importRefusalReason(error: unknown): ImportRefusalReason | null 
   return parsed.success ? parsed.data.reason : null;
 }
 
+/** A file that did not make it: its name and why. */
+export interface MissedFile {
+  name: string;
+  reason: ImportMiss;
+}
+
 /**
- * The words for files that did not make it: the reason when it is the same for all (`Формат не підтримується`),
- * else how many (`3 файли відхилено`). Empty for none.
+ * The reason the server gave for a file, made finer where the file itself says more: a file of a picture type whose first bytes
+ * are no picture at all (a renamed text, a cut or zeroed file) is a broken picture, `unreadable`, not a format the studio lacks.
  */
-export function missText(misses: readonly ImportMiss[]): string {
-  const [first] = misses;
-  if (first === undefined) {
+export async function refinedMiss(file: File, reason: ImportMiss): Promise<ImportMiss> {
+  if (reason !== 'format' || !SUPPORTED_TYPES.has(typeOf(file))) {
+    return reason;
+  }
+  const head = new Uint8Array(await file.slice(0, PICTURE_HEAD_BYTES).arrayBuffer());
+  return sniffPicture(head) === undefined ? 'unreadable' : reason;
+}
+
+/** How many refused files a toast names one by one; more are counted. */
+const NAMED_MISSES_MAX = 3;
+
+/**
+ * The words for files that did not make it: each file by its name with its own reason (`a.txt: Формат не підтримується`), one to a
+ * line; past a few, how many (`4 файли відхилено`). Empty for none.
+ */
+export function missText(misses: readonly MissedFile[]): string {
+  if (misses.length === 0) {
     return '';
   }
-  if (misses.every((miss) => miss === first)) {
-    return MISS_TEXT[first];
+  const words = w().web.shared.lib.imageFiles;
+  if (misses.length > NAMED_MISSES_MAX) {
+    return words.rejected(misses.length);
   }
-  return w().web.shared.lib.imageFiles.rejected(misses.length);
+  return misses.map((miss) => words.missNamed(miss.name, MISS_TEXT[miss.reason])).join('\n');
 }

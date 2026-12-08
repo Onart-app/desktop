@@ -129,7 +129,7 @@ describe('the look over the bridge', () => {
   it('answers the page that loads from the studio, refuses a frame outside it, and judges a pick before it acts', async () => {
     const shell = fakeShell();
     const look = await start().started;
-    registerBridgeHandlers(shell.ports, () => ORIGIN, undefined, { look });
+    registerBridgeHandlers(shell.ports, () => ORIGIN, { look });
 
     expect(shell.ipc.invoke('onart-shell:look-sync', ORIGIN)).toMatchObject({
       look: { language: 'system' },

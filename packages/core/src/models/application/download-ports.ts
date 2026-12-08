@@ -34,6 +34,11 @@ export interface DownloadItem {
    * a failed or cancelled download never touches it.
    */
   readonly makeRoom?: () => Promise<() => Promise<void>>;
+  /**
+   * Headers this file's requests carry besides the downloader's own: a release asset's API address answers the bytes only to
+   * `Accept: application/octet-stream`. Absent for a catalog file.
+   */
+  readonly headers?: Readonly<Record<string, string>> | undefined;
 }
 
 /** A download of one file. */

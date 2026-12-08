@@ -131,7 +131,7 @@ describe('the window rows (the state table; the two buttons)', () => {
     {
       name: 'absent and needed by waiting frames: the queue is said on the line',
       part: { ...vramAt(diffusion), neededBy: 2 },
-      line: '6,7GB | потрібна черзі',
+      line: '6,7GB | потрібна для черги',
       tone: 'tertiary',
       place: AT_VRAM,
       memory: LOAD,

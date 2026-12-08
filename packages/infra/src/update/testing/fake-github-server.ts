@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
 import type { ServerResponse } from 'node:http';
@@ -11,6 +12,8 @@ export interface FakeGithubRelease {
   readonly assets: readonly string[];
   /** The bytes each asset serves, by its name (the size the release states is theirs); an asset without bytes answers `404`. */
   readonly files?: Readonly<Record<string, string | Uint8Array>> | undefined;
+  /** The digest an asset states instead of its bytes' own: a hex SHA-256, or `null` for an asset GitHub states none for. */
+  readonly digests?: Readonly<Record<string, string | null>> | undefined;
 }
 
 /** One request the fake saw: what a test asserts the studio sent (and never sent). */
@@ -42,6 +45,8 @@ export interface FakeGithub {
   readonly baseUrl: string;
   /** Every request, in order. */
   readonly requests: FakeGithubRequest[];
+  /** The names of the assets whose body stays open after its first half, until the client stops reading (a download in flight). */
+  readonly hold: Set<string>;
   /** Serves another release from now on (`undefined`: none). */
   setRelease(release: FakeGithubRelease | undefined): void;
   /** From now on the server drops each connection without an answer (the PC is offline) or answers again. */
@@ -67,18 +72,37 @@ const answerOf = (
       prerelease: release.prerelease ?? false,
       body: release.notes ?? '',
       published_at: '2026-12-01T10:00:00Z',
-      assets: release.assets.map((name, index) => ({
-        name,
-        url: `http://${host}/assets/${encodeURIComponent(release.tag)}/${String(index)}`,
-        size: Buffer.byteLength(release.files?.[name] ?? '') || 1000 + index,
-      })),
+      assets: release.assets.map((name, index) => {
+        const bytes = release.files?.[name];
+        const stated = release.digests?.[name];
+        return {
+          name,
+          url: `http://${host}/assets/${encodeURIComponent(release.tag)}/${String(index)}`,
+          size: Buffer.byteLength(bytes ?? '') || 1000 + index,
+          // GitHub states the SHA-256 of every asset it holds
+          ...(stated === null || (bytes === undefined && stated === undefined)
+            ? {}
+            : {
+                digest: `sha256:${
+                  stated ??
+                  createHash('sha256')
+                    .update(bytes ?? '')
+                    .digest('hex')
+                }`,
+              }),
+        };
+      }),
     },
   ];
 };
 
-/** Answers a request for an asset (`/assets/<tag>/<n>`) with the bytes its release gives it, or `404` when it has none; false when the request is no asset's. */
+/**
+ * Answers a request for an asset (`/assets/<tag>/<n>`) with the bytes its release gives it, or `404` when it has none; false when the
+ * request is no asset's. An asset whose name is in `hold` sends the first half of its bytes and never the end, until the client leaves.
+ */
 const serveAsset = (
   releases: readonly FakeGithubRelease[],
+  hold: ReadonlySet<string>,
   url: string,
   response: ServerResponse,
 ): boolean => {
@@ -87,7 +111,17 @@ const serveAsset = (
     return false;
   }
   const release = releases.find((one) => one.tag === decodeURIComponent(asset[1] ?? ''));
-  const bytes = release?.files?.[release.assets[Number(asset[2])] ?? ''];
+  const name = release?.assets[Number(asset[2])] ?? '';
+  const bytes = release?.files?.[name];
+  if (bytes !== undefined && hold.has(name)) {
+    const body = Buffer.from(bytes);
+    response.writeHead(200, {
+      'content-type': 'application/octet-stream',
+      'content-length': body.length,
+    });
+    response.write(body.subarray(0, Math.floor(body.length / 2)));
+    return true;
+  }
   response.writeHead(bytes === undefined ? 404 : 200, {
     'content-type': 'application/octet-stream',
   });
@@ -116,6 +150,7 @@ export const startFakeGithub = async (options: FakeGithubOptions): Promise<FakeG
   const requests: FakeGithubRequest[] = [];
   let release = options.release;
   let offline = false;
+  const hold = new Set<string>();
   const server = createServer((request, response) => {
     requests.push({
       method: request.method ?? 'GET',
@@ -140,7 +175,7 @@ export const startFakeGithub = async (options: FakeGithubOptions): Promise<FakeG
       return;
     }
     const releases = [...(release === undefined ? [] : [release]), ...(options.earlier ?? [])];
-    if (serveAsset(releases, request.url ?? '', response)) {
+    if (serveAsset(releases, hold, request.url ?? '', response)) {
       return;
     }
     const [status, body] = answerOf(
@@ -157,6 +192,7 @@ export const startFakeGithub = async (options: FakeGithubOptions): Promise<FakeG
   return {
     baseUrl: `http://127.0.0.1:${String(port)}`,
     requests,
+    hold,
     setRelease: (next) => {
       release = next;
     },

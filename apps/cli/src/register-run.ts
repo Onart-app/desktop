@@ -101,7 +101,7 @@ export function registerModels(host: CommandHost): void {
     .option('--downloads', 'files downloading now, failures, .part leftovers')
     .option(
       '--family <entry|generic|none>',
-      'with --model: the family a model file of his own runs on',
+      'with --model: the family the user’s own model file runs on',
     )
     .option('--sort <order>', 'catalog: popular, new or recommended')
     .option('--memory <select>', 'catalog: vram, vram-ram (default) or all')

@@ -32,6 +32,7 @@ describe('buildTrayMenu', () => {
       '-',
       'restart-backend',
       'stop-backend',
+      'support-report',
       '-',
       'toggle-autostart',
       '-',
@@ -147,12 +148,13 @@ describe('buildTrayMenu', () => {
     await setShellLanguage('uk');
   });
 
-  it('hides the memory rows and the stop row with no server, but still offers a restart and quit', () => {
+  it('hides the memory rows and the stop row with no server, but still offers a restart, the support report and quit', () => {
     expect(shape({ ...IDLE, memory: undefined })).toEqual([
       'open-studio',
       'open-browser',
       '-',
       'restart-backend',
+      'support-report',
       '-',
       'toggle-autostart',
       '-',

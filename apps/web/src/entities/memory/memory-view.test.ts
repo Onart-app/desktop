@@ -256,10 +256,11 @@ describe('the word of the «Модель» cell', () => {
   const none = { filesMissing: false, downloads: [] };
 
   it('says how far the download of the model’s files is, before anything else', () => {
+    // the figure is the studio's for the whole download, of the file that runs
     const downloads = [
-      { received: 300, total: 1000 },
-      { received: 90, total: 1000 },
-    ];
+      { state: 'queued', run: { percent: 0 } },
+      { state: 'downloading', run: { percent: 19 } },
+    ] as const;
     expect(modelCaptionOf({ filesMissing: true, downloads })).toBe(
       w().web.entities.memory.view.downloading('19%'),
     );
@@ -273,7 +274,7 @@ describe('the word of the «Модель» cell', () => {
   });
 
   it('gives the download’s percent whole, null with none on the chain', () => {
-    expect(modelDownloadPercent([{ received: 1, total: 4 }])).toBe(25);
+    expect(modelDownloadPercent([{ state: 'downloading', run: { percent: 25 } }])).toBe(25);
     expect(modelDownloadPercent([])).toBeNull();
   });
 });

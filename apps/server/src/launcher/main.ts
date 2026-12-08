@@ -27,18 +27,24 @@ import { parseLauncherArgs } from './args.ts';
 import { makeLauncher } from './launcher.ts';
 import { explorerBrowser } from './open-browser.ts';
 import { pidFileStore } from './pid-file.ts';
+import { reportCommand } from './report-command.ts';
 import { isProcessAlive } from './process-alive.ts';
 import { effectivePort } from './recorded-port.ts';
 import { nodeServerSpawner } from './spawn-server.ts';
 import { startLockStore } from './start-lock.ts';
 import { httpStudioProbe } from './studio-probe.ts';
 
-// `node apps/server/src/launcher/main.ts up [--open] | down [--force] | status [--data-dir <d>] [--port <n>]`:
+// `node apps/server/src/launcher/main.ts up [--open] | down [--force] | status | reap | report [--out <f>] [--data-dir <d>] [--port <n>]`:
 // one JSON object on stdout, one human line on stderr, exit codes as the CLI's.
 const run = async (): Promise<{ result: object; note: string }> => {
-  const { command, open, force, ...overrides } = parseLauncherArgs(process.argv.slice(2));
+  const { command, open, force, out, ...overrides } = parseLauncherArgs(process.argv.slice(2));
   // Dev or packaged is decided here, once; a packaged build refuses to run without --data-dir.
   const layout = runtimeLayout();
+  if (command === 'report') {
+    // the report needs no studio and no valid config.json: it reads the data folder's files and its database read-only
+    const written = await reportCommand(overrides, layout, out);
+    return { result: written, note: `${PRODUCT_NAME} support report written: ${written.file.win}` };
+  }
   const config = await loadConfig(overrides, layout);
   // `down` makes up to six process queries around its 45 s grace; each gets the short limit so the shell's wait for it fits.
   const processes = makeWindowsProcessInfo(

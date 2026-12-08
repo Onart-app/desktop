@@ -1,5 +1,6 @@
 import { UNDO_WINDOW_MS } from '@onart/contracts';
 
+import { sumBytes } from '../../entities/storage/index.ts';
 import {
   brokenNote,
   refusedToast,
@@ -25,7 +26,7 @@ import type { StorageItem } from '@onart/contracts';
 /** The toast of a row the studio refused to delete: its typed reason in his words (an engine build, a collection), else the catalogs' own words; never the studio's text. */
 export function refusalOf(item: StorageItem, error: unknown) {
   const words = w().web.widgets.cSettingsDisk.refusals;
-  if (item.free?.via === 'engine-build') {
+  if (item.free?.via === 'engine-build' || item.free?.via === 'engine-cache') {
     return refusalLineToast(error, {
       codes: { NOT_FOUND: words.failed },
       reasons: { 'in-use': words.inUse, busy: words.busy, 'not-ours': words.notOurs },
@@ -40,7 +41,7 @@ export function refusalOf(item: StorageItem, error: unknown) {
 /** The toast's text: how many went and what they weighed, then what to know (the models that stop, a collection in the trash, his files left in a build). */
 function textOf(went: readonly Went[]): string {
   const words = w().web.widgets.cSettingsDisk;
-  const bytes = went.reduce((sum, one) => sum + one.bytes, 0);
+  const bytes = sumBytes(went);
   const kept = went.reduce((sum, one) => sum + one.kept, 0);
   return [
     words.deleted(went.length, f().gb(bytes)),

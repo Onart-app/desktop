@@ -69,7 +69,7 @@ describe('the removal script ends by itself, as the uninstaller waits for it', (
     const fields = readFileSync(rows).toString('utf16le').split('\r\n').slice(0, -1);
     expect(fields.length).toBeGreaterThan(0);
     expect(fields.length % ROW_FIELDS).toBe(0);
-    const keys = ['engine:' + w.home.toLowerCase(), 'cache'];
+    const keys = ['engines'];
     const ticked = join(scratch, 'ticked.txt');
     writeFileSync(
       ticked,
@@ -78,11 +78,16 @@ describe('the removal script ends by itself, as the uninstaller waits for it', (
         Buffer.from(keys.map((key) => `${key}\r\n`).join(''), 'utf16le'),
       ]),
     );
-    const applied = await run(['apply', '--install', w.install, '--keys-file', ticked]);
+    const result = join(scratch, 'out', 'stayed.txt');
+    const args = ['apply', '--install', w.install, '--keys-file', ticked, '--result', result];
+    const applied = await run(args);
     expect(applied.code).toBe(0);
+    // the result file opens with what really went, in kilobytes: the removal took files away, so it is not zero
+    const record = readFileSync(result).subarray(2).toString('utf16le').split('\r\n');
+    expect(record[0]).toBe('freed');
+    expect(Number(record[1])).toBeGreaterThan(0);
     expect(applied.out.split('\n').filter((line) => line !== '')).toEqual(keys);
     expect(existsSync(join(w.home, '.venv'))).toBe(false);
-    expect(existsSync(join(w.data, 'cache'))).toBe(false);
     expect(existsSync(join(w.home, 'notes.txt'))).toBe(true);
     expect(existsSync(join(w.data, 'config.json'))).toBe(true);
   });

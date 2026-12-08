@@ -12,6 +12,7 @@ import { helperCell } from './helper-cell.ts';
 
 import type { CheckLine } from './check-line.ts';
 
+const GEMMA_REPO = 'unsloth/gemma-4-E4B-it-GGUF';
 const MODELS = [
   llmModel(),
   gemmaModel(),
@@ -39,7 +40,7 @@ describe('helperCell: the switch is off', () => {
   it('lists the models on this PC that can run by name, with no «Інший сервер» row', () => {
     const cell = helperCell(MODELS, studio());
     expect(cell).toMatchObject({ external: false, value: QWEN_ID, empty: null });
-    expect(cell.choices.map((choice) => choice.id)).toEqual([GEMMA_ID, QWEN_ID]);
+    expect(cell.choices.map((choice) => choice.file)).toEqual([GEMMA_ID, QWEN_ID]);
   });
 
   it('answers with the active model and says the server state as a reason', () => {
@@ -49,7 +50,7 @@ describe('helperCell: the switch is off', () => {
         studio({ active: GEMMA_ID, server: stoppedServer({ state: 'starting' }) }),
       ),
     ).toMatchObject({
-      value: GEMMA_ID,
+      value: GEMMA_REPO,
       reason: `${w().common.assistant} ${w().web.entities.llm.installed.state.starting}`,
     });
     expect(
@@ -57,11 +58,20 @@ describe('helperCell: the switch is off', () => {
     ).toBeNull();
   });
 
-  it('lists two files of one model biggest first, as the status rows do', () => {
-    const small = llmModel('a/small.gguf', { name: 'Same', bytes: 10 });
-    const big = llmModel('a/big.gguf', { name: 'Same', bytes: 20 });
-    const cell = helperCell([small, big], studio({ active: undefined }));
-    expect(cell.choices.map((choice) => choice.id)).toEqual([big.id, small.id]);
+  it('lists two quants of one repo once, with the quant it runs as the meta and the file a press picks', () => {
+    const q4 = gemmaModel({ id: `${GEMMA_REPO}/Q4_K_M.gguf`, quant: 'Q4_K_M', bytes: 10 });
+    const q6 = gemmaModel({ id: `${GEMMA_REPO}/Q6_K.gguf`, quant: 'Q6_K', bytes: 20 });
+    const one = (over: Partial<Parameters<typeof helperCell>[1]>) =>
+      helperCell([q4, q6], studio(over)).choices.map(({ id, quant, file }) => ({
+        id,
+        quant,
+        file,
+      }));
+    expect(one({ active: q4.id })).toEqual([{ id: GEMMA_REPO, quant: 'Q4_K_M', file: q4.id }]);
+    expect(one({ active: undefined, quants: { [GEMMA_REPO]: q4.id } })).toEqual([
+      { id: GEMMA_REPO, quant: 'Q4_K_M', file: q4.id },
+    ]);
+    expect(one({ active: undefined })).toEqual([{ id: GEMMA_REPO, quant: 'Q6_K', file: q6.id }]);
   });
 
   it('says «Моделей немає» in the list’s place when there is nothing to run', () => {

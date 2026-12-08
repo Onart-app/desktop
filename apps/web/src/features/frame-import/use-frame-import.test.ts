@@ -42,6 +42,9 @@ const words = (): ReturnType<typeof w>['web']['features']['frameImport'] =>
 const miss = (): ReturnType<typeof w>['web']['shared']['lib']['imageFiles']['miss'] =>
   w().web.shared.lib.imageFiles.miss;
 
+const named = (name: string, reason: string): string =>
+  w().web.shared.lib.imageFiles.missNamed(name, reason);
+
 interface Scope {
   projectId?: ProjectId | null;
   favorites?: boolean;
@@ -142,7 +145,8 @@ describe('useFrameImport', () => {
       },
     });
     await importFiles([picture('a.png'), picture('b.png'), picture('c.gif')], 'drop');
-    expect(toastTexts()).toEqual([words().framesAddedRefused(1, 1)]);
+    // the bytes of `c.gif` are no picture at all, so a refused «format» is a broken file
+    expect(toastTexts()).toEqual([`${words().frameAdded}\n${named('c.gif', miss().unreadable)}`]);
     await toasts[0]?.undo?.();
     await until(() => {
       expect(trash).toHaveBeenCalledWith({ ids: ['frm_0000000001'] });
@@ -164,7 +168,27 @@ describe('useFrameImport', () => {
     expect(importCall.mock.calls[0]?.[0]).toMatchObject({
       files: [expect.objectContaining({ name: 'a.png' })],
     });
-    expect(toastTexts()).toEqual([words().framesAddedRefused(1, 2)]);
+    expect(toastTexts()).toEqual([
+      [
+        words().frameAdded,
+        named('photo.heic', miss().format),
+        named('big.png', miss()['too-large']),
+      ].join('\n'),
+    ]);
+  });
+
+  it('gives a file of a format the studio does not read and a broken picture each its own reason, naming the file', async () => {
+    const importCall = vi.fn(() =>
+      Promise.resolve({
+        turnId: null,
+        items: [{ kind: 'refused', name: 'broken.png', reason: 'format' }],
+      }),
+    );
+    const { importFiles } = setup({ frames: { import: importCall } });
+    await importFiles([picture('notes.txt', 'text/plain'), picture('broken.png')], 'drop');
+    expect(toastTexts()).toEqual([
+      [named('notes.txt', miss().format), named('broken.png', miss().unreadable)].join('\n'),
+    ]);
   });
 
   it('sends nothing and says the reason when every file is refused up front', async () => {
@@ -172,7 +196,7 @@ describe('useFrameImport', () => {
     const { importFiles } = setup({ frames: { import: importCall } });
     await importFiles([picture('photo.heic', 'image/heic')], 'drop');
     expect(importCall).not.toHaveBeenCalled();
-    expect(toastTexts()).toEqual([miss().format]);
+    expect(toastTexts()).toEqual([named('photo.heic', miss().format)]);
   });
 
   it('names a pasted picture by the time, not the browser’s image.png', async () => {
@@ -285,11 +309,13 @@ describe('useFrameImport', () => {
     const many = Array.from({ length: 21 }, (_unused, n) => picture(`${String(n)}.png`));
     const outcome = await importFiles(many, 'drop');
     expect(outcome.added).toEqual(['frm_0000000001']);
-    expect(toastTexts()).toEqual([words().framesAddedRefused(1, 1)]);
+    expect(toastTexts()).toEqual([
+      `${words().frameAdded}\n${named('20.png', w().common.couldNotLoad)}`,
+    ]);
     clearToasts();
     calls = 1;
     await importFiles([picture('z.png')], 'drop');
-    expect(toastTexts()).toEqual([w().common.couldNotLoad]);
+    expect(toastTexts()).toEqual([named('z.png', w().common.couldNotLoad)]);
   });
 
   it('reads a body over the server’s limit as a too-large file, not as a failure', async () => {
@@ -305,6 +331,6 @@ describe('useFrameImport', () => {
       },
     });
     await importFiles([picture('a.png')], 'drop');
-    expect(toastTexts()).toEqual([miss()['too-large']]);
+    expect(toastTexts()).toEqual([named('a.png', miss()['too-large'])]);
   });
 });

@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { z } from 'zod';
 
 import { writeAtomic } from '../files/atomic-file.ts';
+import { ownedFolder } from '../files/owned-folder.ts';
 
 /** The file in an engines' root that lists the config files of the studios sharing it. */
 export const ENGINES_ROOT_RECORD_FILE = '.onart-engines-root.json';
@@ -18,6 +19,28 @@ const RecordSchema = z.object({ configs: z.array(z.string().min(1)) });
 
 /** The key two spellings of one config file share: resolved and lower-cased (Windows paths are case-insensitive). */
 const keyOf = (file: string): string => resolve(file).toLowerCase();
+
+/** The last act on each record this process changes, as the tail the next one waits for. */
+const lastAct = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `act`, a read-then-write of one record, after every earlier act on the same record has ended: a listing and an unlisting that
+ * overlap would each read the old list, and the one that writes last would bring back what the other took out (a folder the studio
+ * left then keeps a record that lists it, and cannot go as an empty one). Acts on other records do not wait for each other.
+ */
+const inTurn = async (root: string, record: string, act: () => Promise<void>): Promise<void> => {
+  const key = resolve(root, record).toLowerCase();
+  const turn = (lastAct.get(key) ?? Promise.resolve()).then(act, act);
+  const tail = turn.catch(() => undefined); // the failure goes to the caller of `act`; the next act waits for the end, not the outcome
+  lastAct.set(key, tail);
+  try {
+    await turn;
+  } finally {
+    if (lastAct.get(key) === tail) {
+      lastAct.delete(key);
+    }
+  }
+};
 
 const exists = (file: string): Promise<boolean> =>
   access(file).then(
@@ -57,18 +80,21 @@ export const registerSharingConfig = async (
   root: string,
   configFile: string,
   record: string = ENGINES_ROOT_RECORD_FILE,
-): Promise<void> => {
-  const present = await listSharingConfigs(root, record);
-  const own = keyOf(configFile);
-  const next = present.some((file) => keyOf(file) === own)
-    ? present
-    : [...present, resolve(configFile)];
-  const before = await readListed(root, record);
-  if (next.length === before.length && next.every((file, index) => file === before[index])) {
-    return;
-  }
-  await writeAtomic(join(root, record), `${JSON.stringify({ configs: next }, null, 2)}\n`);
-};
+): Promise<void> =>
+  inTurn(root, record, async () => {
+    const present = await listSharingConfigs(root, record);
+    const own = keyOf(configFile);
+    const next = present.some((file) => keyOf(file) === own)
+      ? present
+      : [...present, resolve(configFile)];
+    const before = await readListed(root, record);
+    if (next.length === before.length && next.every((file, index) => file === before[index])) {
+      return;
+    }
+    // a root this record makes is Onart's: marked like every folder Onart makes, so the uninstall may take it whole
+    await ownedFolder(root);
+    await writeAtomic(join(root, record), `${JSON.stringify({ configs: next }, null, 2)}\n`);
+  });
 
 /**
  * Takes `configFile` out of the record `record` of `root` (the studio left the folder: a move, a typed folder), dropping the ones
@@ -79,13 +105,14 @@ export const unregisterSharingConfig = async (
   root: string,
   configFile: string,
   record: string = ENGINES_ROOT_RECORD_FILE,
-): Promise<void> => {
-  const own = keyOf(configFile);
-  if (!(await readListed(root, record)).some((file) => keyOf(file) === own)) {
-    return;
-  }
-  const next = (await listSharingConfigs(root, record)).filter((file) => keyOf(file) !== own);
-  await (next.length === 0
-    ? rm(join(root, record), { force: true })
-    : writeAtomic(join(root, record), `${JSON.stringify({ configs: next }, null, 2)}\n`));
-};
+): Promise<void> =>
+  inTurn(root, record, async () => {
+    const own = keyOf(configFile);
+    if (!(await readListed(root, record)).some((file) => keyOf(file) === own)) {
+      return;
+    }
+    const next = (await listSharingConfigs(root, record)).filter((file) => keyOf(file) !== own);
+    await (next.length === 0
+      ? rm(join(root, record), { force: true })
+      : writeAtomic(join(root, record), `${JSON.stringify({ configs: next }, null, 2)}\n`));
+  });

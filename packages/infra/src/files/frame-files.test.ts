@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { encodePng } from '../stub/png.ts';
 import { makeFrameFiles } from './frame-files.ts';
+import { OWNED_FOLDER_FILE } from './owned-folder.ts';
 import { makeAnimatedWebp, makeSampleImage, REFUSED_HEADERS } from './sample-images.ts';
 
 let dir: string;
@@ -159,7 +160,7 @@ describe('makeFrameFiles', () => {
     await files.writeText(target, '{"a":1}\n');
 
     expect(readFileSync(target, 'utf8')).toBe('{"a":1}\n');
-    expect(readdirSync(join(dir, 'a'))).toEqual(['frame.json']);
+    expect(readdirSync(join(dir, 'a'))).toEqual([OWNED_FOLDER_FILE, 'frame.json']);
   });
 
   it('refuses a text file under the anonymous session’s folder, whatever the spelling of its path, and writes elsewhere', async () => {
@@ -416,7 +417,7 @@ describe('makeFrameFiles.writeBytes', () => {
     await files.writeBytes(target, bytes);
 
     expect(readFileSync(target).equals(bytes)).toBe(true);
-    expect(readdirSync(join(dir, 'a', 'b'))).toEqual(['photo.jpg']);
+    expect(readdirSync(join(dir, 'a', 'b'))).toEqual([OWNED_FOLDER_FILE, 'photo.jpg']);
   });
 
   it('never replaces: CONFLICT when the target exists, and the file is untouched', async () => {
@@ -442,6 +443,6 @@ describe('makeFrameFiles.writeBytes', () => {
       reason: { code: 'CONFLICT' },
     });
     expect(readFileSync(target, 'utf8')).toBe(results[0].status === 'fulfilled' ? 'one' : 'two');
-    expect(readdirSync(join(dir, 'out'))).toEqual(['race.png']);
+    expect(readdirSync(join(dir, 'out'))).toEqual([OWNED_FOLDER_FILE, 'race.png']);
   });
 });

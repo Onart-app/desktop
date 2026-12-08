@@ -134,13 +134,14 @@ const download = (
       }
     },
     run.signal,
+    state === 'keeping',
   );
 };
 
 /**
  * The way back: the installer of the version that runs now stays in the updates folder. The one the update that installed this version
- * kept is used; else it is fetched, with its hash file, from that version's own release in the same repository and checked. When that
- * cannot be done (no such release, no hash file, a failed fetch, a hash that differs) the act goes on with none, and the page of a
+ * kept is used; else it is fetched from that version's own release in the same repository and checked. When that
+ * cannot be done (no such release, no checksum stated, a failed fetch, a hash that differs) the act goes on with none, and the page of a
  * failed first start says so. Only an abort ends it.
  */
 const keepPrevious = async (run: Run): Promise<string | null> => {
@@ -254,9 +255,16 @@ export const makeUpdateAct = (deps: UpdateActDeps): UpdateActUse => {
       },
     )
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) {
-          set({ state: 'failed', stage, reason: failureOf(error, stage) });
+        if (abort.signal.aborted) {
+          return;
         }
+        // a download stopped from its own row («Завантаження») ends the act as its cancel does
+        if (error instanceof AppError && error.code === 'CANCELLED' && !handedOver) {
+          if (run?.abort === abort) run = undefined;
+          set(UPDATE_ACT_IDLE);
+          return;
+        }
+        set({ state: 'failed', stage, reason: failureOf(error, stage) });
       })
       .finally(() => {
         // a cancelled run ends after the next one began: it clears only itself, or a third act could run beside the second

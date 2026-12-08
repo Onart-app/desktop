@@ -48,12 +48,13 @@ const view = computed(() => connectOf(way.value, props.url, props.paths, agent.v
   <div class="c-agent-connect" data-testid="agent-connect">
     <c-agent-head :title="CONNECT_HEAD.title" :description="CONNECT_HEAD.description">
       <div class="c-agent-connect__controls">
-        <c-agent-picker />
+        <c-agent-picker class="c-agent-connect__picker" />
         <c-segmented
           v-model="way"
           class="c-agent-connect__ways"
           :label="t().waysLabel"
           :options="CONNECT_WAYS"
+          wrap
         />
       </div>
     </c-agent-head>
@@ -89,10 +90,10 @@ const view = computed(() => connectOf(way.value, props.url, props.paths, agent.v
   display: flex
   flex-direction: column
 
-// the agent, then the way; a window too narrow for both wraps the way under the agent
+// the agent, then the way, on one row at every width; the picker stands as tall as the well, which grows when an item takes two lines
 .c-agent-connect__controls
   display: flex
-  flex-wrap: wrap
+  flex-wrap: nowrap
   justify-content: flex-end
   +row(control-md)
   gap: space(2)
@@ -102,9 +103,18 @@ const view = computed(() => connectOf(way.value, props.url, props.paths, agent.v
   +phone
     +row(control-lg)
 
-// a window too narrow for the three ways shortens their words: the well keeps within the content
+.c-agent-connect__controls :deep(.c-agent-connect__picker)
+  align-self: stretch
+  height: auto
+  min-height: row-h(control-md)
+
+// a window too narrow for the three ways on one line: the well takes the room the picker leaves and its items take two lines
 .c-agent-connect__ways
-  max-width: 100%
+  flex: 0 1 auto
+  min-width: 0
+  // the three ways' words in Ukrainian are wider than a phone's well: the items take a thinner inset
+  +phone
+    --well-item-pad: #{space(2)}
 
 .c-agent-connect__fact
   margin: 0

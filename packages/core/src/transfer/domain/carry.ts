@@ -99,6 +99,50 @@ export const exportSections = (
   return out;
 };
 
+/** A text shorter than this is no key: blanking it in a log would blank ordinary words and ids (`llm-1`) with it. */
+export const SECRET_MIN_CHARS = 8;
+
+/** The texts of `value` that are secrets: every text when `whole`, else only those under a key named like a secret. */
+const secretTexts = (value: unknown, whole: boolean, name: string, into: Set<string>): void => {
+  if (typeof value === 'string') {
+    if ((whole || SECRET_WORD.test(name)) && value.length >= SECRET_MIN_CHARS) into.add(value);
+    return;
+  }
+  const children: [string, unknown][] = Array.isArray(value)
+    ? value.map((item): [string, unknown] => [name, item])
+    : isRecord(value)
+      ? Object.entries(value)
+      : [];
+  for (const [key, child] of children) {
+    secretTexts(child, whole, key, into);
+  }
+};
+
+/**
+ * Every secret text `config.json` (as stored) holds, by the table: the whole of a `secret` section, the value a `settings` section
+ * lists among its `secrets` (a key held right at that name), and anywhere, a `pc` section included, a text under a key named like a
+ * secret (a server's or a connection's `key`, the password's hash). What leaves the PC in a support report has each of them blanked.
+ */
+export const secretValuesOf = (
+  stored: Readonly<Record<string, unknown>>,
+  table: TransferTable,
+): string[] => {
+  const found = new Set<string>();
+  for (const [section, value] of Object.entries(stored)) {
+    const row = table.sections[section];
+    if (row?.carry === 'secret') {
+      secretTexts(value, true, section, found);
+      continue;
+    }
+    const listed = row?.carry === 'settings' ? (row.secrets ?? []) : [];
+    for (const [key, child] of isRecord(value) ? Object.entries(value) : []) {
+      // a listed key held right at its name is the key itself; inside a listed list only a key named like one is (not an address)
+      secretTexts(child, listed.includes(key) && typeof child === 'string', key, found);
+    }
+  }
+  return [...found];
+};
+
 /**
  * The sections a settings file carries, by name, whether or not they are stored (one at its defaults is absent from `config.json`
  * and from the file): every `settings` section, and the `secret` ones only with `secrets`. The manifest lists them, so an import

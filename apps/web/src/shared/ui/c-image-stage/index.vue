@@ -2,7 +2,7 @@
 import { w } from '../../i18n/index.ts';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
-import { formatPercent, shortcutKeys, splitKeys } from '../../lib/index.ts';
+import { formatPercent, fractionPercent, shortcutKeys, splitKeys } from '../../lib/index.ts';
 import type { Keycaps } from '../../lib/index.ts';
 import CIconButton from '../c-icon-button/index.vue';
 import CImageChecker from '../c-image-checker/index.vue';
@@ -210,6 +210,8 @@ const againstSplit = computed(() =>
     : splitIn(againstBox.value, props.split, props.size),
 );
 const side = computed(() => comparing.value && props.mode === 'side');
+/** Where the border stands, in whole percent of the picture's width: the boundary's accessible value. */
+const splitPercent = computed(() => fractionPercent(props.split));
 // the floating box: «Назад» in the normal view; a picture that would reach into it is fitted clear of it (the footer is a strip, so it
 // is no box; «На всю область» hides every float)
 const back = ref<HTMLElement | null>(null);
@@ -375,11 +377,13 @@ function pickZoom(value: string): void {
   }
 }
 
-/** The live level is told once the picture is placed and sits on no mark, and never with nothing to show. */
-const levelShown = computed(() => !props.empty && zoom.ready.value && zoom.mark.value === '');
+/** The live level is told once the picture is real and placed, at fit too (it is the drawn scale there), except on 100 % where the lit mark says it; never with nothing to show. */
+const levelShown = computed(
+  () => !props.empty && !props.provisional && zoom.ready.value && zoom.mark.value !== 'actual',
+);
 const level = computed(() => formatPercent(zoom.percent.value));
 
-// «100%» waits while fit is already 100 % or more (a small frame, a big view) or the size is provisional: a resize may make it possible
+// «100%» waits while the size is provisional
 const scales = computed(() => [
   { value: 'fit', label: w().web.shared.ui.fit, kbd: shortcutKeys('preview.fit') },
   {
@@ -493,7 +497,7 @@ const scales = computed(() => [
           role="separator"
           aria-orientation="vertical"
           :aria-label="w().web.shared.ui.imageStage.boundary"
-          :aria-valuenow="Math.round(split * 100)"
+          :aria-valuenow="splitPercent"
           aria-valuemin="0"
           aria-valuemax="100"
           :data-testid="id('border')"

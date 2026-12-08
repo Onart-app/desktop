@@ -7,7 +7,7 @@ import {
   filtersSchema,
 } from './catalog-filter.ts';
 import { DocSchema, HubImagePathSchema } from './doc.ts';
-import { DOWNLOAD_EVENT_FIELDS, FileBytesSchema } from './download.ts';
+import { DOWNLOAD_EVENT_FIELDS, DownloadRunSchema, FileBytesSchema } from './download.ts';
 import { Sha256Schema, TimestampSchema } from './ids.ts';
 import {
   HubFetchStateSchema,
@@ -329,7 +329,12 @@ export const HelperOpenFolderInputSchema = z.strictObject({ kind: HelperKindSche
 export type HelperOpenFolderInput = z.infer<typeof HelperOpenFolderInputSchema>;
 
 /** Data of a `helpers.download` event: one row's progress (throttled) and its end; `id` is the row, `name` the file. */
-export const HelperDownloadEventSchema = z.object({ id: HelperIdSchema, ...DOWNLOAD_EVENT_FIELDS });
+export const HelperDownloadEventSchema = z.object({
+  id: HelperIdSchema,
+  ...DOWNLOAD_EVENT_FIELDS,
+  /** How far the whole download of the row is (every file of it), the one figure every surface says for it. */
+  run: DownloadRunSchema,
+});
 /** Data of a `helpers.download` event. */
 export type HelperDownloadEvent = z.infer<typeof HelperDownloadEventSchema>;
 

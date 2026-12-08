@@ -5,12 +5,18 @@ import type { StudioQueries } from '../../shared/api/index.ts';
 import type { ActiveDownload, ActiveDownloads } from '@onart/contracts';
 import type { QueryClient } from '@tanstack/vue-query';
 
+/** A file whose catalog row names it by a `title` the event does not carry: a LoRA, a GGUF, a helper model. */
+const isTitled = (
+  file: ActiveDownload,
+): file is Extract<ActiveDownload, { catalog: 'loras' | 'llm' | 'helpers' }> =>
+  file.catalog === 'loras' || file.catalog === 'llm' || file.catalog === 'helpers';
+
 /** The event's file with the names the cached row already has (a model's `modelName`; another file's `title`, and a LoRA's `modelName`): the event does not carry them. */
 const keepName = (cached: ActiveDownload | undefined, file: ActiveDownload): ActiveDownload => {
   if (cached?.catalog === 'models' && file.catalog === 'models') {
     return cached.modelName === undefined ? file : { ...file, modelName: cached.modelName };
   }
-  if (cached !== undefined && cached.catalog !== 'models' && file.catalog !== 'models') {
+  if (cached !== undefined && isTitled(cached) && isTitled(file)) {
     const modelName = 'modelName' in cached ? cached.modelName : undefined;
     return {
       ...file,
@@ -21,9 +27,13 @@ const keepName = (cached: ActiveDownload | undefined, file: ActiveDownload): Act
   return file;
 };
 
-/** Whether `file` has no name yet: a catalog model's `modelName`, a LoRA's, a GGUF's or a helper model's `title`. */
-const lacksName = (file: ActiveDownload): boolean =>
-  file.catalog === 'models' ? file.modelName === undefined : file.title === undefined;
+/** Whether `file` has no name yet: a catalog model's `modelName`, a LoRA's, a GGUF's or a helper model's `title`; an act's file is named by its label. */
+const lacksName = (file: ActiveDownload): boolean => {
+  if (file.catalog === 'models') {
+    return file.modelName === undefined;
+  }
+  return isTitled(file) && file.title === undefined;
+};
 
 /** Whether `file` joins a warm list without its name (a file already listed keeps its name, `keepName`). */
 const joinsWithoutName = (

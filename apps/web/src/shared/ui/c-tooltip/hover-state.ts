@@ -19,6 +19,17 @@ export function tooltipDelay(now: number = performance.now()): number {
   return now - lastClosedAt < TOOLTIP_WARM_MS ? 0 : TOOLTIP_DELAY_MS;
 }
 
+/**
+ * Whether a floating menu stands open that does not hold `target`: a hint of a control behind it would be drawn over its rows (a
+ * tile's hint over the frame menu), so it stays down; the hint of a row inside the menu is unaffected.
+ */
+export function menuCoversTarget(target: Element | null): boolean {
+  return (
+    document.querySelector('.c-menu:not(.c-menu_inline)') !== null &&
+    target?.closest('.c-menu') == null
+  );
+}
+
 /** The hide of the tooltip that is open now, if one is. */
 let openHide: (() => void) | null = null;
 

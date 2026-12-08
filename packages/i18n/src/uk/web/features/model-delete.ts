@@ -10,6 +10,18 @@ export const modelDelete = {
   modelDeleted: 'Модель видалено',
   loraDeleted: 'LoRA видалено',
   fileDeleted: 'Файл видалено',
+  /** The toast after deleting a model's chosen quant, before what became chosen. */
+  quantDeleted: 'Квант видалено',
+  /** The quant that became the model's chosen one after a delete (toast). */
+  nowChosen: (quant: string): string => `Обрано ${quant}`,
+  /** The quant that will become chosen, after «Видалити ·» in the trash's tooltip. */
+  becomesChosen: (quant: string): string => `обраним стане ${quant}`,
+  /** After «Видалити ·» in the trash's tooltip: the delete takes the assistant's last quant. */
+  assistantLeftEmpty: 'асистент залишиться без моделі',
+  /** The toast after deleting the assistant's last quant. */
+  assistantEmpty: 'Асистент без моделі',
+  /** After the delete's own words (`Квант видалено | …`): the choice that named the deleted file could not be moved off it. */
+  choiceStuck: 'Вибір не змінено',
   /** A delete toast (`base`) with the profiles that named the deleted LoRA (`n` of them). */
   deletedFromProfiles: (base: string, n: number): string =>
     `${base} | у ${String(n)} ${count('uk', n, { one: 'профілі', few: 'профілях', many: 'профілях' })}`,

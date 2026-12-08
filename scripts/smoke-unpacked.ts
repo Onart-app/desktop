@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { PRODUCT_NAME } from '../packages/contracts/src/product.ts';
-import { UV_PIN } from './build-app/plan.ts';
+import { UV_PIN } from '../packages/infra/src/engine/install/pins.ts';
 
 import { check, runSmoke, until } from './harness/smoke.ts';
 

@@ -1,3 +1,4 @@
+import { common } from '../../common.ts';
 import { count } from '../../../plural.ts';
 import { project } from '../entities/project.ts';
 import { cParamsPanel } from './c-params-panel.ts';
@@ -48,9 +49,11 @@ export const cTopBar = {
     clear: 'Clear the queue',
     resume: 'Resume the queue',
     pause: 'Pause the queue',
+    pauseButton: 'Pause',
+    resumeButton: 'Resume',
     now: 'Now',
-    finished: 'Done',
-    totalFrames: 'All frames',
+    finished: common.done,
+    progress: 'Queue progress',
     maintenance: 'Maintenance',
     cancelRequest: 'Cancel the request',
     lessFrames: cParamsPanel.fewer,
@@ -59,8 +62,8 @@ export const cTopBar = {
     promptCall: 'Prompt',
     errors: (n: number): string =>
       `${String(n)} ${count('en', n, { one: 'error', other: 'errors' })}`,
-    total: (args: { done: number; frames: number; noun: string }): string =>
-      `${String(args.done)} of ${String(args.frames)} ${args.noun} in all`,
+    total: (args: { done: number; frames: number }): string =>
+      `${String(args.done)} of ${String(args.frames)} in all`,
   },
   llm: {
     releasing: 'unloading the model',
@@ -79,7 +82,7 @@ export const cTopBar = {
   disk: {
     builds: (n: number): string =>
       `${String(n)} ${count('en', n, { one: 'build', other: 'builds' })}`,
-    oldBuilds: 'Old engine builds',
+    oldBuilds: 'Old engine builds and cache',
     trash: project.trash,
     oldest: (day: string): string => `oldest ${day}`,
     downloads: (size: string): string => `Downloads · ${size} more`,

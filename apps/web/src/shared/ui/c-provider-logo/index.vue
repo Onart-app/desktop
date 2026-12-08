@@ -7,9 +7,17 @@ import CTooltip from '../c-tooltip/index.vue';
 import CIcon from '../icons/c-icon/index.vue';
 import { isAgentMark, isRemoteMark } from './brand-mark.ts';
 import civitai from './logos/civitai.png';
+import bfl from './logos/bfl.svg';
 import github from './logos/github.svg';
+import higgsfield from './logos/higgsfield.png';
 import huggingface from './logos/huggingface.svg';
+import ideogram from './logos/ideogram.svg';
 import openmodeldb from './logos/openmodeldb.ico';
+import openrouter from './logos/openrouter.svg';
+import recraft from './logos/recraft.svg';
+import replicate from './logos/replicate.svg';
+import runware from './logos/runware.svg';
+import together from './logos/together.svg';
 import amp from './logos/tools/amp.svg';
 import antigravity from './logos/tools/antigravity.svg';
 import claude from './logos/tools/claude.svg';
@@ -35,7 +43,7 @@ import type { Provider, RemoteProviderId } from '@onart/contracts';
 
 /**
  * `<c-provider-logo provider="huggingface" />` — the mark of where a catalog row's list comes from: the provider's own
- * file as the provider gives it, never recoloured, on a square of the icon's size; a file of the user's own has the `hand` icon, since no
+ * file as the provider gives it (a file set in white turns dark on the light look), on a square of the icon's size; a file of the user's own has the `hand` icon, since no
  * provider's list names it. Decorative beside the name the card says (`aria-hidden`), with the provider's name as its tooltip (`tip`, on
  * by default; off where the control around it carries the name). It also draws the agent tools of «Агент» (`BrandMark`): a tool's logo file, else its initial, `other` the terminal icon; and the servers that run a model (fal, `RemoteProviderId`): their logo file (Lobe Icons' mark, white on the dark surface), else
  * their initial on a tile (a menu row's check slot, a settings row's title). `data-drawn` says what stands there: `file`, `initial` or `icon`. The parent places it.
@@ -76,8 +84,46 @@ const TOOL_LOGOS: Readonly<Partial<Record<AgentMark, string>>> = {
   warp,
 };
 
-/** The files of the servers that run a model, as Lobe Icons draws them (MIT; the brand's mark stays its owner's); a server with none shows its initial. */
-const REMOTE_LOGOS: Readonly<Partial<Record<RemoteProviderId, string>>> = { fal, openai };
+/**
+ * The files of the servers that run a model: Lobe Icons' marks (MIT; the brand's mark stays its owner's) for fal, OpenAI, OpenRouter, Together, Recraft, Black Forest Labs, Ideogram and Replicate,
+ * and the marks the sites of Runware and Higgsfield publish themselves; a server with none shows its initial (Gemini wears its tool mark, the protocol's connection its initial).
+ */
+const REMOTE_LOGOS: Readonly<Partial<Record<RemoteProviderId, string>>> = {
+  fal,
+  openai,
+  openrouter,
+  together,
+  recraft,
+  bfl,
+  ideogram,
+  runware,
+  replicate,
+  higgsfield,
+};
+
+/** The files set in plain white: on a light surface they turn dark (`--logo-white-filter`), the rest keep their own colours. */
+const WHITE_LOGOS: ReadonlySet<string> = new Set([
+  fal,
+  github,
+  openai,
+  openrouter,
+  recraft,
+  bfl,
+  ideogram,
+  replicate,
+  amp,
+  antigravity,
+  cline,
+  copilot,
+  cursor,
+  goose,
+  jetbrains,
+  kiro,
+  opencode,
+  roocode,
+  windsurf,
+  zed,
+]);
 
 const host = ref<HTMLElement | null>(null);
 const agent = computed(() => (isAgentMark(props.provider) ? props.provider : undefined));
@@ -120,7 +166,14 @@ const word = computed(() => {
 
 <template>
   <span ref="host" class="c-provider-logo" :data-provider="provider" :data-drawn="drawn">
-    <img v-if="file !== undefined" class="c-provider-logo__image" :src="file" alt="" />
+    <img
+      v-if="file !== undefined"
+      class="c-provider-logo__image"
+      :class="{ 'c-provider-logo__image_white': WHITE_LOGOS.has(file) }"
+      :src="file"
+      alt=""
+      data-icon-free="a provider's own logo"
+    />
     <span v-else-if="initial !== undefined" class="c-provider-logo__initial">{{ initial }}</span>
     <c-icon v-else-if="agent !== undefined" class="c-provider-logo__hand" name="terminal" />
     <c-icon v-else class="c-provider-logo__hand" name="hand" />
@@ -143,6 +196,10 @@ const word = computed(() => {
   width: 100%
   height: 100%
   object-fit: contain
+
+// a logo set in white keeps its shape and takes the theme's filter: none on the dark look, dark on the light
+.c-provider-logo__image_white
+  filter: var(--logo-white-filter)
 
 .c-provider-logo__hand
   +tone(2, icon)

@@ -10,7 +10,7 @@ import {
 } from '@onart/infra';
 import { z } from 'zod';
 
-import { isComfyHomeName, sharedRootOf } from './engine-home.ts';
+import { isComfyHomeName, otherLayoutRoot, sharedRootOf } from './engine-home.ts';
 import { catalogRoots, comfyDesktopFolders, modelRoots, modelRootsKey } from './model-roots.ts';
 import { within } from './paths-policy.ts';
 
@@ -173,8 +173,10 @@ export const keepModelsRootListed = (context: {
 };
 
 /**
- * The engine homes every copy listed in the root's record names, read from each config now (the key is live): the builds the
- * old-build sweep and the removal after a switch must spare. A config without the key, or one that is gone, spares nothing.
+ * The engine homes every copy listed in the root's records names (its own and the one at {@link otherLayoutRoot}, where a copy on
+ * the other layout of an Onart folder is listed), read from each config now (the key is
+ * live): the builds the old-build sweep, the removal after a switch and an install's reuse must spare. A config without the key, or
+ * one that is gone, spares nothing.
  */
 export const sharedEngineHomes = async (
   config: StudioConfig,
@@ -184,6 +186,9 @@ export const sharedEngineHomes = async (
   if (root === undefined) {
     return [];
   }
-  const homes = await Promise.all((await listSharingConfigs(root)).map(engineOfConfig));
+  const other = otherLayoutRoot(root);
+  const roots = other === undefined ? [root] : [root, other];
+  const configs = await Promise.all(roots.map((one) => listSharingConfigs(one)));
+  const homes = await Promise.all(configs.flat().map(engineOfConfig));
   return homes.filter((home): home is string => home !== undefined);
 };

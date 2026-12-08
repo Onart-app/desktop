@@ -1,3 +1,5 @@
+import { installer } from '../../installer.ts';
+
 import type { cSettingsFolders as ukSibling } from '../../../uk/web/widgets/c-settings-folders.ts';
 import type { Words } from '../../../words.ts';
 
@@ -7,7 +9,7 @@ export const cSettingsFolders = {
     gallery: 'Gallery',
     models: 'Models',
     engine: 'Engine',
-    ownRoot: 'Models and engines',
+    ownRoot: installer.folders.heavy,
   },
   inOld: (what: string): string => `In the old folder: ${what}`,
   inOldBare: 'The old folder holds files',

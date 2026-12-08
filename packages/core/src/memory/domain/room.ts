@@ -339,17 +339,38 @@ const ownStepAside = (snap: RoomSnapshot): number => {
 };
 
 /**
- * A job's gate: `max(floor, work)` of working room. The job's own parts are marked in use by the caller: the largest
- * stays, the rest count as reclaimable with the parts no job uses — else a job whose encoder fills the VRAM waits for room
- * that only it holds. Without a reading a job whose parts are held goes (nothing is read from disk).
+ * Whether the job's largest part is wholly on the card: its load was judged by the engine's count (size × 1.1 + 1.5 GB), so the
+ * frame needs only its working room beside it, not the floor a part still to load keeps.
+ */
+const largestResident = (snap: RoomSnapshot): boolean => {
+  const loading = loadingOf(snap);
+  return loading !== undefined && loading.part.vramMb > 0 && loading.missingMb === 0;
+};
+
+/**
+ * A job's gate: its working room free, as the engine counts it (its allocator's cache is room for the frame): `work` beside a
+ * largest part already on the card, else `max(floor, work)`. The job's own parts are marked in use by the caller: the largest
+ * stays, the rest count as reclaimable with the parts no job uses — else a job whose encoder fills the VRAM waits for room that
+ * only it holds. Without a reading a job whose parts are held goes (nothing is read from disk). A lack beyond the helper's VRAM,
+ * the one thing left the studio can free, carries `no-fit`: other programs hold it, so waiting alone never ends it and the window
+ * says so at once.
  */
 const gateRoom = (floorMb: number, workMb: number, snap: RoomSnapshot): RoomVerdict => {
-  const needMb = Math.max(floorMb, workMb);
+  const needMb = largestResident(snap) ? workMb : Math.max(floorMb, workMb);
   if (snap.gpu === null) {
     return { go: true, room: roomOf(needMb, 0, snap, { note: 'no-reading' }), ...NO_STEPS };
   }
-  const go = vramFreeMb(snap) + reclaimable(snap) + ownStepAside(snap) >= needMb;
-  return { go, room: roomOf(needMb, vramFreeMb(snap), snap), ...NO_STEPS };
+  const freeMb = engineFreeMb(snap);
+  const shortMb = needMb - (freeMb + reclaimable(snap) + ownStepAside(snap));
+  if (shortMb <= 0) {
+    return { go: true, room: roomOf(needMb, freeMb, snap), ...NO_STEPS };
+  }
+  const noFit = shortMb > (snap.llm?.vramMb ?? 0);
+  return {
+    go: false,
+    room: roomOf(needMb, freeMb, snap, noFit ? { note: 'no-fit' } : {}),
+    ...NO_STEPS,
+  };
 };
 
 /** The job's largest part and the part of it that is not on the card yet: the load the engine makes when the frame starts. */

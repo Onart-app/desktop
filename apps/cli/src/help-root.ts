@@ -18,7 +18,7 @@ memory    memory, load, unload, free
 window    window (what is on screen, open, highlight, fill the panel, undo)
 prompt    prompt (the helper writes a prompt from a brief, or describes a frame)
 settings  settings, prompts (the helper's instruction texts, to edit), cloud (spend)
-app       up, down, restart, logs, status, disk, transfer, hardware, environment, update, https-check
+app       up, down, restart, logs, report, status, disk, transfer, hardware, environment, update, https-check
 any       api (every procedure), skill (the full guide, optional)
 
 Next: onart <word> --help

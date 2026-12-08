@@ -146,6 +146,37 @@ describe('checkPaths', () => {
     ]);
   });
 
+  it('takes a build in the Onart folder’s engines beside its models, and still refuses one in the Onart folder itself', async () => {
+    const layout = runtimeLayout();
+    const config = await loadConfig({ dataDir }, layout);
+    const root = join(base, 'onart');
+    const [engines, models] = [join(root, 'engines'), join(root, 'models')];
+    mkdirSync(join(models, 'diffusion_models'), { recursive: true });
+    const judge = (engine: string) =>
+      checkPaths({
+        config: { ...config, paths: { engine: engines, models } },
+        layout,
+        candidate: { models, engine },
+        engineHome: engines,
+        keys: ['engine'],
+      });
+
+    expect(judge(join(engines, 'comfy-v0.44.2-6203a06e'))).toBeUndefined();
+    expect(judge(join(root, 'comfy-v0.44.2-6203a06e'))).toMatchObject({
+      reason: 'holds',
+      what: 'models',
+      at: models,
+    });
+    expect(judge(join(models, 'comfy-v0.44.2-6203a06e'))).toMatchObject({
+      reason: 'inside',
+      what: 'models',
+    });
+    expect(judge(join(engines, 'comfy-v0.44.2-6203a06e', 'ComfyUI'))).toMatchObject({
+      reason: 'inside',
+      what: 'engine',
+    });
+  });
+
   it('judges only the keys that are named, and accepts a good place', async () => {
     const layout = runtimeLayout();
     const config = await loadConfig({ dataDir }, layout);

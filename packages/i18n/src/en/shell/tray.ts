@@ -18,6 +18,15 @@ export const tray = {
   stopBackend: 'Stop the backend',
   autostart: 'Autostart',
   quit: shellPage.buttons.quit,
+  supportReport: 'Support report',
+  reportRetry: common.retry,
+  reportClose: common.close,
+  reportFailed: {
+    room: 'Failed: the disk ran out of room',
+    read: 'Failed: a log file could not be read',
+    write: 'Failed: the report file could not be written',
+    slow: 'Failed: the report was not gathered in two minutes',
+  },
   otherSideModel: 'a model of the other side',
   unnamedPart: common.modelNoun,
   place: {

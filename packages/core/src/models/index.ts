@@ -1,6 +1,7 @@
 // The models module: the model-file catalog, the download queue and the downloader port.
 export { makeDownloadModels } from './application/download-models.ts';
 export type { DownloadModels, DownloadOutcome } from './application/download-models.ts';
+export type { ActFile, ActFileLanded, ActFiles, ActFilesRequest } from './application/act-files.ts';
 export type {
   DownloadedFile,
   DownloadSource,
@@ -29,6 +30,7 @@ export type {
   PostProcessModelSource,
 } from './domain/targets.ts';
 export { makeDeleteFiles } from './application/delete-files.ts';
+export type { ChoiceMove } from './application/delete-choices.ts';
 export type {
   HeldFile,
   HeldPlace,
@@ -46,4 +48,4 @@ export {
 } from './application/deletion-inventory.ts';
 export type { HelperDisk, InventoryPart } from './application/deletion-inventory.ts';
 export { fileKey } from './domain/deletion.ts';
-export type { DeletionInventory, DeletionKind } from './domain/deletion.ts';
+export type { DeletionInventory, DeletionKind, InventoryFile } from './domain/deletion.ts';

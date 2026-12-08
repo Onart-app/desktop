@@ -60,7 +60,8 @@ const parts = computed(() => [
 .c-drive-bar
   display: flex
   flex-direction: column
-  gap: space(2)
+  // the track stands a step under its own legend, which keeps the two bars (the parent's gap) parted from each other
+  gap: space(1)
 
 .c-drive-bar__track
   display: block

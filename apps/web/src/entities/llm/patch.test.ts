@@ -65,6 +65,7 @@ const downloadData = (
   received: 0,
   total: mib(3300),
   percent: 42,
+  run: { received: 0, total: mib(3300), percent: 42 },
   ...over,
 });
 function download(state: LlmDownloadEvent['state'], over?: Partial<LlmDownloadEvent>): never {
@@ -97,11 +98,17 @@ describe('applyLlmEvent: llm.download', () => {
     expect(refetch).not.toHaveBeenCalled();
   });
 
-  it('leaves the repo’s own count of its files in flight to the studio: one file’s progress never overwrites it', () => {
+  it('writes the event’s run as the repo’s own download, the figure of the whole repo and not of the file', () => {
     const { orpc, queryClient, listKey } = setup();
-    applyLlmEvent(queryClient, orpc, download('downloading', { received: mib(1000) }), undefined);
+    const run = { received: mib(1500), total: mib(6600), percent: 22 };
+    applyLlmEvent(
+      queryClient,
+      orpc,
+      download('downloading', { received: mib(1000), run }),
+      undefined,
+    );
     const row = queryClient.getQueryData<InfiniteData<LlmHubList>>(listKey)?.pages[0]?.items[0];
-    expect(row?.download).toBeUndefined();
+    expect(row?.download).toEqual(run);
   });
 
   it('patches the loaded pages in place: a page or a row of no such repo keeps its identity, so it is not drawn again', () => {

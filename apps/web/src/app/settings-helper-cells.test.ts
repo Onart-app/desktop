@@ -21,7 +21,14 @@ function studioWith(rows: HelperRow[]) {
     ...base,
     helpers: {
       ...base.helpers,
-      list: () => Promise.resolve({ items: rows, total: rows.length, next: null, hidden: 0 }),
+      list: () =>
+        Promise.resolve({
+          items: rows,
+          total: rows.length,
+          next: null,
+          hidden: 0,
+          fetch: { state: 'fresh' },
+        }),
       detail: () => Promise.reject(new Error('no such row')),
     },
   } as unknown as Client;

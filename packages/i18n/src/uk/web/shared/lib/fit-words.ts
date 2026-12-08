@@ -1,3 +1,5 @@
+import { installer } from '../../../installer.ts';
+
 /**
  * What a model's fit says: how it will run on this PC, by tier (`full`, `partial`, `none`; the tier `unknown` says nothing, so it
  * has no word). Sizes arrive written (`≈ 5,2GB`), by the formatters.
@@ -16,7 +18,7 @@ export const fitWords = {
     none: 'Не потягне',
   },
   /** The card's head: the label over what the files need. */
-  needLabel: 'Потрібно',
+  needLabel: installer.folders.needs,
   /** What stays free on a memory's bar (`size` as `8,3GB`). */
   free: (size: string): string => `вільно ${size}`,
   /** The row of a model that does not fit: what is still missing (`size` as `6,5GB`) and the note of the RAM it counted. */

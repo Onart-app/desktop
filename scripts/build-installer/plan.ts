@@ -6,6 +6,11 @@
  */
 import { join } from 'node:path';
 
+import {
+  HEAVY_FOLDER,
+  INSTALL_FOLDERS_FILE,
+  PROGRAM_FOLDER,
+} from '../../packages/contracts/src/install-folders.ts';
 import { PRODUCT_APP_ID, PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
 import { en } from '../../packages/i18n/src/en/index.ts';
 import { uk } from '../../packages/i18n/src/uk/index.ts';
@@ -16,6 +21,9 @@ import { NSIS_INCLUDE } from './guards.ts';
 
 /** The static script whose `customWelcomePage` macro shows the requirements page, next to this module. */
 export const REQUIREMENTS_PAGE = join(import.meta.dirname, 'requirements-page.nsh');
+
+/** The static script of the installer's folder page (the Onart folder and the folder for engines and models), next to this module. */
+export const FOLDERS_PAGE = join(import.meta.dirname, 'folders-page.nsh');
 
 /** The static script of the uninstall wizard's page, next to this module. */
 export const UNINSTALL_PAGE = join(import.meta.dirname, 'uninstall-page.nsh');
@@ -52,9 +60,35 @@ const INSTALLER_LANGUAGES: readonly InstallerLanguage[] = [
 export const nsisString = (text: string): string =>
   text.replaceAll('$', '$$$$').replaceAll('"', '$\\"').replace(/\r?\n/g, '$\\r$\\n');
 
+/** Why the folder page refuses a field's folder: the key `OnartJudge` (`folders-page.nsh`) returns. */
+export type FolderRefusal = keyof InstallerWords['folders']['refusals'];
+
+/**
+ * The folder page's refusals, the one table of them: the key the page's judge returns, the fields it can refuse (`onart`, the
+ * Onart folder; `heavy`, the folder for engines and models), the `LangString` of the reason the line under the field shows and
+ * its word. `folders-page.test.ts` holds the page's judge and lines to it. The heavy field is never refused for its room: the
+ * engines and the models are fetched only when chosen, and Onart installs on any PC. `long` is a folder too long for the
+ * deepest path the install writes in it: the Onart folder (`longestOnartFolder`) or the folder for engines and models (the
+ * engine's, `engineFolderLimits`).
+ */
+export const FOLDER_REFUSALS: readonly {
+  readonly reason: FolderRefusal;
+  readonly fields: readonly ('onart' | 'heavy')[];
+  readonly string: string;
+}[] = [
+  { reason: 'path', fields: ['onart', 'heavy'], string: 'onartFoldersNoPath' },
+  { reason: 'long', fields: ['onart', 'heavy'], string: 'onartFoldersLong' },
+  { reason: 'top', fields: ['onart', 'heavy'], string: 'onartFoldersTop' },
+  { reason: 'drive', fields: ['onart', 'heavy'], string: 'onartFoldersNoDrive' },
+  { reason: 'system', fields: ['onart', 'heavy'], string: 'onartFoldersSystem' },
+  { reason: 'inside', fields: ['heavy'], string: 'onartFoldersInside' },
+  { reason: 'room', fields: ['onart'], string: 'onartFoldersRoom' },
+  { reason: 'full', fields: ['onart'], string: 'onartFoldersFull' },
+];
+
 /**
  * The `LangString`s the static scripts read, each with the word it holds: the requirements page's title and text
- * (`requirements-page.nsh`), the paragraph above the folder field and the field's label (`guards.nsh`).
+ * (`requirements-page.nsh`), the folder page's words and its refusals ({@link FOLDER_REFUSALS}, `folders-page.nsh`).
  */
 export const INSTALLER_STRINGS: readonly {
   readonly name: string;
@@ -62,9 +96,30 @@ export const INSTALLER_STRINGS: readonly {
 }[] = [
   { name: 'onartRequirementsTitle', word: (words) => words.requirements.title },
   { name: 'onartRequirementsText', word: (words) => words.requirements.text },
-  { name: 'onartFolderText', word: (words) => words.folder.text },
-  { name: 'onartFolderDestination', word: (words) => words.folder.destination },
+  { name: 'onartFoldersTitle', word: (words) => words.folders.title },
+  { name: 'onartFoldersSubtitle', word: (words) => words.folders.subtitle },
+  { name: 'onartFoldersOnart', word: (words) => words.folders.onart },
+  { name: 'onartFoldersHeavy', word: (words) => words.folders.heavy },
+  { name: 'onartFoldersNeeds', word: (words) => words.folders.needs },
+  { name: 'onartFoldersHeavyFirst', word: (words) => words.folders.heavyFirst },
+  { name: 'onartFoldersFreeOn', word: (words) => words.folders.freeOn },
+  { name: 'onartFoldersDecimal', word: (words) => words.folders.decimal },
+  { name: 'onartFoldersLater', word: (words) => words.folders.later },
+  ...FOLDER_REFUSALS.map(({ reason, string }) => ({
+    name: string,
+    word: (words: InstallerWords) => words.folders.refusals[reason],
+  })),
 ];
+
+/**
+ * The names the static scripts take from the code's owners, as `!define`s of the generated include: the program's folder and the
+ * heavy folder's default in the Onart folder, and the handoff file a fresh install leaves for the first start.
+ */
+export const INSTALLER_DEFINES: Readonly<Record<string, string>> = {
+  ONART_PROGRAM_FOLDER: PROGRAM_FOLDER,
+  ONART_HEAVY_FOLDER: HEAVY_FOLDER,
+  ONART_FOLDERS_FILE: INSTALL_FOLDERS_FILE,
+};
 
 /**
  * The `LangString`s of the uninstall wizard's page (`uninstall-page.nsh`): only the uninstaller has that page, so the include
@@ -76,41 +131,52 @@ const UNINSTALLER_STRINGS: readonly {
 }[] = [
   { name: 'onartUnTitle', word: (words) => words.uninstall.title },
   { name: 'onartUnSubtitle', word: (words) => words.uninstall.subtitle },
-  { name: 'onartUnGroupEngine', word: (words) => words.uninstall.groups.engine },
-  { name: 'onartUnGroupModel', word: (words) => words.uninstall.groups.model },
-  { name: 'onartUnGroupCache', word: (words) => words.uninstall.groups.cache },
-  { name: 'onartUnRowEngineComfy', word: (words) => words.uninstall.rows.engineComfy },
-  { name: 'onartUnRowEngineOld', word: (words) => words.uninstall.rows.engineOld },
-  { name: 'onartUnRowEngineLlama', word: (words) => words.uninstall.rows.engineLlama },
-  { name: 'onartUnRowModelDiffusion', word: (words) => words.uninstall.rows.modelDiffusion },
-  { name: 'onartUnRowModelLora', word: (words) => words.uninstall.rows.modelLora },
-  { name: 'onartUnRowModelLlm', word: (words) => words.uninstall.rows.modelLlm },
-  { name: 'onartUnRowModelHelper', word: (words) => words.uninstall.rows.modelHelper },
-  { name: 'onartUnRowCache', word: (words) => words.uninstall.rows.cache },
-  { name: 'onartUnFiles', word: (words) => words.uninstall.files },
+  { name: 'onartUnRowProgram', word: (words) => words.uninstall.rows.program },
+  { name: 'onartUnRowGallery', word: (words) => words.uninstall.rows.gallery },
+  { name: 'onartUnRowData', word: (words) => words.uninstall.rows.data },
+  { name: 'onartUnRowEngines', word: (words) => words.uninstall.rows.engines },
+  { name: 'onartUnRowModels', word: (words) => words.uninstall.rows.models },
   { name: 'onartUnKept', word: (words) => words.uninstall.kept },
-  { name: 'onartUnNote', word: (words) => words.uninstall.note },
-  { name: 'onartUnSum', word: (words) => words.uninstall.sum },
-  { name: 'onartUnOnlyApp', word: (words) => words.uninstall.onlyApp },
+  { name: 'onartUnOnlyCreated', word: (words) => words.uninstall.onlyCreated },
+  { name: 'onartUnFrees', word: (words) => words.uninstall.frees },
+  { name: 'onartUnProgressTitle', word: (words) => words.uninstall.progressTitle },
+  { name: 'onartUnProgressSubtitle', word: (words) => words.uninstall.progressSubtitle },
+  // NSIS's own name for the uninstaller window's caption: the stock language file's "<name> Uninstall" gives way to ours
+  { name: '^UninstallCaption', word: (words) => words.uninstall.caption },
   { name: 'onartUnDecimal', word: (words) => words.uninstall.decimal },
   { name: 'onartUnLessThanMb', word: (words) => words.uninstall.lessThanMb },
+  { name: 'onartUnMoreThan', word: (words) => words.uninstall.moreThan },
+  { name: 'onartUnCounting', word: (words) => words.uninstall.counting },
+  { name: 'onartUnStopping', word: (words) => words.uninstall.stopping },
+  { name: 'onartUnNotStopped', word: (words) => words.uninstall.notStopped },
   { name: 'onartUnRemoving', word: (words) => words.uninstall.removing },
   { name: 'onartUnRemovalTimedOut', word: (words) => words.uninstall.removalTimedOut },
   { name: 'onartUnRunValueKept', word: (words) => words.uninstall.runValueKept },
   { name: 'onartUnPathTimedOut', word: (words) => words.uninstall.pathTimedOut },
-  { name: 'onartUnRootLineTimedOut', word: (words) => words.uninstall.rootLineTimedOut },
-  { name: 'onartUnRootLine', word: (words) => words.uninstall.rootLine },
+  { name: 'onartUnUnlisted', word: (words) => words.uninstall.unlisted },
+  { name: 'onartUnFinishTitle', word: (words) => words.uninstall.finishTitle },
+  { name: 'onartUnDone', word: (words) => words.uninstall.done },
+  { name: 'onartUnFreed', word: (words) => words.uninstall.freed },
+  { name: 'onartUnLeft', word: (words) => words.uninstall.left },
+  { name: 'onartUnSharedWhy', word: (words) => words.uninstall.sharedWhy },
+  { name: 'onartUnLeftOthers', word: (words) => words.uninstall.leftOthers },
+  { name: 'onartUnLeftFailed', word: (words) => words.uninstall.leftFailed },
 ];
 
 /** The byte order mark (U+FEFF) a Unicode NSIS reads a UTF-8 script by. */
 export const UTF8_BOM = String.fromCharCode(0xfeff);
 
 /**
- * The include electron-builder reads (`nsis.include`): the `LangString`s ({@link INSTALLER_STRINGS}), then the two static scripts.
- * Only the installer has these pages, so the strings stand in `!ifndef BUILD_UNINSTALLER`. The text is Unicode (Cyrillic), so the
- * file starts with the UTF-8 byte order mark NSIS reads it by; the static scripts stay ASCII.
+ * The include electron-builder reads (`nsis.include`): the names of {@link INSTALLER_DEFINES} and the longest Onart folder
+ * (`ONART_FOLDER_MAX_LENGTH`, `longest`), the longest folder for engines and models (`ONART_HEAVY_MAX_LENGTH`, `longestHeavy`), the `LangString`s ({@link INSTALLER_STRINGS}), then the static scripts. Only the
+ * installer has its pages, so their strings stand in `!ifndef BUILD_UNINSTALLER`. The text is Unicode (Cyrillic), so the file
+ * starts with the UTF-8 byte order mark NSIS reads it by; the static scripts stay ASCII.
  */
-const installerInclude = (guardsFile: string, pageFile: string, uninstallFile: string): string => {
+const installerInclude = (
+  scripts: readonly string[],
+  longest: number,
+  longestHeavy: number,
+): string => {
   const strings = (list: typeof INSTALLER_STRINGS): string[] =>
     INSTALLER_LANGUAGES.flatMap(({ lcid, words }) =>
       list.map(
@@ -118,15 +184,16 @@ const installerInclude = (guardsFile: string, pageFile: string, uninstallFile: s
       ),
     );
   return `${UTF8_BOM}${[
-    '; Generated by scripts/build-installer: the installer words from the translation trees, then the static scripts.',
+    '; Generated by scripts/build-installer: the names of the code, the installer words from the translation trees, then the static scripts.',
+    ...Object.entries(INSTALLER_DEFINES).map(([name, value]) => `!define ${name} "${value}"`),
+    `!define ONART_FOLDER_MAX_LENGTH ${String(longest)}`,
+    `!define ONART_HEAVY_MAX_LENGTH ${String(longestHeavy)}`,
     '!ifndef BUILD_UNINSTALLER',
     ...strings(INSTALLER_STRINGS),
     '!else',
     ...strings(UNINSTALLER_STRINGS),
     '!endif',
-    `!include "${guardsFile}"`,
-    `!include "${pageFile}"`,
-    `!include "${uninstallFile}"`,
+    ...scripts.map((file) => `!include "${file}"`),
     '',
   ].join('\r\n')}`;
 };
@@ -143,8 +210,8 @@ export const NSIS_GUID = '68f6a70a-b6a1-4242-bf0b-5aa9f6cc839a';
 /** The app's icon, one file for the exe, the installer and the uninstaller (the SPA's `app.ico`, whose sizes reach 256). */
 export const ICON_FILE = ['apps', 'web', 'public', 'icons', 'app.ico'] as const;
 
-/** The band the welcome and finish pages show, one file for the installer and the uninstaller (drawn by `scripts/draw-icons.ts`). */
-const SIDEBAR_FILE = ['apps', 'web', 'public', 'icons', 'installer-sidebar.bmp'] as const;
+/** The band the welcome and finish pages show, one file for the installer and the uninstaller, drawn into the output folder by this build. */
+const SIDEBAR_NAME = 'installer-sidebar.bmp';
 
 /** Whether `config` (parsed `electron-builder.json`) is one this script wrote: its `appId` is this build's. */
 export const isEarlierConfig = (config: unknown): boolean =>
@@ -158,9 +225,17 @@ export const CONFIG_FILE = 'electron-builder.json';
 /** The generated NSIS include's file name in the output folder. */
 const INCLUDE_FILE = 'installer.nsh';
 
-/** The include's text with the repo's own scripts (`guards.nsh`, `requirements-page.nsh`): what the build writes to {@link InstallerPlan.includeFile}. */
-export const includeContent = (): string =>
-  installerInclude(NSIS_INCLUDE, REQUIREMENTS_PAGE, UNINSTALL_PAGE);
+/**
+ * The include's text with the repo's own scripts (`guards.nsh`, `requirements-page.nsh`, `folders-page.nsh`, `uninstall-page.nsh`)
+ * the longest Onart folder the packed files allow (`longest`, `longestOnartFolder`) and the longest folder for engines and
+ * models the engine's deepest path allows (`longestHeavy`): what the build writes to {@link InstallerPlan.includeFile}.
+ */
+export const includeContent = (longest: number, longestHeavy: number): string =>
+  installerInclude(
+    [NSIS_INCLUDE, REQUIREMENTS_PAGE, FOLDERS_PAGE, UNINSTALL_PAGE],
+    longest,
+    longestHeavy,
+  );
 
 /** An installer smaller than this is a failed build: Electron alone is over 100 MB unpacked. */
 export const MIN_INSTALLER_BYTES = 50 * 1024 * 1024;
@@ -196,7 +271,7 @@ export interface InstallerPlan {
   readonly unpackedResources: string;
   /** The app icon (`app.ico`) the exe, the installer and the uninstaller wear. */
   readonly iconFile: string;
-  /** The band (`installer-sidebar.bmp`) of the welcome and finish pages, installer and uninstaller. */
+  /** `<out>/installer-sidebar.bmp`: the band of the welcome and finish pages, installer and uninstaller, drawn by `banner.ts`. */
   readonly sidebarFile: string;
   /** The catalog of the image models the wizard reads its pinned hashes from (`adapters/comfy-template/seed/catalog.json`). */
   readonly catalogFile: string;
@@ -266,7 +341,7 @@ export const installerPlan = (repoDir: string, inputs: InstallerInputs): Install
     unpackedDir: join(distDir, 'win-unpacked'),
     unpackedResources: join(distDir, 'win-unpacked', 'resources'),
     iconFile: join(repoDir, ...ICON_FILE),
-    sidebarFile: join(repoDir, ...SIDEBAR_FILE),
+    sidebarFile: join(outDir, SIDEBAR_NAME),
     catalogFile: join(repoDir, 'adapters', 'comfy-template', 'seed', 'catalog.json'),
     pinnedFile: join(outDir, UNINSTALL_RESOURCES, 'pinned-sha256.json'),
   };
@@ -352,11 +427,12 @@ await import(pathToFileURL(join(process.resourcesPath, 'shell', 'main.mjs')).hre
 /**
  * The electron-builder configuration. Not signed (`signExecutable` false, which leaves the resource edit on: the exe
  * takes the icon and the version info), no rebuild of native modules (the bundle has none to rebuild), an NSIS per-user x64
- * target with a directory page whose finish page starts the app (`guards.nsh` fixes the install mode to the current user, so no
- * install-mode page shows), and the bundle's folders (`OUT_FOLDERS`: the server, `node.exe`,
- * uv and the rest) copied as they are into `resources/`: the server and `node.exe` run outside the archive. The installer's
- * guards and the requirements page are the NSIS include the build generates (`includeContent`), which holds the page's words and
- * includes `guards.nsh` and `requirements-page.nsh`; the installer speaks the trees' two languages.
+ * target whose finish page starts the app (`guards.nsh` fixes the install mode to the current user, so no install-mode page
+ * shows), with no stock directory page: the folder page (`folders-page.nsh`) asks the Onart folder and the folder for engines and
+ * models and installs the program into `<Onart folder>\app`. The bundle's folders (`OUT_FOLDERS`: the server, `node.exe`,
+ * uv and the rest) are copied as they are into `resources/`: the server and `node.exe` run outside the archive. The installer's
+ * guards and pages are the NSIS include the build generates (`includeContent`), which holds the pages' words; the installer speaks
+ * the trees' two languages.
  */
 export const builderConfig = (plan: InstallerPlan): Record<string, unknown> => ({
   appId: PRODUCT_APP_ID,
@@ -388,7 +464,7 @@ export const builderConfig = (plan: InstallerPlan): Record<string, unknown> => (
     oneClick: false,
     perMachine: false,
     allowElevation: false,
-    allowToChangeInstallationDirectory: true,
+    allowToChangeInstallationDirectory: false,
     createDesktopShortcut: false,
     createStartMenuShortcut: true,
     runAfterFinish: true,
@@ -470,12 +546,15 @@ export const installerOutProblem = (
 export interface WatchedDir {
   readonly label: string;
   readonly dir: string;
+  /** Its subfolders left out of the listing: what any program's run writes there, never a cache the build fills. */
+  readonly skip?: readonly string[];
 }
 
 /**
  * The caches electron-builder and its tools would write on C: if a variable were ignored:
  * `%LOCALAPPDATA%\electron-builder`, `%LOCALAPPDATA%\electron\Cache`, the npm cache
- * (`%LOCALAPPDATA%\npm-cache`) and pnpm's old default cache (`%LOCALAPPDATA%\pnpm-cache`). Read only.
+ * (`%LOCALAPPDATA%\npm-cache`, less its `_logs`, which any npm run on the PC rotates) and pnpm's old default cache
+ * (`%LOCALAPPDATA%\pnpm-cache`). Read only.
  */
 export const watchedDirs = (env: Readonly<Record<string, string | undefined>>): WatchedDir[] => {
   const local = env.LOCALAPPDATA;
@@ -483,7 +562,7 @@ export const watchedDirs = (env: Readonly<Record<string, string | undefined>>): 
   return [
     { label: 'electron-builder', dir: join(local, 'electron-builder') },
     { label: 'electron-cache', dir: join(local, 'electron', 'Cache') },
-    { label: 'npm-cache', dir: join(local, 'npm-cache') },
+    { label: 'npm-cache', dir: join(local, 'npm-cache'), skip: ['_logs'] },
     { label: 'pnpm-cache', dir: join(local, 'pnpm-cache') },
   ];
 };

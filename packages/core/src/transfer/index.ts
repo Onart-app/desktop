@@ -5,6 +5,8 @@ export {
   carriedSections,
   exportSections,
   importSections,
+  SECRET_MIN_CHARS,
+  secretValuesOf,
   transferTableGaps,
 } from './domain/carry.ts';
 export type {

@@ -48,13 +48,17 @@ const drawing = ref<BoxPlace | undefined>(undefined);
 interface Shown {
   box: BoxPlace & Partial<LayoutBox>;
   index: number;
+  /** The box's number as the person counts it, from 1; the box being drawn has none (it is not in the list yet). */
+  number: number;
 }
 
 /** What the layer draws: the boxes in their order, and the one being drawn after them. */
 const items = computed<Shown[]>(() => [
-  ...boxes.list.value.map((box, index) => ({ box, index })),
-  ...(drawing.value === undefined ? [] : [{ box: drawing.value, index: -1 }]),
+  ...boxes.list.value.map((box, index) => ({ box, index, number: index + 1 })),
+  ...(drawing.value === undefined ? [] : [{ box: drawing.value, index: -1, number: 0 }]),
 ]);
+/** The length of one screen pixel in the picture's: the box lines keep their width at every zoom. */
+const unit = computed(() => String(1 / props.scale));
 
 /** A box's share of the picture, as a percent. */
 const pct = (value: number): string => `${String(value * 100)}%`;
@@ -146,11 +150,11 @@ defineExpose({
 <template>
   <div
     class="c-preview-boxes-layer"
-    :style="{ '--unit': String(1 / scale), '--scale': String(scale) }"
+    :style="{ '--unit': unit, '--scale': String(scale) }"
     data-testid="boxes-layer"
   >
     <div
-      v-for="{ box, index } in items"
+      v-for="{ box, index, number } in items"
       :key="index"
       class="c-preview-boxes-layer__box"
       :class="[
@@ -161,10 +165,10 @@ defineExpose({
         },
       ]"
       :style="{ '--x': pct(box.x), '--y': pct(box.y), '--w': pct(box.w), '--h': pct(box.h) }"
-      :data-testid="index < 0 ? undefined : `box-${String(index + 1)}`"
+      :data-testid="index < 0 ? undefined : `box-${String(number)}`"
     >
       <span v-if="index >= 0" class="c-preview-boxes-layer__label">
-        <b class="c-preview-boxes-layer__number">{{ index + 1 }}</b>
+        <b class="c-preview-boxes-layer__number">{{ number }}</b>
         <span
           v-if="box.words !== undefined && box.words !== ''"
           class="c-preview-boxes-layer__words"

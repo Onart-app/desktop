@@ -87,3 +87,16 @@ describe('the one hover', () => {
     expect(outside).toEqual([]);
   });
 });
+
+describe('the finger layer', () => {
+  it('follows the touch screen, not the width: a tablet under a finger gets it, a narrow window under a mouse does not', () => {
+    const mixins = readFileSync(join(HERE, 'mixins.sass'), 'utf8');
+    const touch = /@mixin touch\(.*\r?\n\s+@media\s*(\([^)]*\))/.exec(mixins)?.[1] ?? '';
+    const layer = /@mixin touch-layer\(.*\r?\n((?:[ \t]+.*\r?\n|\r?\n)*)/.exec(mixins)?.[1] ?? '';
+    const gates = layer
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^\+(touch|phone|tablet)\b/.test(line));
+    expect([featureOf(touch), gates]).toEqual([featureOf(TOUCH_QUERY), ['+touch']]);
+  });
+});

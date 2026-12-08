@@ -14,9 +14,29 @@ import { showToast } from '../../shared/ui/index.ts';
 import { useSpendLimit } from './use-spend-limit.ts';
 
 import type { CloudProvider, RemoteProviderId, RemoteServiceId } from '@onart/contracts';
+import type { Ref } from 'vue';
 
 /** How a write of a key ended: stored (or forgotten), refused by the service, or not saved. */
 export type KeyStored = 'stored' | 'refused' | 'failed';
+
+/**
+ * What a key cell (`c-cloud-key`) reads of its owner: the typed text and the eye, the refusal and the words it wears, and the handlers of
+ * the field. `useKeyField` and the connect form's `keyField` both are one.
+ */
+export interface KeyFieldState {
+  draft: Ref<string>;
+  shown: Ref<boolean>;
+  /** The key (or the connection) was refused: the label line says so. */
+  refused: Readonly<Ref<boolean>>;
+  /** The words of the refusal; «Ключ не підійшов» where none is given. */
+  word?: Readonly<Ref<string | undefined>>;
+  /** A typed edit takes the refusal away. */
+  edit: () => void;
+  onFocusOut?: (event: FocusEvent) => void;
+  onKeydown?: (event: KeyboardEvent) => void;
+  /** Enter in the cell. */
+  submit?: () => void;
+}
 
 /**
  * A write-only key field and what stands round it: the key lives only in `draft` until it is sent, then the field is empty again (the studio
@@ -27,6 +47,8 @@ export function useKeyField(store: (text: string) => Promise<KeyStored>, notSave
   const draft = ref('');
   const shown = ref(false);
   const refused = ref(false);
+  /** A key is being checked: sent, not yet answered. */
+  const pending = ref(false);
 
   /** Takes back what was typed and the refusal (the type was left, or Esc). */
   function reset(): void {
@@ -40,7 +62,10 @@ export function useKeyField(store: (text: string) => Promise<KeyStored>, notSave
     if (text === '') {
       return;
     }
-    const outcome = await store(text);
+    pending.value = true;
+    const outcome = await store(text).finally(() => {
+      pending.value = false;
+    });
     if (outcome === 'stored') {
       reset();
     } else {
@@ -60,6 +85,7 @@ export function useKeyField(store: (text: string) => Promise<KeyStored>, notSave
     draft,
     shown,
     refused,
+    pending,
     reset,
     onFocusOut: listeners.onFocusOut,
     /** Enter leaves the field (which sends the key); Esc takes the typed text back and keeps the modal open. */
@@ -89,14 +115,28 @@ function useProvider(id: RemoteServiceId, view: () => CloudProvider) {
     () => t().keyNotSaved,
   );
 
-  /** Forgets the key at once, silently: the window never held it, so there is nothing to put back. */
-  async function forget(): Promise<void> {
+  /** Forgets the key at once, silently (the window never held it, so there is nothing to put back); answers whether it went. */
+  async function forget(): Promise<boolean> {
     if ((await write({ cloud: { keys: { [id]: '' } } })) !== 'stored') {
       showToast({ text: t().keyNotDropped, failed: true });
+      return false;
     }
+    return true;
   }
 
   return { id, view, ...field, forget };
+}
+
+/** The key state of the service `id` among `providers`, which hold one per service of the contract. */
+function providerOf(
+  providers: readonly ReturnType<typeof useProvider>[],
+  id: RemoteServiceId,
+): ReturnType<typeof useProvider> {
+  const found = providers.find((one) => one.id === id);
+  if (found === undefined) {
+    throw new Error(`No key state for ${id}`);
+  }
+  return found;
 }
 
 /**
@@ -150,6 +190,12 @@ export function useCloudProviders() {
     chosenId,
     chosen,
     choose,
+    /** The type whose models «Модель» lists (`cloud.active`); none while none is connected. */
+    activeId: computed(() => cloud.value.active),
+    /** One named service's key state, by its id (every service of the contract has one). */
+    provider: (id: RemoteServiceId) => providerOf(providers, id),
+    /** The `cloud` section as the settings show it. */
+    cloud,
     /** The connected services: those whose key is stored. */
     connected: computed(() => providers.filter((one) => one.view().keySet)),
     /** Whether a connection type is connected (a protocol: a connection of it stands). */

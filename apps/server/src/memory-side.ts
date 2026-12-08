@@ -23,7 +23,7 @@ import { makeTargets } from './memory-targets.ts';
 
 import type { Acts, Holding } from './memory-acts.ts';
 import type { OneOffHelpers } from './memory-one-off-helpers.ts';
-import type { ChosenRestorer, LlmMeasures, PartBuilders } from './memory-parts.ts';
+import type { ChosenRestorer, LlmMeasures, PartBuilderDeps, PartBuilders } from './memory-parts.ts';
 import type { AnonymousScope } from './anonymous-scope.ts';
 import type { WorkSide } from './work-side.ts';
 import type { WiredLlm } from './llm-runtime.ts';
@@ -380,6 +380,7 @@ const serviceOf = (
   inputs: Pick<MemoryInputs, 'side' | 'llm' | 'bus' | 'ram' | 'processes'>,
   measures: LlmMeasures,
   atTurn: () => void,
+  nameOf: PartBuilders['nameOfKey'],
 ): MemoryService => {
   const { side, llm, bus, ram, processes } = inputs;
   const { bridge, scheduler, settings, gpu } = side;
@@ -396,6 +397,7 @@ const serviceOf = (
     demand: scheduler.demand,
     turn: gpuTurnOf(scheduler, atTurn),
     stopEngine: stopIdleEngine(scheduler),
+    nameOf,
   });
 };
 
@@ -407,6 +409,24 @@ const bindLlmRoom = (llm: WiredLlm, service: MemoryService, markUse: () => void)
   };
   llm.room.withinCap = (needMb) => service.llmWithinVramCap(needMb);
 };
+
+/** The part builders over the work side and the LLM, with what the helper holders and the LLM's measures give them. */
+const buildersOf = (
+  side: WorkSide,
+  llm: WiredLlm,
+  given: Pick<PartBuilderDeps, 'restorer' | 'running' | 'measures'>,
+): PartBuilders =>
+  makePartBuilders({
+    ...given,
+    bridge: side.bridge,
+    adapters: side.adapters,
+    setup: side.setup,
+    settings: side.settings,
+    llm,
+    modelParts: modelPartsOf(side),
+    modelPartsOnGpu: modelPartsOnGpuOf(side),
+    chosenVariants: side.chosenVariants,
+  });
 
 /** The target reader over the work side; the procedures' parts follow the normal side's choice, as agents read it. */
 const targetsOf = (
@@ -439,24 +459,18 @@ export const buildMemory = ({
   modelServices,
   scope,
 }: MemoryInputs): MemoryRoutes => {
-  const { bridge, scheduler, setup, adapters, settings, chosenVariants } = side;
+  const { bridge, scheduler, settings } = side;
   const measures = llmMeasuresOf(llm);
   const helpers = helperHolders(modelServices.helperHub.catalog, settings);
-  const parts = makePartBuilders({
-    ...helpers.deps,
-    bridge,
-    adapters,
-    setup,
-    settings,
-    llm,
-    modelParts: modelPartsOf(side),
-    modelPartsOnGpu: modelPartsOnGpuOf(side),
-    chosenVariants,
+  const parts = buildersOf(side, llm, { ...helpers.deps, measures });
+  const service = serviceOf(
+    { side, llm, bus, ram, processes },
     measures,
-  });
-  const service = serviceOf({ side, llm, bus, ram, processes }, measures, () => {
-    markUse();
-  });
+    () => {
+      markUse();
+    },
+    (key) => parts.nameOfKey(key),
+  );
   bridge.bind(service);
   const installKnown = knowInstall(service, modelServices.environment);
   /** The running job's parts as in use, the last job's free: judged at a turn, not as the last status poll left them. */

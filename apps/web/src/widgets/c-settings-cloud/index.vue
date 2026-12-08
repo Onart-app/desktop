@@ -1,31 +1,66 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { isRemoteServiceId, LlmServerIdSchema } from '@onart/contracts';
+import { useQuery } from '@tanstack/vue-query';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 
-import { useHelper, useServerCheck } from '../../entities/llm/index.ts';
+import { useHelper, useLlmServerChecks, useServerCheck } from '../../entities/llm/index.ts';
 import { useSettingsReadOnly, useSourceKeysPage } from '../../entities/settings/index.ts';
 import { useSectionEscape } from '../../features/settings-nav/index.ts';
+import { useStudioApi } from '../../shared/api/index.ts';
 import { isFreeEscape } from '../../shared/lib/index.ts';
 import { CPage, CSettingsGate } from '../../shared/ui/index.ts';
 import CCloudAssistant from './c-cloud-assistant/index.vue';
 import CCloudConnection from './c-cloud-connection/index.vue';
 import CCloudDiffusion from './c-cloud-diffusion/index.vue';
+import CCloudServer from './c-cloud-server/index.vue';
+import CCloudService from './c-cloud-service/index.vue';
+import { serverCheckOf } from './servers-view.ts';
+
+import type { ServerCheck } from './servers-view.ts';
 
 /**
- * The «Хмарні моделі» section of the settings modal: the models of servers of someone else's, one `c-page` of rows with two groups, no raised block — the assistant's server on the OpenAI protocol
- * («Мовні моделі», `c-cloud-assistant`: [Сервер | Ключ API], the knobs the server reports, the limit of a priced server, «Підключитися» at the head's end; the connection check, `useServerCheck`, runs while this section shows, as it does while the assistant's catalog does)
- * and the image models' servers («Моделі зображень», `c-cloud-diffusion`: the connection-type selector with its key, or with the address and key of a protocol, the connections, and the limit with the agents' spending switch). Every change is one `settings.set`; the view follows `settings.changed`. Another device without the right
- * reads the same rows as facts and changes nothing (`useSettingsReadOnly`).
- * A connection of a protocol opens as a page of its own in place of the groups (`c-cloud-connection`, ← «Назад» or a free Esc comes back). The last row is «Ключі джерел» (the `keys` slot: the page assembles it from `c-settings-sources`, a widget never imports a sibling): its gear opens the keys page
- * (the `keys-page` slot, in place of the groups, through the store `useSourceKeysPage`; ← or a free Esc comes back, the focus on the gear, leaving the section closes it; a catalog page's «Додати ключ» opens it at its cell). Test ids: `settings-cloud` (the root, with `data-connection` and `data-page`), `llm-external` and `diffusion-server` (the groups).
+ * The «Хмарні моделі» section of the settings modal, the servers page: one `c-page` of rows with two groups by what their servers do, no raised block —
+ * «Сервери асистента» (`c-cloud-assistant`: the add row [Адреса | Ключ API] with «Підключити», a row per server, the pin on the one the assistant runs
+ * on, the assistant's limit while that server prices its calls) and «Сервери зображень» (`c-cloud-diffusion`: the add row [Новий сервіс | Ключ API], a
+ * row per connection, the pin on the type whose models «Модель» lists, the images' limit with the agents' spending switch), then «Ключі джерел» (the
+ * `keys` slot: the page assembles it from `c-settings-sources`, a widget never imports a sibling). Every row is one `c-conn-row`, and its press opens its
+ * page in place of the groups (← «Назад» or a free Esc comes back): an assistant server's (`c-cloud-server`), a service's (`c-cloud-service`), a protocol
+ * host's (`c-cloud-connection`). Each server's check (`settings.testLlm` of it) runs while the section shows. Every change is one `settings.set`; the
+ * view follows `settings.changed`. Another device without the right reads the same rows as facts and changes nothing (`useSettingsReadOnly`). The
+ * keys page (the `keys-page` slot, through the store `useSourceKeysPage`) opens from the gear and comes back the same way. Test ids: `settings-cloud`
+ * (the root, with `data-connection` and `data-page`).
  */
 defineSlots<{ keys?: () => unknown; 'keys-page'?: (props: { back: () => void }) => unknown }>();
 const { settings, saved, commit } = useHelper();
+const { orpc } = useStudioApi();
+const models = useQuery(orpc.models.list.queryOptions());
 const keysPage = useSourceKeysPage();
-const { line, checking, verify, recheck } = useServerCheck({ saved, commit });
+const { line } = useServerCheck({ saved, commit });
 const readOnly = useSettingsReadOnly();
+
+const serverIds = computed(() => (saved.value?.servers ?? []).map((one) => one.id));
+const checks = useLlmServerChecks(serverIds);
+/** A server's last check, by its id. */
+const checkOf = (id: string): ServerCheck => {
+  const query = checks.value[serverIds.value.indexOf(id)];
+  return serverCheckOf(query?.data, query?.isError === true);
+};
+const remoteModels = computed(() => models.data.value ?? []);
 
 /** The connection whose page is open, or none while the groups show. */
 const open = ref<string | null>(null);
+const openServer = computed(() =>
+  open.value === null || !LlmServerIdSchema.safeParse(open.value).success
+    ? undefined
+    : saved.value?.servers?.find((one) => one.id === open.value),
+);
+const openService = computed(() =>
+  open.value !== null && isRemoteServiceId(open.value) ? open.value : undefined,
+);
+const serverModels = computed(() => {
+  const check = openServer.value === undefined ? undefined : checkOf(openServer.value.id);
+  return check?.kind === 'ok' ? check.models : [];
+});
 const root = ref<HTMLElement | null>(null);
 
 /** ← and Esc come back from the keys page to the groups, the focus on the gear. */
@@ -73,20 +108,34 @@ onBeforeUnmount(() => {
       data-testid="settings-cloud"
       @keydown.esc="onBoxEscape"
     >
-      <c-cloud-connection v-if="open !== null" :id="open" @back="open = null" />
+      <c-cloud-server
+        v-if="openServer !== undefined && saved !== null"
+        :server="openServer"
+        :saved="saved"
+        :check="line"
+        :models="serverModels"
+        :commit="commit"
+        :read-only="readOnly"
+        @back="open = null"
+      />
+      <c-cloud-service
+        v-else-if="openService !== undefined"
+        :id="openService"
+        :models="remoteModels"
+        @back="open = null"
+      />
+      <c-cloud-connection v-else-if="open !== null" :id="open" @back="open = null" />
       <slot v-else-if="keysPage.open" name="keys-page" :back="() => void closeKeys()" />
       <c-page v-else>
         <c-cloud-assistant
           v-if="saved !== null"
           :saved="saved"
-          :check="line"
-          :checking="checking"
+          :checks="checkOf"
           :commit="commit"
           :read-only="readOnly"
-          @verify="() => void verify()"
-          @recheck="() => void recheck()"
+          @open="(id) => (open = id)"
         />
-        <c-cloud-diffusion @open="(id) => (open = id)" />
+        <c-cloud-diffusion :models="remoteModels" @open="(id) => (open = id)" />
         <slot name="keys" />
       </c-page>
     </div>

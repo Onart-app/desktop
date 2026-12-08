@@ -98,6 +98,57 @@ describe('models.install', () => {
     expect(existsSync(recordsOf(studio))).toBe(false);
   });
 
+  it('leaves nothing of an install whose file fails: no record, no folder, and the repo is a row of the list again', async () => {
+    const studio = await startCatalog({ gpuMb: GB12, minModelBytes: 100 });
+    // listed bigger than its bytes: the download ends on the size check
+    studio.add([{ ...finetune(), sizes: { 'model.safetensors': 9_000 } }]);
+    const rowOf = async () =>
+      (await studio.client.models.catalog({ filters: { memory: 'all' } })).items.find(
+        (item) => item.hub?.repo === REPO && item.hub.state === 'runs',
+      );
+    await waitFor(async () => (await rowOf()) !== undefined, 'the finetune to be read');
+    const searched = async () =>
+      (
+        await studio.client.models.catalog({
+          search: 'sketch',
+          filters: { memory: 'all', provider: ['huggingface'] },
+        })
+      ).items.find((item) => item.card === REPO);
+    const before = await searched();
+    expect(before?.hub).toMatchObject({ repo: REPO, state: 'runs' });
+    const revision = before?.hub?.revision ?? '';
+
+    await studio.client.models.install({ repo: REPO, revision });
+
+    // the row stands as a model while its record is held, and as the repo once the failed install has ended it
+    await waitFor(
+      () =>
+        studio
+          .events('models.download')
+          .some((event) => 'state' in event.data && event.data.state === 'failed'),
+      'the download to fail',
+    );
+    await waitFor(
+      async () => (await rowOf()) !== undefined,
+      'the record of the failed install to end',
+    );
+    expect(existsSync(recordsOf(studio)) ? readdirSync(recordsOf(studio)) : []).toEqual([]);
+    expect(existsSync(join(studio.root, 'checkpoints', 'hf'))).toBe(false);
+    // a search answers the same fields as before the press
+    expect(await searched()).toEqual(before);
+  });
+
+  it('leaves no record and no folder of an install that was deleted, once its undo window has ended', async () => {
+    const { studio, id, revision } = await readStudio();
+    await studio.client.settings.set({ paths: { models: studio.root } });
+    await installed(studio, id, revision);
+
+    await studio.client.models.delete({ id });
+
+    await waitFor(() => readdirSync(recordsOf(studio)).length === 0, 'the record to end');
+    expect(existsSync(join(studio.root, 'checkpoints', 'hf'))).toBe(false);
+  });
+
   it('deletes only the file the install brought and its record, and a file of his beside it stays', async () => {
     const { studio, id, revision } = await readStudio();
     // the folder the studio downloads into is the one the delete may take from

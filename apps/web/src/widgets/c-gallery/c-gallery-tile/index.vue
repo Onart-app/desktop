@@ -957,7 +957,8 @@ $touch-kinds: (5, 2, 1)
   display: flex
 
 // the bar's buttons take the runner's `radius(xs)`, as in `c-segmented`; an off toggle is the grey outline, an on one the white filled icon with no plate of its own (`quiet`),
-// and under the pointer a button lifts as everywhere. A finger's 48 px layer around a button would cover its neighbours: none here
+// and under the pointer a button lifts as everywhere. The button's own finger layer would cover its neighbours: none on the PC's chip, and a
+// touch chip's layer is the tap size high and reaches only half the gap sideways, so two layers meet
 .c-gallery-tile__bar :deep(.c-icon-button),
 .c-gallery-tile__corner :deep(.c-icon-button)
   width: $btn
@@ -972,6 +973,7 @@ $touch-kinds: (5, 2, 1)
 .c-gallery-tile__bar_touch :deep(.c-icon-button)
   width: $btn-touch
   height: $btn-touch
+  +touch-layer($btn-touch, both, $gap)
 
 // the action's root only groups its buttons: they are items of the bar
 .c-gallery-tile__actions

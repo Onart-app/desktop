@@ -102,10 +102,18 @@ const whole = useHelperList(
   () => ({ ...query.value, installed: false }),
   () => view.installed,
 );
+// while the sources are out of reach a picture the studio has not kept answers 503: the cards ask for none and show their icons
+const offline = computed(() => list.data.value?.pages[0]?.fetch.state === 'offline');
 const pages = useHubPages(
   list,
   () => catalogCuts(view.search, cutCount(fields.value, view.filters), view.installed),
-  (row) => helperCard(row, { failures: downloads.failures, phone: props.phone, door: props.door }),
+  (row) =>
+    helperCard(row, {
+      failures: downloads.failures,
+      phone: props.phone,
+      door: props.door,
+      offline: offline.value,
+    }),
   {
     keyOf: (row) => row.id,
     whole: {

@@ -5,7 +5,7 @@ import { w } from '../../shared/i18n/index.ts';
 import { fakePreviewStudio, B, PREVIEW_IDS } from '../../testing/preview-studio.ts';
 import { stubView } from '../../testing/stub-view.ts';
 import { until } from '../../testing/until.ts';
-import { press } from './test-dom.ts';
+import { press, pressOn } from './test-dom.ts';
 import { firePointer, openZoom, picturePx, setupZoom, viewOf } from './zoom-dom.ts';
 
 import type { ZoomOpened } from './zoom-dom.ts';
@@ -121,6 +121,23 @@ describe('the crop mode', () => {
     expect(bar(opened).exists()).toBe(false);
     expect(opened.calls.crop).not.toHaveBeenCalled();
     expect(opened.wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('Esc in the open sizes shuts them and keeps the typed size; the next Esc leaves the mode', async () => {
+    const opened = await openCrop();
+    await opened.wrapper.find('[data-testid="crop-size"]').trigger('click');
+    const field = opened.wrapper.find('[data-testid="crop-width"] input');
+    await field.setValue('300');
+    expect(sizeOf(opened)).toMatch(/^300 ×/);
+    pressOn(field.element, 'Escape');
+    await nextTick();
+    expect(opened.wrapper.find('[data-testid="crop-panel"]').exists()).toBe(false);
+    expect(bar(opened).exists()).toBe(true);
+    expect(sizeOf(opened)).toMatch(/^300 ×/);
+    press('Escape');
+    await nextTick();
+    expect(bar(opened).exists()).toBe(false);
+    expect(opened.calls.crop).not.toHaveBeenCalled();
   });
 
   it('an edge dragged past the picture shows a checkerboard margin and its size outside the frame, and asks the studio for a job', async () => {

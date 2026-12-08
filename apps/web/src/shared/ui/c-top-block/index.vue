@@ -5,7 +5,7 @@ import CDivider from '../c-divider/index.vue';
  * `<c-top-block><…rows…><template #foot>…</template></c-top-block>` — the first block of a settings page (`+page-block`: its own raised fill, squircle corners, the
  * section's side inset above it): «Подяки»'s block about the project and «Локальний рушій»'s block of the two engines are this one form. The default slot is
  * the block's rows, a 12 px gap apart; the `foot` slot, when given, stands under an inset hairline (the star row of «Подяки», the engine's paths). The
- * rows carry their own side padding (16 px). The parent places it and sets its width; the custom property `--top-block-lead` on the block sets the space above its first row (16 px by default).
+ * rows carry their own side padding (16 px). The block gives the standard gap under itself (16 px, `+page-block`), so what follows sets none (a block that stands under another takes no gap above: its parent says so). The parent places it and sets its width; the custom property `--top-block-lead` on the block sets the space above its first row (16 px by default).
  */
 </script>
 

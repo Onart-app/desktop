@@ -1,7 +1,7 @@
 import { preflightProblemsOf, preflightWayOf, PRODUCT_NAME } from '@onart/contracts';
 
 import { w } from '../../shared/i18n/index.ts';
-import { errorCode, formatWholeGb, refusalData } from '../../shared/lib/index.ts';
+import { errorCode, formatWholeGb, pathReasonLine, refusalData } from '../../shared/lib/index.ts';
 
 import type { InstallWay, PreflightProblem } from '@onart/contracts';
 
@@ -32,7 +32,22 @@ function problemLine(problem: PreflightProblem): string {
       return words().place;
     case 'resources':
       return words().resources(PRODUCT_NAME);
+    case 'long':
+      return words().long(problem.path, problem.max);
+    case 'folder':
+      return folderLine(problem);
   }
+}
+
+/** A refused engine folder: the folder, why in the folder rows' own words, and the folder it lies in or holds when one is named. */
+function folderLine(problem: Extract<PreflightProblem, { kind: 'folder' }>): string {
+  const why = pathReasonLine(problem.reason, problem.what, problem.path);
+  if (why === undefined) {
+    return words().place;
+  }
+  return problem.at === undefined
+    ? words().folder(problem.path, why)
+    : words().folderAt(problem.path, why, problem.at);
 }
 
 /**

@@ -84,6 +84,24 @@ describe('the title of a download in models.downloads', () => {
     ]);
   });
 
+  it('says the queue’s figure of a LoRA repo’s run on its list row, the one «Завантаження» says', async () => {
+    const h = await startHub();
+    await filledList(h);
+    h.hf.hold.add(`${BIG.repo}/${BIG.path}`);
+
+    await h.client.loras.download({ model: QWEN, ...BIG });
+    await waitFor(
+      async () => (await h.client.models.downloads()).downloads[0]?.state === 'downloading',
+      'the first bytes',
+    );
+
+    const [file] = (await h.client.models.downloads()).downloads;
+    const row = (await h.client.loras.hubList({ model: QWEN, limit: 100 })).items.find(
+      (one) => one.repo === BIG.repo,
+    );
+    expect(row?.download).toEqual(file?.run);
+  });
+
   it('keeps the name of a LoRA whose download failed, as the catalog shows it', async () => {
     const h = await startHub({
       civitai: { models: await civitaiModels(), key: KEY, bases: ['SDXL 1.0'] },
@@ -118,6 +136,27 @@ describe('the title of a download in models.downloads', () => {
     expect((await h.client.models.downloads()).downloads).toMatchObject([
       { catalog: 'llm', repo: QWEN_REPO, path: GGUF, title: 'Qwen3.5-4B-GGUF' },
     ]);
+  });
+
+  it('says the queue’s figure of the whole run on the repo’s row, a file of it that landed counted, the same as the list of downloads', async () => {
+    const h = await startLlm({ qwen: false });
+    await h.client.llm.hubList({});
+    h.hf.hold.add(`${QWEN_REPO}/mmproj-F16.gguf`);
+
+    await h.client.llm.download({ repo: QWEN_REPO, path: GGUF });
+    await h.client.llm.download({ repo: QWEN_REPO, path: 'mmproj-F16.gguf' });
+    // the quant landed (its bytes are in the figure) and the projector is held open: only it is on the chain now
+    await waitFor(async () => {
+      const rows = (await h.client.models.downloads()).downloads;
+      return rows.length === 1 && rows[0]?.state === 'downloading';
+    }, 'the quant landed and the projector running');
+
+    const [file] = (await h.client.models.downloads()).downloads;
+    const row = (await h.client.llm.hubList({})).items.find((one) => one.repo === QWEN_REPO);
+    expect(file?.run.received).toBeGreaterThan(0);
+    expect(row?.download).toEqual(file?.run);
+    // the repo's figure holds the landed quant: the projector's own bytes are fewer than its total
+    expect(file?.run.total).toBeGreaterThan(file?.total ?? 0);
   });
 
   it('names a helper model by the name its list row shows', async () => {

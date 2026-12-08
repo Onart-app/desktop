@@ -1,6 +1,6 @@
 // Deleting what the studio downloaded: the pure plan over an inventory the server builds at the
 // call. Files are identified by where they lie (root and path under it); the plan keeps what another model needs, what is not the
-// studio's, and refuses while a job or the helper needs a file that would go.
+// studio's, and refuses while a job needs a file that would go.
 
 /** A file's identity: its root and its path under it, lower case, `/` between segments. */
 export type FileKey = string;
@@ -68,8 +68,6 @@ export interface DeletionInventory {
   readonly models: readonly InventoryModel[];
   /** Files a queued or running job loads. */
   readonly busy: ReadonlySet<FileKey>;
-  /** Files the helper's active LLM runs on. */
-  readonly active: ReadonlySet<FileKey>;
   /** The folders (under a root, `/` between segments) a queued or running download writes into; a prune of empty folders leaves them. */
   readonly writing: readonly string[];
 }
@@ -101,8 +99,8 @@ export interface DeletionPlan {
   readonly keep: readonly KeptEntry[];
   /** After a forced delete: the models that lose a file. */
   readonly broken: readonly string[];
-  /** Set when a file that would go is needed by a job (`busy`) or by the helper's model (`active-llm`), or when the model itself has a file on the download chain (`downloading`); nothing may be removed then. */
-  readonly refused?: 'busy' | 'active-llm' | 'downloading';
+  /** Set when a file that would go is needed by a job (`busy`), or when the model itself has a file on the download chain (`downloading`); nothing may be removed then. */
+  readonly refused?: 'busy' | 'downloading';
 }
 
 /** The labels of the installed models other than `except` that need `key`. */
@@ -176,7 +174,7 @@ function stoppedByChain(
   return wholeModel || own === undefined || remove.some((file) => own.includes(file.key));
 }
 
-/** Why the delete may not run, if it may not: a file of the model is on the chain, the helper runs on a file that would go, or a job needs one. */
+/** Why the delete may not run, if it may not: a file of the model is on the chain, or a job needs one that would go. */
 function refusalOf(
   model: string,
   remove: readonly InventoryFile[],
@@ -186,9 +184,6 @@ function refusalOf(
   if (inventory.models.some((one) => one.id === model && stoppedByChain(one, remove, wholeModel))) {
     return 'downloading';
   }
-  if (remove.some((file) => inventory.active.has(file.key))) {
-    return 'active-llm';
-  }
   return remove.some((file) => inventory.busy.has(file.key)) ? 'busy' : undefined;
 }
 
@@ -197,8 +192,8 @@ function refusalOf(
  * studio only reads, or it is not provably the studio's. For one file: it goes unless an installed model other than the one
  * whose row it is needs it (that model may lose its own file; a row that is not installed, as FLUX dev beside schnell, may not);
  * `force` removes it anyway and names the models it breaks. A model with a file on the download chain counts as installed (the files it relies on stay) and
- * may not be deleted itself (`downloading`). Refuses when a file that would go is busy or the helper's active
- * model's.
+ * may not be deleted itself (`downloading`). Refuses when a file that would go is busy. The assistant's own file is no refusal: the
+ * delete moves the choice off it (`DeleteFilesDeps.choices`).
  */
 export function planDeletion(target: DeletionTarget, inventory: DeletionInventory): DeletionPlan {
   const byKey = new Map(inventory.files.map((file) => [file.key, file]));

@@ -21,6 +21,15 @@ export interface InstallRun {
   readonly aside: boolean;
 }
 
+/** What became of an engine build sent to the trash: in the Recycle Bin, or left where it stood (the bin cannot hold it, or refused it). */
+export type BuildTrashed = 'recycled' | 'kept';
+
+/**
+ * Sends a whole engine build folder to the drive's Recycle Bin, never deleting it outright: a folder the bin cannot hold, or that it
+ * refuses, stays where it is (answered `kept`). Never rejects.
+ */
+export type BuildTrash = (folder: string) => Promise<BuildTrashed>;
+
 /**
  * What a run that built its engine beside the one in use hands back: the act that puts it in use. Core calls it once the build
  * passed its checks and the engine slot is quiet, and before the slot is put back; a throw leaves the old engine in use.

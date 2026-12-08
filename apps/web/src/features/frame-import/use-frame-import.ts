@@ -7,12 +7,12 @@ import { packCalls } from '@onart/contracts';
 import { applyFrameChanges } from '../../entities/frame/index.ts';
 import { inTrash, useProjectScope } from '../../entities/project/index.ts';
 import { useStudioApi } from '../../shared/api/index.ts';
-import { importRefusalReason, pastedFile, prefilter } from '../../shared/lib/index.ts';
+import { importRefusalReason, pastedFile, prefilter, refinedMiss } from '../../shared/lib/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import { importToast } from './toast-text.ts';
 
 import type { StudioClient, StudioQueries } from '../../shared/api/index.ts';
-import type { ActFlip, ImportMiss } from '../../shared/lib/index.ts';
+import type { ActFlip, ImportMiss, MissedFile } from '../../shared/lib/index.ts';
 import type { FrameId, ProjectId, ThreadId } from '@onart/contracts';
 import type { QueryClient } from '@tanstack/vue-query';
 import type { Ref } from 'vue';
@@ -62,8 +62,9 @@ async function sendAll(
   client: StudioClient,
   target: Target,
   files: readonly File[],
-): Promise<ImportOutcome & { missed: ImportMiss[] }> {
-  const outcome: ImportOutcome & { missed: ImportMiss[] } = { added: [], existing: [], missed: [] };
+): Promise<ImportOutcome & { missed: MissedFile[] }> {
+  const outcome: ImportOutcome & { missed: MissedFile[] } = { added: [], existing: [], missed: [] };
+  const byName = new Map(files.map((file) => [file.name, file]));
   for (const call of packCalls(files)) {
     try {
       const result = await client.frames.import({
@@ -77,13 +78,17 @@ async function sendAll(
         } else if (item.kind === 'existing') {
           outcome.existing.push(item.frame.id);
         } else {
-          outcome.missed.push(item.reason);
+          const file = byName.get(item.name);
+          outcome.missed.push({
+            name: item.name,
+            reason: file === undefined ? item.reason : await refinedMiss(file, item.reason),
+          });
         }
       }
     } catch (error) {
       // a body over the server's limit is the typed `too-large`; anything else is a failed call
-      const miss: ImportMiss = importRefusalReason(error) ?? 'failed';
-      outcome.missed.push(...call.map(() => miss));
+      const reason: ImportMiss = importRefusalReason(error) ?? 'failed';
+      outcome.missed.push(...call.map((file) => ({ name: file.name, reason })));
     }
   }
   return outcome;
@@ -135,9 +140,9 @@ export function useFrameImport() {
     const { send, refused } = prefilter(files.map((file) => named(file, how)));
     const sent =
       send.length === 0
-        ? { ...none(), missed: [] as ImportMiss[] }
+        ? { ...none(), missed: [] as MissedFile[] }
         : await sendAll(client, target, send);
-    const missed = [...refused.map((one) => one.reason), ...sent.missed];
+    const missed = [...refused, ...sent.missed];
     const toast = importToast({
       added: sent.added.length,
       existing: sent.existing.length,

@@ -93,7 +93,7 @@ export const pythonEntries = async (
 };
 
 /**
- * The programs and assets the installer ships beside the studio as they are (not through a dependency tree): the logos of «Агент»'s tools (Simple Icons' marks, CC0, and Lobe Icons' where Simple Icons has none, MIT, which also draws the fal mark of the cloud models; the brands' marks stay their owners'), and uv, which runs the engine's
+ * The programs and assets the installer ships beside the studio as they are (not through a dependency tree): the logos of «Агент»'s tools (Simple Icons' marks, CC0, and Lobe Icons' where Simple Icons has none, MIT, which also draws the marks of the image services; Runware's and Higgsfield's marks are the ones their sites publish; the brands' marks stay their owners'), and uv, which runs the engine's
  * install from `resources/uv` with its licence texts, and the Visual C++ runtime's three DLLs in `resources/vc`. The version is the one the bundle script pins.
  */
 export const BUNDLED_TOOLS: readonly ThirdPartyPackage[] = [
@@ -119,7 +119,7 @@ export const BUNDLED_TOOLS: readonly ThirdPartyPackage[] = [
     source: 'bundled',
   },
   {
-    name: 'Lobe Icons (logos Simple Icons lacks: agent tools, the fal mark)',
+    name: 'Lobe Icons (logos Simple Icons lacks: agent tools, the image services’ marks)',
     version: '1.102.0',
     license: 'MIT',
     url: 'https://github.com/lobehub/lobe-icons',

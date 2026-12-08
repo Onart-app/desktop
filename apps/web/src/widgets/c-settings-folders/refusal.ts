@@ -1,8 +1,7 @@
 import { isRecord } from '@onart/contracts';
 
-import { invalidFolderLine } from '../../entities/settings/index.ts';
 import { w } from '../../shared/i18n/index.ts';
-import { formatGb } from '../../shared/lib/index.ts';
+import { formatGb, invalidFolderLine } from '../../shared/lib/index.ts';
 
 /** How a refused `settings.set` / `gallery.move` reads: a line under the row, plus what the app should refetch. */
 export interface FolderRefusal {

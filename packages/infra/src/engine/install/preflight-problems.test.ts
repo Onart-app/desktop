@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { AppError, preflightProblemsOf } from '@onart/contracts';
@@ -70,6 +71,15 @@ describe('the checks refuse with typed problems', () => {
   it('names a refused place', async () => {
     const error = await refused({}, { home: 'C:\\onart-test-engine' });
     expect(error.details).toEqual({ problems: [{ kind: 'place' }] });
+  });
+
+  it('names an engine folder too long for the deepest path the install writes, with the most it may have, before the engine is built', async () => {
+    const home = join(box.home, 'f'.repeat(200));
+    const error = await refused({}, { home });
+    const [problem] = preflightProblemsOf(error.details);
+    expect(problem).toMatchObject({ kind: 'long', path: home });
+    expect(problem?.kind === 'long' ? problem.max : 0).toBeLessThan(home.length);
+    expect(existsSync(join(home, '.venv'))).toBe(false);
   });
 
   it('keeps the English prose in the message for the logs', async () => {

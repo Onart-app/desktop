@@ -21,6 +21,7 @@ defineProps<{
     :src="frameFileUrl(frame, { w: 256 })"
     alt=""
     data-testid="queue-row-thumb"
+    data-icon-free="the frame's own picture"
   />
 </template>
 

@@ -3,6 +3,8 @@
  * the file-name convention of single-file components, no inline styles and the one place that
  * may import the icon library.
  */
+import { figuresPlugin } from './scripts/checks/no-template-arithmetic.ts';
+
 import type { Scope } from './scripts/checks/words-scope.ts';
 import type { Linter } from 'eslint';
 
@@ -102,5 +104,20 @@ export const webComponentRules: Linter.Config[] = [
         },
       ],
     },
+  },
+];
+
+/**
+ * A component's template only shows its figures: no arithmetic, `Math.*`, `.toFixed`, `.reduce`, `Number()` or `parseInt()` in it
+ * (`scripts/checks/no-template-arithmetic.ts`); the way out is a view function, never an inline switch-off. The developer showcase
+ * `pages/p-kit` is outside it.
+ */
+export const templateFigureRules: Linter.Config[] = [
+  {
+    files: ['apps/web/**/*.vue'],
+    ignores: ['apps/web/src/pages/p-kit/**'],
+    plugins: { figures: figuresPlugin },
+    linterOptions: { noInlineConfig: true },
+    rules: { 'figures/no-template-arithmetic': 'error' },
   },
 ];

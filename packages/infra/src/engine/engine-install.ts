@@ -151,7 +151,7 @@ const recordOf = async (file: string): Promise<InstallJson> => {
 };
 
 /** `entry` under `home` when it lay under `recorded` (the home a record names), else as it is. */
-const rebased = (entry: string, recorded: string, home: string): string => {
+export const rebased = (entry: string, recorded: string, home: string): string => {
   if (!isAbsolute(entry)) {
     return entry;
   }

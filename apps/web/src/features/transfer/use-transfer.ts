@@ -11,7 +11,13 @@ import { w } from '../../shared/i18n/index.ts';
 import { fileShellBridge, isLoopbackHost, shellBridge } from '../../shared/lib/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import { askReady, isReading, newAsk } from './transfer-ask.ts';
-import { galleryFacts, galleryLine, refusalOf, settingsSavedLine } from './transfer-view.ts';
+import {
+  cellsOf,
+  galleryFacts,
+  galleryLine,
+  refusalOf,
+  settingsSavedLine,
+} from './transfer-view.ts';
 
 import type { Ask, AskKind } from './transfer-ask.ts';
 import type { TransferLine } from './transfer-view.ts';
@@ -179,7 +185,7 @@ function useAskActs(
 
 /**
  * The four acts of «Перенести на інший ПК»: export and import of the settings and of a gallery. The PC's own: another device reads the
- * rows' facts only (`pc` false). One ask at a time (`ask`); a press opens it, in the app an import picks its file first through the
+ * cells' facts only (`pc` false); `cells` are the two kinds as the row draws them. One ask at a time (`ask`); a press opens it, in the app an import picks its file first through the
  * shell's open-file dialog and an export picks its folder when the ask is confirmed; in a browser tab the paths are typed in the ask.
  * The settings acts end at once (a line under the row), the gallery's run as a studio job that `line` follows, `stop` ends it.
  */
@@ -190,6 +196,15 @@ export function useTransfer() {
   const opening = useAskOpening(ask, reads);
   const { acts, stop } = useAskActs(reads, settingsLine);
   const ready = computed(() => askReady(ask.value, shellBridge() === undefined));
+  const cells = computed(() =>
+    cellsOf({
+      settingsLine: settingsLine.value,
+      galleryFacts: reads.facts.value,
+      galleryLine: reads.line.value,
+      running: reads.running.value,
+      blocked: reads.blocked.value,
+    }),
+  );
 
   /** The ask's main button: the act itself (a typed import's first step reads the file instead). */
   async function confirm(): Promise<void> {
@@ -215,6 +230,7 @@ export function useTransfer() {
     ...reads,
     ask,
     settingsLine,
+    cells,
     ready,
     pressExport: opening.pressExport,
     pressImport: opening.pressImport,

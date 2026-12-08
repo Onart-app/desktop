@@ -1,6 +1,7 @@
 import { UPSCALE_MAX_SIDE } from '@onart/contracts';
 
 import { w } from '../../shared/i18n/index.ts';
+import { longSideOf } from './frame-size.ts';
 
 import type { UpscaleSize } from '@onart/contracts';
 
@@ -28,7 +29,7 @@ export function upscaleLongSide(size: UpscaleSize, long: number): number {
  * below it), `big` when it passes what the resize takes (`UPSCALE_MAX_SIDE`); null when it can run. The studio refuses the same two.
  */
 export function upscaleBlock(size: UpscaleSize, frame: Size): 'small' | 'big' | null {
-  const long = Math.max(frame.width, frame.height);
+  const long = longSideOf(frame);
   const target = upscaleLongSide(size, long);
   if (target <= long) {
     return 'small';

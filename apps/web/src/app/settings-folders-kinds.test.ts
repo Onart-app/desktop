@@ -78,7 +78,8 @@ describe('the models and engine folders: progress and cancel', () => {
     await until(() => {
       expect(find('[data-testid="folder-bar"]')).not.toBeNull();
     });
-    studio.copyingFolder({ filesDone: 620, bytesDone: Math.round(9.1 * GIB) });
+    // a little past the half of the 18,2GB the studio fakes: percents floor, so a copy a byte short of half would read 49
+    studio.copyingFolder({ filesDone: 620, bytesDone: Math.round(9.2 * GIB) });
     await until(() => {
       expect(onPage('[data-testid="folder-bar"]').getAttribute('aria-valuenow')).toBe('50');
     });

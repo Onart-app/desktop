@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { waitFor } from '@onart/contracts/testing';
 import { parseLlamaHelp } from '@onart/infra';
-import { LLAMA_HELP, makeFakeLlamaRelease } from '@onart/infra/testing';
+import { LLAMA_HELP, makeFakeLlamaRelease, withFakeArchives } from '@onart/infra/testing';
 
 import { worldEnginesDir } from './environment-presets.ts';
 
@@ -39,21 +39,46 @@ const buildOfText = (text: string): number | undefined => {
   return Number.isFinite(build) ? build : undefined;
 };
 
+/** The world's fake llama.cpp release, whose answers follow `switches.llamaDownload`: the same zips at every call. */
+const worldLlamaRelease = (switches: Switches) =>
+  makeFakeLlamaRelease(PINNED, () => switches.llamaDownload, PAD_BYTES);
+
 /**
- * The LLM runtime's engine doors for a world: the engines folder, the stub file, the pin and the fake release behind `switches.llamaDownload`,
- * the build read from the stub's text and the options read from a recorded `--help`.
+ * What the world's download chain fetches: the fake release's zips by their pinned address, every other request through `other` (the
+ * world's network).
+ */
+const withWorldLlamaRelease = (switches: Switches, other: typeof fetch): typeof fetch => {
+  const release = worldLlamaRelease(switches);
+  const urls = new Set(release.pin.assets.map((asset) => asset.url));
+  return (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return urls.has(url) ? release.fetch(input, init) : other(input, init);
+  };
+};
+
+/**
+ * The world's download chain: the files an install of the fake engine asks for (the fake archives, the fixture's Python and package
+ * files), the fake llama.cpp release's zips, and every other address through `other` (the world's network).
+ */
+export const worldDownloader = (switches: Switches, other: typeof fetch) => ({
+  fetch: withFakeArchives(withWorldLlamaRelease(switches, other)),
+  maxAttempts: 1,
+  retryBaseMs: 1,
+});
+
+/**
+ * The LLM runtime's engine doors for a world: the engines folder, the stub file, the pin of the fake release behind
+ * `switches.llamaDownload` (its zips come through the world's download chain), the build read from the stub's text and the options read
+ * from a recorded `--help`.
  */
 export const worldLlamaEngine = (
   dataDir: string,
   switches: Switches,
-): Pick<
-  LlmOverrides,
-  'enginesDir' | 'exe' | 'build' | 'flags' | 'pin' | 'fetch' | 'probeBuilt'
-> => {
+): Pick<LlmOverrides, 'enginesDir' | 'exe' | 'build' | 'flags' | 'pin' | 'probeBuilt'> => {
   const { enginesDir, exe } = placesOf(dataDir);
   mkdirSync(join(enginesDir, 'llama'), { recursive: true });
   writeFileSync(exe, String(PINNED));
-  const release = makeFakeLlamaRelease(PINNED, () => switches.llamaDownload, PAD_BYTES);
+  const release = worldLlamaRelease(switches);
   const readBuild = async (file: string) =>
     buildOfText(await readFile(file, 'utf8').catch(() => ''));
   return {
@@ -62,7 +87,6 @@ export const worldLlamaEngine = (
     build: () => readBuild(exe),
     flags: () => Promise.resolve(parseLlamaHelp(LLAMA_HELP)),
     pin: () => Promise.resolve(release.pin),
-    fetch: release.fetch,
     probeBuilt: async (file) => ({ build: await readBuild(file), options: true }),
   };
 };

@@ -162,6 +162,20 @@ describe('a model file of his own', () => {
     expect(icons(fetched(true))).not.toContain('unverified');
   });
 
+  it('carries the mark on a model of no family too, whichever way it came', () => {
+    const icons = (entry: DiffusionEntry) => rowView(entry, PC).marks.map((mark) => mark.icon);
+    const noFamily = { familyFrom: 'none' } as const;
+    expect(icons(own({ ...noFamily, verified: false }))).toContain('unverified');
+    // a checkpoint installed from Hugging Face on the generic graph: no family in the index, no `local` block
+    const generic: DiffusionEntry = {
+      ...row('sd3.5-large'),
+      id: 'hf-oldschool-realistic-vision-15',
+      source: 'hub',
+      verified: false,
+    };
+    expect(icons(generic)).toContain('unverified');
+  });
+
   it('draws what it cannot run by the kind of its reason: a part or a format a quiet note, a family the engine waits for its update mark', () => {
     const mark = (refusal: 'part' | 'format' | 'engine' | undefined) =>
       rowView(own({ refusal }, { code: 'lora' }), PC).marks;

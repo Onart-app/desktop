@@ -4,12 +4,14 @@ import { computed, createApp, ref } from 'vue';
 
 import { PROJECT_SCOPE } from '../../entities/project/index.ts';
 import { qwenInfo, withAreaMode } from '../../testing/fake-models.ts';
+import { w } from '../../shared/i18n/index.ts';
 import { clearToasts, toasts } from '../../shared/ui/index.ts';
 import { useDraftStore } from './draft-store.ts';
 import { useAct } from './generate-act.ts';
 import { profileChoices } from './profiles.ts';
 
 import type { AreaKind, GenerationRequest, ProjectId, ThreadId } from '@onart/contracts';
+import type { AssistantGap } from './assistant-gap.ts';
 import type { Composer } from './composer.ts';
 import type { GenerateOutcome, Sender, useEngineMissing } from './generate-send.ts';
 
@@ -74,13 +76,16 @@ function panel(
   };
   const app = createApp({}).use(pinia).provide(PROJECT_SCOPE, scope);
   const engine = { missing: ref(false) } as unknown as ReturnType<typeof useEngineMissing>;
-  const act = app.runWithContext(() => useAct(composer, draft, sender, engine));
+  const act = app.runWithContext(() =>
+    useAct(composer, draft, sender, { engine, assistant: () => setup.gap ?? null }),
+  );
   return { act, asked, corrected, sent };
 }
 
-/** What a test changes in the panel: the typed prompt, the profile's switches, and what the assistant answers a `prompt.correct`. */
+/** What a test changes in the panel: the typed prompt, the profile's switches, why the assistant cannot answer, and what it answers a `prompt.correct`. */
 interface PanelSetup {
   prompt?: string;
+  gap?: AssistantGap;
   routes?: Partial<Record<AreaKind, boolean>>;
   correct?: () => Promise<{ positive: string }>;
 }
@@ -107,6 +112,29 @@ describe('«Згенерувати» on a mask of edit and detail areas', () => 
     expect(await act.generate()).toBe('sent');
 
     expect(sent[0]?.detail).toEqual({});
+  });
+});
+
+describe('«Згенерувати» on areas while the assistant cannot answer', () => {
+  const gap: AssistantGap = { kind: 'failed', text: 'The assistant failed', failed: true };
+  const never = () => Promise.reject(new Error('a call the studio would refuse'));
+
+  it('sends no call for the detail areas or the fix prompt, goes on without them and says why, the failure kept for the bell', async () => {
+    const { act, asked, corrected, sent } = panel(never, {
+      prompt: '',
+      routes: { edit: true, detail: true },
+      gap,
+    });
+
+    expect(await act.generate()).toBe('sent');
+
+    expect(asked).toHaveLength(0);
+    expect(corrected).toHaveLength(0);
+    expect(sent[0]?.detail).toEqual({});
+    expect(toasts.map(({ text, failed }) => ({ text, failed }))).toEqual([
+      { text: w().web.features.compose.areaWrite.without(gap.text), failed: true },
+      { text: w().web.features.compose.detailWrite.without(gap.text), failed: true },
+    ]);
   });
 });
 

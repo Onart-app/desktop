@@ -16,7 +16,7 @@ const LockSchema = z.object({ pid: z.int().positive(), acquiredAt: z.iso.datetim
 type LockContent = z.infer<typeof LockSchema>;
 
 /** The lock file of the data folder `dataDir`. */
-export const startLockFile = (dataDir: string): string => join(dataDir, 'run', 'start.lock');
+const startLockFile = (dataDir: string): string => join(dataDir, 'run', 'start.lock');
 
 /** What the lock needs from the machine. */
 export interface StartLockDeps {

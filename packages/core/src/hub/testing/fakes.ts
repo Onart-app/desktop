@@ -178,12 +178,19 @@ export const makeFakeImageResizer = (
   };
 };
 
-/** `HubDownloads` over a map keyed `<repo>:<path>`. */
+/** `HubDownloads` over a map keyed `<repo>:<path>`, and the queue's figure of a repo's whole download by repo (`runs`). */
 export const makeMemoryHubDownloads = (): HubDownloads & {
   readonly queue: Map<string, ReturnType<HubDownloads['stateOf']>>;
+  readonly runs: Map<string, ReturnType<HubDownloads['runOf']>>;
 } => {
   const queue = new Map<string, ReturnType<HubDownloads['stateOf']>>();
-  return { queue, stateOf: (repo, path) => queue.get(`${repo}:${path}`) };
+  const runs = new Map<string, ReturnType<HubDownloads['runOf']>>();
+  return {
+    queue,
+    runs,
+    runOf: (repo) => runs.get(repo),
+    stateOf: (repo, path) => queue.get(`${repo}:${path}`),
+  };
 };
 
 /**

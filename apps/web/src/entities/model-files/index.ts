@@ -20,5 +20,5 @@ export {
   targetName,
 } from './model-files-view.ts';
 export type { FileRow, RoleGroup } from './model-files-view.ts';
-export { starterCaption, starterNote, starterProgress } from './starter-progress.ts';
+export { starterProgress } from './starter-progress.ts';
 export { useModelFiles, useModelFilesOf } from './queries.ts';

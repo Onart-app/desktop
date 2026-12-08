@@ -52,7 +52,7 @@ describe('llmRowView', () => {
     expect(facts.map((fact) => [fact.slot, fact.icon, plain(fact.text)])).toEqual([
       [1, 'params', '4B'],
       [2, 'author-verified', 'unsloth'],
-      [3, 'context', '262k'],
+      [3, 'context', '256k'],
       [4, 'license', w().web.shared.lib.catalogQuery.licenses.yes],
       [5, 'released', expect.stringContaining('2026')],
       [6, 'stacks', '2'],
@@ -161,7 +161,7 @@ describe('the cards of what the hub does not list', () => {
     // the architecture and the context the header gives, then the quant and vision, as icon and word
     expect(card.facts.map((fact) => [fact.icon, fact.text])).toEqual([
       ['architecture', 'qwen35'],
-      ['context', '262k'],
+      ['context', '256k'],
       ['words', 'Q6_K'],
       ['preview', w().web.entities.llm.hub.vision],
     ]);
@@ -179,13 +179,15 @@ describe('a row while another quant of its repo is on the download chain', () =>
       received: 1,
       total: 100,
       percent,
+      // every file of a repo carries the repo's one figure
+      run: { received: percent, total: 100, percent },
     }) as const;
 
-  it('says the word of the running file, a queued file only when none runs', () => {
+  it('says the repo`s run, the same for each of its files, and «у черзі» before the first byte', () => {
     expect(afloatWords([download('queued', 0)]).get('unsloth/y')).toBe(
       w().web.shared.lib.hubSlot.queued,
     );
-    const both = afloatWords([download('queued', 0), download('downloading', 42, 'small.gguf')]);
+    const both = afloatWords([download('queued', 42), download('downloading', 42, 'small.gguf')]);
     expect(both.get('unsloth/y')).toBe('42%');
     expect(afloatWords([{ ...download('queued', 0), catalog: 'loras' }]).size).toBe(0);
   });

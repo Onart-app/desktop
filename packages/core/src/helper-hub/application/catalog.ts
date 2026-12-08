@@ -69,6 +69,8 @@ export interface HelperCatalogDeps {
   keySet?: KeySet | undefined;
   /** Whether the running engine has the node a runner needs, read at each call (absent: every runner is there): a row whose runner it lacks reads `engine-unreadable`. */
   engineRuns?: ((runner: HelperRunner) => boolean) | undefined;
+  /** The pause between two refreshes started behind answers; the sources' own retry pause (a minute by default), so a list that failed is read again on the first answer after it. */
+  refreshPauseMs?: number | undefined;
 }
 
 /** The pause between two refreshes started behind answers: a source that fails answers at once, and a call must not read every cache again for it. */
@@ -239,8 +241,9 @@ const kept = (
  * `fetchOf` gives a cached answer the last refresh's state while it shows the same lists, so a source that is down says so.
  */
 const makeRefreshBehind = (
-  deps: Pick<HelperCatalogDeps, 'sources' | 'clock' | 'onRefreshed'>,
+  deps: Pick<HelperCatalogDeps, 'sources' | 'clock' | 'onRefreshed' | 'refreshPauseMs'>,
 ): { start: (shown: HubFetchState) => void; fetchOf: (cached: HubFetchState) => HubFetchState } => {
+  const pauseMs = deps.refreshPauseMs ?? REFRESH_PAUSE_MS;
   let refreshing = false;
   let lastStart = Number.NEGATIVE_INFINITY;
   let last: HubFetchState | undefined;
@@ -248,7 +251,7 @@ const makeRefreshBehind = (
     last !== undefined && last.fetchedAt === cached.fetchedAt ? last : cached;
   const start = (shown: HubFetchState): void => {
     const now = deps.clock.now().getTime();
-    if (refreshing || now - lastStart < REFRESH_PAUSE_MS) {
+    if (refreshing || now - lastStart < pauseMs) {
       return;
     }
     refreshing = true;

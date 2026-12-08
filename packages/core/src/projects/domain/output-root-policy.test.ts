@@ -59,6 +59,7 @@ describe('makeOutputRootJudge', () => {
       message: expect.stringContaining('lies in a folder') as string,
       reason: 'inside',
       what: undefined,
+      at: 'E:\\Misc',
     });
     expect(judge('F:\\Free')).toBeUndefined();
   });

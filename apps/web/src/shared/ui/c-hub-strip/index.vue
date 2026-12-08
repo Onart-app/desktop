@@ -82,6 +82,9 @@ function page(direction: 1 | -1): void {
   });
 }
 
+/** The name of the tile at `index` (counted from 0), which a screen reader says by its place from 1. */
+const viewLabel = (index: number): string => w().web.shared.ui.hub.viewImage(index + 1);
+
 /** A tile reports its index and the picture the browser really loaded for it. */
 function open(index: number, event: MouseEvent): void {
   const image = (event.currentTarget as HTMLElement).querySelector('img');
@@ -145,7 +148,7 @@ watch([() => props.images.length, list], () => {
           :ref="(el: unknown) => (tileEls[index] = el as HTMLElement | null)"
           class="c-hub-strip__tile"
           type="button"
-          :aria-label="w().web.shared.ui.hub.viewImage(index + 1)"
+          :aria-label="viewLabel(index)"
           data-testid="hub-strip-tile"
           @click="open(index, $event)"
         >

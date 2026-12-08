@@ -20,6 +20,7 @@ import {
 
 import { useOpenModelCatalog } from '../open-catalog.ts';
 import { FIND_MODEL_ROW, MODEL_FILTERS, modelMenu } from './model-menu.ts';
+import { SERVER_PICK, serverPicks } from './server-picks.ts';
 
 import type { MenuEntry } from '../../../shared/ui/index.ts';
 import type { ModelFilter } from './model-menu.ts';
@@ -87,6 +88,9 @@ const helperEntries = computed<MenuEntry[]>(() => {
   const cell = helper.cell.value;
   return [
     serverRow(cell.external),
+    ...(cell.external
+      ? serverPicks(helper.saved.value?.servers ?? [], helper.saved.value?.active)
+      : []),
     'sep' as const,
     ...(cell.connect
       ? [
@@ -144,6 +148,13 @@ async function onAction(value: string): Promise<void> {
     // the menu gives focus back to the cell right after this handler returns; settings records the opener when it opens, so wait
     await nextTick();
     settings.open('other', 'llm');
+  } else if (value.startsWith(SERVER_PICK)) {
+    // the menu stays open on the server chosen, whose models the list shows next; one fact with the page's «Для асистента»: `llm.active`
+    const id = value.slice(SERVER_PICK.length);
+    const server = helper.saved.value?.servers?.find((one) => one.id === id);
+    if (server !== undefined) {
+      await helper.useServer(server.id, server.host);
+    }
   } else if (value === OPEN_SERVER) {
     // the server's connection settings are «Хмарні моделі»
     await nextTick();

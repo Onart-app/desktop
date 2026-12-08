@@ -51,6 +51,10 @@ const emit = defineEmits<{
   menu: [];
 }>();
 
+/** Why the workspace's mark stands 4 px before its name (`rig gaps` skips a box that wears it). */
+const MARK_GAP_REASON =
+  'the workspace’s mark is a title’s picture: it stands 4 px before the name, as a mark of a card or a page does';
+
 const root = ref<HTMLElement | null>(null);
 const mark = ref<InstanceType<typeof CWorkspaceMark> | null>(null);
 const trigger = ref<InstanceType<typeof CWorkspaceTrigger> | null>(null);
@@ -80,6 +84,7 @@ defineExpose({
         :workspace="workspace"
         :open="settingsOpen === true"
         :label="w().web.entities.workspace.menu.settings"
+        :data-gap-free="MARK_GAP_REASON"
         data-testid="workspace-head-mark"
         @press="emit('look')"
       />

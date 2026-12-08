@@ -25,6 +25,11 @@ export const LlmKnobSchema = z.strictObject({
 /** One knob a server reported for its model. */
 export type LlmKnob = z.infer<typeof LlmKnobSchema>;
 
+/** Why an assistant server's answer failed: its key refused, no answer in time, no answer at all (or a failure of its own), else `other`. */
+export const LLM_FAILURE_REASONS = ['auth', 'timeout', 'unreachable', 'other'] as const;
+/** Why an assistant server's answer failed. */
+export type LlmFailureReason = (typeof LLM_FAILURE_REASONS)[number];
+
 /**
  * Output of `settings.testLlm`: whether the configured server answered `/models`, the model ids
  * it listed, or one human line saying why not. A dead server is `ok: false`, not an API error. `knobs` are the sampling knobs the
@@ -35,6 +40,8 @@ export const LlmTestResultSchema = z.strictObject({
   ok: z.boolean(),
   models: z.array(z.string()).optional(),
   error: z.string().optional(),
+  /** Why the server did not answer, beside `error`'s line: what the SPA words; absent while it answers. */
+  reason: z.enum(LLM_FAILURE_REASONS).optional(),
   knobs: z.array(LlmKnobSchema).optional(),
   priced: z.boolean().optional(),
 });

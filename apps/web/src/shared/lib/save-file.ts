@@ -1,3 +1,13 @@
+/** Starts a download of `href` through an `<a>` click. */
+export function startDownload(href: string): void {
+  const link = document.createElement('a');
+  link.href = href;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 /**
  * Hands `text` to the browser as a file named `name` (a download through a temporary link). Answers whether it could be
  * started: a page without `URL.createObjectURL` (or one the browser refuses) answers `false`, not an error.

@@ -45,12 +45,16 @@ export function useFolderMoves(ctx: FoldersContext, calls: FolderCalls) {
   /** Starts the move of a folder; the refusal (if any) goes under its row, or in a toast when it is the studio's state. */
   async function startMove(key: FolderKey, input: { from?: string; to: string }): Promise<void> {
     try {
+      const writes = (): number =>
+        queryClient.getQueryState(statusKeyOf(key))?.dataUpdateCount ?? 0;
+      const before = writes();
       const answer: AnyMoveStatus =
         key === 'gallery'
           ? await client.gallery.move(input)
           : await client.folders.move({ kind: key, ...input });
-      // an event may have got there first: only a cold or older answer is written
-      if (queryClient.getQueryData<AnyMoveStatus>(statusKeyOf(key))?.state !== 'moving') {
+      // an event that wrote the status while the call ran is newer than the answer (a move that failed at once
+      // is `failed` by then): only an answer that nothing overtook is written
+      if (writes() === before) {
         queryClient.setQueryData(statusKeyOf(key), answer);
       }
       ctx.refusals[key] = null;

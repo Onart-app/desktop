@@ -361,6 +361,12 @@ const px = (value: number): string => `${String(value)}px`;
 const tip = computed(() => sizing.value?.size ?? props.brush);
 /** Where the ring stands: the press point of a Ctrl drag, else the pointer. */
 const centre = computed(() => sizing.value?.at ?? ring.value);
+/** The length of one screen pixel in the picture's, the unit the strokes' widths are drawn in. */
+const unit = computed(() => String(1 / props.scale));
+/** The size a Ctrl drag is setting, as the label beside the ring reads it. */
+const sizeLabel = computed(() =>
+  sizing.value === undefined ? '' : `${String(Math.round(sizing.value.size))} px`,
+);
 /** The tool in hand paints (a «+» in the ring) or erases (a «−»). */
 const erases = computed(() => props.tool === 'eraser');
 </script>
@@ -370,7 +376,7 @@ const erases = computed(() => props.tool === 'eraser');
     v-show="shown"
     class="c-mask-layer"
     :class="{ 'c-mask-layer_bare': fine && !hand }"
-    :style="{ '--unit': String(1 / scale) }"
+    :style="{ '--unit': unit }"
     :data-testid="testid"
   >
     <canvas ref="screen" class="c-mask-layer__paint" aria-hidden="true" />
@@ -416,7 +422,7 @@ const erases = computed(() => props.tool === 'eraser');
       :style="{ '--ring-x': px(sizing.at.x), '--ring-y': px(sizing.at.y) }"
       :data-testid="`${testid}-size`"
     >
-      {{ Math.round(sizing.size) }} px
+      {{ sizeLabel }}
     </div>
   </div>
 </template>

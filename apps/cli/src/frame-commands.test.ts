@@ -4,6 +4,7 @@ import {
   appError,
   fakeStudio,
   gen,
+  genShort,
   inputsOf,
   rpc,
   seen,
@@ -54,7 +55,9 @@ describe('onart frames restore', () => {
 
     expect([home.exitCode, into.exitCode]).toEqual([0, 0]);
     expect(into.json).toMatchObject({ items: [{ id: FRAME.id }] });
-    expect(inputsOf('/rpc/frames/restore')).toEqual([
+    const short = await genShort(['frames', 'restore', FRAME.id], { ONART_URL: url });
+    expect(short.json).toEqual({ changed: 1 });
+    expect(inputsOf('/rpc/frames/restore').slice(0, 2)).toEqual([
       { ids: [FRAME.id] },
       { ids: [FRAME.id], projectId: PROJECT.id },
     ]);

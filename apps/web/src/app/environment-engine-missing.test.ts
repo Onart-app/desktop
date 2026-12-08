@@ -38,7 +38,7 @@ describe('generating before the engine is installed', () => {
     return m;
   }
 
-  it('sends nothing, says so, and «Завантажити рушій» opens the first-run window on the engine screen', async () => {
+  it('sends nothing, says so, and «Завантажити рушій» opens the first-run window on its first screen', async () => {
     const studio = fakeEnvironmentStudio({ state: 'not-installed' });
     const m = await ready(studio);
     await until(() => {
@@ -52,7 +52,7 @@ describe('generating before the engine is installed', () => {
     expect(toastButton(engineMissing()).textContent).toBe(w().common.engineDownload);
     click(toastButton('Рушій не встановлено'));
     await wizardReady();
-    expect(firstRunTitle()).toBe(firstRunSteps().engine.title);
+    expect(firstRunTitle()).toBe(firstRunSteps().local.title);
     expect(m.router.currentRoute.value.query.settings).toBeUndefined();
   });
 
@@ -67,7 +67,7 @@ describe('generating before the engine is installed', () => {
     expect(text('[data-testid="gallery-step-engine"]')).toBe(w().common.engineDownload);
     click(onPage('[data-testid="gallery-step-engine"]'));
     await wizardReady();
-    expect(firstRunTitle()).toBe(firstRunSteps().engine.title);
+    expect(firstRunTitle()).toBe(firstRunSteps().local.title);
   });
 
   it('on a PC with no video card, the first run ended for good, the engine-missing toast offers «Підключити сервер», which opens «Хмарні моделі» in one press, never the download', async () => {

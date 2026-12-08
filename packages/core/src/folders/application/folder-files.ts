@@ -136,5 +136,17 @@ export const clearMoved = async (
   for (const part of endsOf(engine, ends)) {
     stayed += await clearCopied(deps, part);
   }
-  return stayed + ((await engine?.clear(ends.from)) ?? 0);
+  return stayed + (await clearEngine(engine, ends.from));
+};
+
+/** The engine's old home cleared by its list; with no engine installed there is no list, so there is nothing to clear and nothing stayed. */
+const clearEngine = async (engine: EngineMove | undefined, from: string): Promise<number> => {
+  try {
+    return (await engine?.clear(from)) ?? 0;
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'ENGINE_UNAVAILABLE') {
+      return 0;
+    }
+    throw error;
+  }
 };

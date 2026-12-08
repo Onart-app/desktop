@@ -127,7 +127,7 @@ export const memory = {
     agent: 'агент',
     agentNamed: (name: string): string => `агент ${name}`,
     unchosen: 'не обрана',
-    neededByQueue: 'потрібна черзі',
+    neededByQueue: 'потрібна для черги',
     outOfMemory: 'поза памʼяттю',
     returnsWithCall: 'повернеться з викликом',
     lacksRam: 'бракує RAM',
@@ -173,6 +173,8 @@ export const memory = {
     noRoomFor: 'Бракує памʼяті для моделі',
     window: 'Памʼять',
     failedBecause: (cause: string): string => `Не завантажилось: ${cause}`,
+    // Toast of a frame that waits for VRAM no wait will free: other programs or the model itself hold it; the way out follows.
+    frameNoFit: `Кадр не вміщається у VRAM: закрийте інші програми на відеокарті або поставте моделі місце «${workspace.look.icons.cpu}»`,
   },
   /** The place buttons of a row and the chips. */
   place: {

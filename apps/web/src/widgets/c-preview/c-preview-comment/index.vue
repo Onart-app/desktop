@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { w } from '../../../shared/i18n/index.ts';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { isEscape, savesComment } from '../../../shared/lib/index.ts';
 import { CField, CTooltip } from '../../../shared/ui/index.ts';
@@ -35,6 +35,8 @@ const emit = defineEmits<{
 
 const draft = ref(props.saved ?? '');
 const counter = ref<HTMLElement | null>(null);
+/** How many characters the comment may still take. */
+const charsLeft = computed(() => LIMIT - draft.value.length);
 /** What the studio holds as far as this block knows: set again the moment it sends a change, so a blur cannot send it twice. */
 let known = props.saved ?? '';
 let typing = false;
@@ -137,8 +139,8 @@ function onKeydown(event: KeyboardEvent): void {
       class="c-preview-comment__count"
       data-testid="comment-count"
     >
-      {{ LIMIT - draft.length }}
-      <c-tooltip :target="counter" :text="t().comment.charsLeft(String(LIMIT - draft.length))" />
+      {{ charsLeft }}
+      <c-tooltip :target="counter" :text="t().comment.charsLeft(String(charsLeft))" />
     </span>
   </section>
 </template>

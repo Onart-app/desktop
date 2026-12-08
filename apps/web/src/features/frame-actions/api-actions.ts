@@ -12,6 +12,7 @@ import {
   framesWord,
   recordAct,
   shellBridge,
+  startDownload,
 } from '../../shared/lib/index.ts';
 import { showToast, toastEngineMissing } from '../../shared/ui/index.ts';
 import { isEngineMissingRefusal, procedureRefusalToast, trashFlip } from './frame-refusal.ts';
@@ -40,16 +41,6 @@ import type { ExportFormat } from '../../shared/lib/index.ts';
 /** The row of frames brought back from the trash: «Кадр відновлено», «3 кадри відновлено». */
 function restoredText(count: number): string {
   return w().web.features.frameActions.restored(framesWord(count));
-}
-
-/** Starts a download of `href` through an `<a>` click. */
-function downloadLink(href: string): void {
-  const link = document.createElement('a');
-  link.href = href;
-  link.rel = 'noopener';
-  document.body.append(link);
-  link.click();
-  link.remove();
 }
 
 /**
@@ -189,7 +180,7 @@ export function useApiActions(
     return guarded(w().web.features.frameActions.saveFailed, async () => {
       for (const id of ids) {
         const frame = await queryClient.query(orpc.frames.get.queryOptions({ input: { id } }));
-        downloadLink(frameFileUrl(id, { format: savedFormat(frame), download: true }));
+        startDownload(frameFileUrl(id, { format: savedFormat(frame), download: true }));
       }
     });
   }

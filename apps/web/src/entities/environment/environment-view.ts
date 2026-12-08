@@ -6,6 +6,7 @@ import {
   formatGb,
   formatPercent,
   formatProgress,
+  percentOfBytes,
 } from '../../shared/lib/index.ts';
 import { w } from '../../shared/i18n/index.ts';
 import { failureWordsOf } from './failure-words.ts';
@@ -133,7 +134,7 @@ export function runLine(
             formatFileSize(open.size),
           ),
     figures: known
-      ? [formatProgress(done, bytes.total), formatPercent(Math.floor((done / bytes.total) * 100))]
+      ? [formatProgress(done, bytes.total), formatPercent(percentOfBytes(done, bytes.total))]
       : [],
     hint:
       hint.filter((part) => part !== null && part !== undefined && part !== '').join(' | ') || null,

@@ -5,6 +5,7 @@ import {
   environmentView,
   llamaView,
   queueBusy,
+  useEngineQueue,
   useEnvironment,
   useHardware,
 } from '../../entities/environment/index.ts';
@@ -15,12 +16,12 @@ import { useEngineLines } from './use-engine-lines.ts';
 import { useEnvironmentActions } from './use-environment-actions.ts';
 
 /**
- * What the engine's rows draw and do, for the section and the first-run window alike: the layout of the status (`environmentView`,
+ * What the engine's rows draw and do, for the section: the layout of the status (`environmentView`,
  * with the queue and the hardware check as context), the primary button's press and the actions. The form follows the device, not the
  * width: a device that is not this PC reads the facts, and presses the engine's acts only while the right «Налаштування» is on for it (until then the button is
  * disabled with the reason, `view.refused`). Opening the rows reads the status and the hardware afresh,
  * so an engine deleted by hand reads as absent and a new card or driver is seen, with nothing downloaded.
- * `local` is the first run's switch «Локальна генерація» (`engine.local`): `shown` while no engine is installed and the PC is not one with no
+ * `local` is the section's switch «Локальна генерація» (`engine.local`): `shown` while no engine is installed and the PC is not one with no
  * video card, `on` follows the settings, `pick` is one `settings.set`; off, the view offers no download.
  */
 export function useEngineView() {
@@ -97,7 +98,9 @@ export function useEngineView() {
 
   const local = { shown: localShown, on: localOn, pick: pickLocal };
 
-  const lines = useEngineLines({ view, llama, localOn, press, pressLlama });
+  const queue = useEngineQueue();
+  const waiting = computed(() => queue.waiting?.engine ?? null);
+  const lines = useEngineLines({ view, llama, localOn, waiting, press, pressLlama });
 
   return { env, view, llama, lines, press, pressLlama, readOnly, local, ...actions };
 }

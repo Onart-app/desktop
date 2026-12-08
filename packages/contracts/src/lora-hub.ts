@@ -10,6 +10,7 @@ import {
   BytesSchema,
   DOWNLOAD_EVENT_FIELDS,
   DOWNLOAD_PROGRESS,
+  DownloadRunSchema,
   FileBytesSchema,
 } from './download.ts';
 import { DocSchema, HubImagePathSchema } from './doc.ts';
@@ -135,8 +136,8 @@ export const HubRepoSchema = z.object({
   /** How many `.safetensors` files the repo lists. */
   fileCount: Count,
   files: z.array(HubFileSchema).optional(),
-  /** The repo's files in flight (queued or running): their bytes so far. Absent when none is. */
-  download: z.object(DOWNLOAD_PROGRESS).optional(),
+  /** How far the repo's download is (the studio's `run` over every file of it queued since it was last idle). Absent when none is in flight. */
+  download: DownloadRunSchema.optional(),
   /** The repo's files need a key or token of this source and none is stored (every Civitai model, a gated Hugging Face repo): the key row shows. Absent otherwise. */
   needsKey: SourceKeyNameSchema.optional(),
   /** The download stands locked until the key is stored: a Civitai model that refused a download made without one, a gated Hugging Face repo with no token. Absent otherwise. */
@@ -351,6 +352,8 @@ export const LoraDownloadEventSchema = z.object({
   /** The adapter the file was queued for, as `models.downloads` tells it: a row made from the event can be queued again after a stop. */
   model: ModelIdSchema.optional(),
   ...DOWNLOAD_EVENT_FIELDS,
+  /** How far the whole download of the repo is, the one figure every surface says for it. */
+  run: DownloadRunSchema,
 });
 /** Data of a `loras.download` event. */
 export type LoraDownloadEvent = z.infer<typeof LoraDownloadEventSchema>;

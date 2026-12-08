@@ -3,6 +3,7 @@ import { AppError } from '@onart/contracts';
 import { isLead } from '../http/remote-guard.ts';
 import { chainDownloads } from '../model-download-queue.ts';
 
+import type { ActDownloads } from '../act-downloads.ts';
 import type { DiffusionHubRoutes } from '../diffusion-hub.ts';
 import type { EndedDownloadsRoutes } from '../ended-downloads.ts';
 import type { HelperHubRoutes } from '../helper-hub.ts';
@@ -32,6 +33,8 @@ export interface ModelsRoutes {
   loraHub: LoraHubRoutes;
   llmHub: LlmHubRoutes;
   helperHub: HelperHubRoutes;
+  /** The acts' files on the chain (the update's installers, the engines' archives and zips), which `models.downloads` lists too. */
+  actDownloads: ActDownloads;
   /** `models.catalog | catalogFacets | detail`. */
   diffusionHub: DiffusionHubRoutes;
   /** `models.endedDownloads | dismissFailed | deleteLeftover`: the failed downloads and the `.part` leftovers. */

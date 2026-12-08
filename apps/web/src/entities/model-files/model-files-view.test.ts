@@ -22,7 +22,13 @@ const downloading = (
   total: number,
   state: 'queued' | 'downloading' = 'downloading',
 ) => ({
-  download: { state, received, total, percent: Math.floor((received / total) * 100) },
+  download: {
+    state,
+    received,
+    total,
+    percent: Math.floor((received / total) * 100),
+    run: { received, total, percent: Math.floor((received / total) * 100) },
+  },
 });
 
 const qwen = (view: ReturnType<typeof modelFilesView>) => view.groups[0];

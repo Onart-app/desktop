@@ -1,8 +1,11 @@
 import { AppError, UNDO_WINDOW_MS } from '@onart/contracts';
 
+import { makeSerialLane } from '../../processes/index.ts';
 import { conflictRefusal } from '../../system/index.ts';
 import { fileKey, isHandPlaced, planDeletion } from '../domain/deletion.ts';
+import { makeMovedChoices } from './delete-choices.ts';
 
+import type { ChoiceMove } from './delete-choices.ts';
 import type { HeldFile, HoldingFolder, HoldRecord, Recycler } from './deletion-ports.ts';
 import type {
   DeletionInventory,
@@ -37,6 +40,13 @@ export interface DeleteFilesDeps {
   onError: (error: unknown, what: string) => void;
   /** The undo window; {@link UNDO_WINDOW_MS}. */
   windowMs?: number;
+  /**
+   * Frees the files a delete is about to take from what runs on them (an idle helper server is ended); a `CONFLICT` (a call runs on one)
+   * refuses the delete as `busy`, holding nothing. Absent: nothing runs on a file of this studio's catalogs.
+   */
+  release?: (files: readonly InventoryFile[]) => Promise<void>;
+  /** The choices that name a file a delete is about to take, to move off it; undefined when none does. */
+  choices?: (files: readonly InventoryFile[]) => Promise<ChoiceMove | undefined>;
 }
 
 /** The file a newer revision made room by: moved to the holding folder, with the hash its records go by. */
@@ -51,8 +61,8 @@ export interface DeleteFiles {
   /**
    * Deletes a model's files, but those another installed model needs or that are not the studio's. A model he placed by hand
    * (`byLead`: his own window or phone) goes whole, its files by the same rule as {@link DeleteFiles.deleteFile}'s hand-placed file,
-   * `forGood` included.
-   * @throws {AppError} `NOT_FOUND`; `FORBIDDEN` for a hand-placed model asked for by anyone else; `CONFLICT` `busy` | `active-llm` | `downloading` | `nothing-to-delete` | `in-use` | `recycle-too-big` | `recycle-off`.
+   * `forGood` included. A choice that names a file it takes moves off it in the same act (`choices`), and its undo puts it back.
+   * @throws {AppError} `NOT_FOUND`; `FORBIDDEN` for a hand-placed model asked for by anyone else; `CONFLICT` `busy` | `downloading` | `nothing-to-delete` | `in-use` | `recycle-too-big` | `recycle-off`.
    */
   deleteModel(
     kind: DeletionKind,
@@ -84,8 +94,8 @@ export interface DeleteFiles {
   /**
    * Whether the installed file `name` (an «LLM» id, a «LoRA» catalog name) may make room for a newer revision of itself: it is a
    * download the studio can prove is its own (an origin names it, it lies in the download root), no other installed model needs it,
-   * no job loads it and the helper does not run on it. The queued download that is the revision itself does not count against it.
-   * @throws {AppError} `NOT_FOUND`; `CONFLICT` `outdated` (not provably the studio's, or another model needs it) | `active-llm` | `busy`.
+   * and no job loads it. The queued download that is the revision itself does not count against it.
+   * @throws {AppError} `NOT_FOUND`; `CONFLICT` `outdated` (not provably the studio's, or another model needs it) | `busy`.
    */
   checkReplace(kind: DeletionKind, name: string): Promise<void>;
   /**
@@ -158,7 +168,6 @@ const shown = (file: { name: string; bytes: number }): { name: string; bytes: nu
 const REFUSAL_WORDS: Record<NonNullable<DeletionPlan['refused']>, string> = {
   // an agent reads this too, and the queue it sees may be shorter than the studio's: it says nothing of a job
   busy: 'The studio is using a file of it: try again later',
-  'active-llm': "The helper's active model: pick another first",
   downloading: 'A file of it is queued or downloading: stop the download first',
 };
 
@@ -174,6 +183,18 @@ const checkPlan = (plan: DeletionPlan): void => {
     throw conflictRefusal('nothing-to-delete', 'No file of it is the studio’s to delete', { kept });
   }
 };
+
+/** Frees the files a delete takes from what runs on them; its `CONFLICT` (a call runs on one) is the delete's `busy`. */
+async function release(deps: DeleteFilesDeps, files: readonly InventoryFile[]): Promise<void> {
+  try {
+    await deps.release?.(files);
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'CONFLICT') {
+      throw conflictRefusal('busy', REFUSAL_WORDS.busy, { files: files.map((file) => file.name) });
+    }
+    throw error;
+  }
+}
 
 /** The plan to move one installed file aside for its newer revision, over the inventory as it stands. */
 async function planReplace(
@@ -220,6 +241,8 @@ const makeReplacing = (
   },
   makeRoom: async (kind, name) => {
     const { inventory, file } = await planReplace(deps, kind, name);
+    // the helper's server may run on the old revision: it is ended first, or the move refused `busy` while a call runs on it
+    await release(deps, [file]);
     return { holdId: (await hold(inventory, [file])).id, sha256: file.sha256 };
   },
 });
@@ -239,7 +262,8 @@ interface Purging {
   stop: () => void;
 }
 
-const makePurging = (deps: DeleteFilesDeps): Purging => {
+/** Builds the purging; `ended` hears each hold whose window ran out (its moved choice is no longer the undo's). */
+const makePurging = (deps: DeleteFilesDeps, ended: (id: HoldId) => void): Purging => {
   /** Each open window: how to end it, and the files of it he confirmed for good. */
   const purges = new Map<string, { cancel: () => void; confirmed: readonly HeldFile[] }>();
 
@@ -292,6 +316,7 @@ const makePurging = (deps: DeleteFilesDeps): Purging => {
   const purge = async (id: HoldId): Promise<void> => {
     const confirmed = purges.get(id)?.confirmed ?? [];
     purges.delete(id);
+    ended(id);
     try {
       const deleting = confirmed.length === 0 ? [] : await stillRefused(confirmed);
       // his files first move home, and the hold is over before the bin is asked: an undo that comes now finds no hold
@@ -411,7 +436,10 @@ async function deleteNamedFile(
 
 /** Builds the deletes over the inventory, the holding folder and the cleanup. */
 export function makeDeleteFiles(deps: DeleteFilesDeps): DeleteFiles {
-  const { arm, disarm, finish, stop } = makePurging(deps);
+  const choices = makeMovedChoices(deps.onError);
+  /** The deletes' and the undos' acts on the files and the choices that name them, one at a time. */
+  const acts = makeSerialLane();
+  const { arm, disarm, finish, stop } = makePurging(deps, choices.forget);
 
   /** Moves the files to the holding folder, starts the undo window and tells the views. */
   const hold: Hold = async (inventory, files, forGood = new Set()) => {
@@ -434,10 +462,17 @@ export function makeDeleteFiles(deps: DeleteFilesDeps): DeleteFiles {
         confirmed.add(file.key);
       }
     }
-    const record = await hold(inventory, plan.remove, confirmed);
+    // one act at a time: a choice is read after the act before moved or put back its own, so two deletes never leave it on a gone file
+    const { held: record, moved } = await acts.run(async () => {
+      await release(deps, plan.remove);
+      const move = await deps.choices?.(plan.remove);
+      const held = await hold(inventory, plan.remove, confirmed);
+      return { held, moved: await choices.move(held.id, move) };
+    });
     const loras = plan.remove.filter((file) => file.kind === 'lora').map((file) => file.name);
     return {
       holdId: record.id,
+      ...(moved ? {} : { choiceStuck: true as const }),
       removed: plan.remove.map(shown),
       kept: plan.keep.map(({ file, by, why }) => ({ name: file.name, by: [...by], why })),
       profiles: loras.length === 0 ? [] : deps.profilesNaming(loras),
@@ -453,21 +488,23 @@ export function makeDeleteFiles(deps: DeleteFilesDeps): DeleteFiles {
     deleteFile: (kind, input, byLead = false) => deleteOneFile({ deps, run }, kind, input, byLead),
     deleteFileNamed: (kind, input, byLead = false) =>
       deleteNamedFile({ deps, run }, kind, input, byLead),
-    undo: async (holdId) => {
-      // the window ends first: a purge that fired while the files move back would delete them
-      const confirmed = disarm(holdId);
-      let files: readonly HeldFile[];
-      try {
-        files = await deps.holding.undo(holdId);
-      } catch (error) {
-        if (!(error instanceof AppError && error.code === 'NOT_FOUND')) {
-          arm(holdId, confirmed); // the undo is all or none (`occupied`, `in-use`, a failed move): the hold is still whole
+    undo: (holdId) =>
+      acts.run(async () => {
+        // the window ends first: a purge that fired while the files move back would delete them
+        const confirmed = disarm(holdId);
+        let files: readonly HeldFile[];
+        try {
+          files = await deps.holding.undo(holdId);
+        } catch (error) {
+          if (!(error instanceof AppError && error.code === 'NOT_FOUND')) {
+            arm(holdId, confirmed); // the undo is all or none (`occupied`, `in-use`, a failed move): the hold is still whole
+          }
+          throw error;
         }
-        throw error;
-      }
-      deps.changed({ files });
-      return { restored: files.map(shown) };
-    },
+        await choices.restore(holdId);
+        deps.changed({ files });
+        return { restored: files.map(shown) };
+      }),
     boot: async () => {
       // the ids are taken before the first await: a delete made after the start has its own timer and is never purged here
       const left = deps.holding.heldIds();

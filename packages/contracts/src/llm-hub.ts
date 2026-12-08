@@ -10,7 +10,7 @@ import {
   filtersSchema,
 } from './catalog-filter.ts';
 import { DocSchema } from './doc.ts';
-import { BytesSchema, DOWNLOAD_PROGRESS, FileBytesSchema } from './download.ts';
+import { BytesSchema, DownloadRunSchema, FileBytesSchema } from './download.ts';
 import { FitTierSchema } from './fit.ts';
 import { TimestampSchema } from './ids.ts';
 import {
@@ -245,8 +245,11 @@ export const LlmHubRepoSchema = z.object({
   smallest: LlmHubFileSchema.optional(),
   /** How the recommended quant, else the smallest, fits this PC; `unknown` until it is known. */
   fit: FitTierSchema,
-  /** The repo's files in flight (queued or running): their bytes so far, whatever quant the user started. Absent when none is. */
-  download: z.object(DOWNLOAD_PROGRESS).optional(),
+  /**
+   * How far the repo's download is, whatever quant the user started (the studio's `run` over every file of it queued since it was last
+   * idle). Absent when none is in flight.
+   */
+  download: DownloadRunSchema.optional(),
   /** The repo's files need a token of this source and none is stored (a gated Hugging Face repo): the key row shows. Absent otherwise. */
   needsKey: SourceKeyNameSchema.optional(),
   /** The download stands locked until the user stores the token (a gated Hugging Face repo with none stored). Absent otherwise. */

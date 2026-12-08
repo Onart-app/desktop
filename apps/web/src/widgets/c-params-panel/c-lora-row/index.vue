@@ -169,15 +169,12 @@ function onKeydown(event: KeyboardEvent, name: string): void {
   <section v-if="shown" class="c-lora-row" :aria-label="w().common.lora">
     <c-divider class="c-lora-row__line" />
     <span class="c-lora-row__label">{{ w().common.lora }}</span>
-    <div
-      v-if="draft.loras.length > 0"
-      class="c-lora-row__chips"
-      data-row-free="an attached chip is a 32 px body with its ✕ nested inside at 24 px"
-    >
+    <div v-if="draft.loras.length > 0" class="c-lora-row__chips">
       <c-chip
         v-for="lora in draft.loras"
         :key="lora.name"
         class="c-lora-row__chip"
+        data-row-free="an attached chip is a 32 px body with its ✕ nested inside at 24 px"
         variant="attached"
         tag
         :label="labelOf(lora.name)"

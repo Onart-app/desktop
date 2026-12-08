@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import CDivider from '../../c-divider/index.vue';
 import CFitMark from '../../c-fit-mark/index.vue';
 import { metaColumnProperty } from '../menu-model.ts';
@@ -16,7 +18,7 @@ import type { FitTone } from '../../c-fit-mark/fit-tone.ts';
  * so the parts and the hairlines between them stand at one x down the list.
  * The root span takes the row's classes for its tone, so a lit row lifts it.
  */
-defineProps<{
+const props = defineProps<{
   parts: readonly string[];
   /** The fit tone of the row's mark; absent draws none. */
   fit?: FitTone | undefined;
@@ -25,17 +27,27 @@ defineProps<{
   /** The figures of the card the mark's hover shows; absent: the words of `fitHint`. */
   fitCard?: FitCard | undefined;
 }>();
+
+/** The parts with the column each stands in, counted from the row's right end (the last part is column 1). */
+const columns = computed(() =>
+  props.parts.map((part, at) => ({
+    part,
+    at,
+    column: props.parts.length - at,
+    property: metaColumnProperty(props.parts.length - at),
+  })),
+);
 </script>
 
 <template>
   <span class="c-menu__meta">
-    <template v-for="(part, p) in parts" :key="p">
-      <c-divider v-if="p > 0" class="c-menu__meta-sep" variant="vertical" />
+    <template v-for="{ part, at, column, property } in columns" :key="at">
+      <c-divider v-if="at > 0" class="c-menu__meta-sep" variant="vertical" />
       <!-- the spaces around the text keep the row's text reading in words (a screen reader, `textContent`); at a box's edge they draw nothing -->
       <span
         class="c-menu__meta-part"
-        :data-meta-col="parts.length - p"
-        :style="{ '--meta-col': `var(${metaColumnProperty(parts.length - p)})` }"
+        :data-meta-col="column"
+        :style="{ '--meta-col': `var(${property})` }"
         >{{ ` ${part} ` }}</span
       >
     </template>

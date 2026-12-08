@@ -44,7 +44,8 @@ export const filler = (name: string, size: number): Buffer => {
   return out.subarray(0, size);
 };
 
-const scaled = (bytes: number): number => Math.max(1024, Math.round(bytes / SIZE_DIVISOR));
+/** The size the world serves a file of `bytes` real bytes at. */
+export const scaled = (bytes: number): number => Math.max(1024, Math.round(bytes / SIZE_DIVISOR));
 
 /** The real Qwen manifest with every source scaled down to a small file and the BF16 encoder flagged `cpu`. */
 export const scaledManifest = (blobs: Map<string, Blob>): Manifest => {

@@ -19,6 +19,7 @@ const event = (
   received,
   total: TOTAL,
   percent: Math.floor((received / TOTAL) * 100),
+  run: { received, total: TOTAL, percent: Math.floor((received / TOTAL) * 100) },
   ...(error === undefined ? {} : { error }),
 });
 

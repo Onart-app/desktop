@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { fractionPercent } from '../../lib/index.ts';
+
 /**
  * `<c-progress :value="0.42" label="Хід завантаження" />` — the progress bar: a rounded bar 8 px high, a track a fine step below the
  * surface it lies on and a grey fill (the runner, a fine step above it) drawn inside the track a well's padding from its edges, at `value` (0..1, clamped). `value` null is a call that does not say how far
@@ -16,9 +18,7 @@ const props = defineProps<{
   label: string;
 }>();
 
-const percent = computed(() =>
-  props.value === null ? null : Math.round(Math.min(1, Math.max(0, props.value)) * 100),
-);
+const percent = computed(() => (props.value === null ? null : fractionPercent(props.value)));
 </script>
 
 <template>

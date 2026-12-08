@@ -280,7 +280,7 @@ export async function familyCommand(
   const wanted = ModelIdSchema.safeParse(family === FAMILY_CLEARED ? 'generic' : family);
   if (!id.success || !id.data.startsWith('local-')) {
     return invalidInput(
-      '--family needs --model <id> of a model file of his own (an id from onart models --catalog that starts with local-)',
+      '--family needs --model <id> of a model file of the user’s own (an id from onart models --catalog that starts with local-)',
       {
         model,
       },

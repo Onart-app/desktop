@@ -7,6 +7,8 @@ export const common = {
   // Name of the edit-by-instruction mode of a model (a noun in the mode list), not an action.
   editing: 'Редагування',
   never: 'Ніколи',
+  // Something ended as it should: a finished job in the queue, the uninstaller's last button.
+  done: 'Готово',
   // A value the studio picks by itself until he sets one: a model's place in memory, the detail strength.
   auto: 'Авто',
   // A frame or a download that waits its turn: the queue pill, a request's waiting seed.
@@ -32,6 +34,9 @@ export const common = {
   parameters: 'Параметри',
   back: 'Назад',
   close: 'Закрити',
+  // A button that stops the queue or a download for now; its pair goes on from where it stopped.
+  pause: 'Пауза',
+  resume: 'Продовжити',
   remove: 'Прибрати',
   more: 'Ще',
   nothingFound: 'Нічого не знайдено',
@@ -71,7 +76,6 @@ export const common = {
   refElsewhere: 'Референс з іншої колекції',
   show: 'Показати',
   assistant: 'Асистент',
-  assistantModel: 'Модель асистента',
   assistantHoldsVram: 'VRAM тримає асистент',
   chooseModel: 'Оберіть модель',
   modelAway: 'Недоступна',

@@ -10,7 +10,6 @@
 import { startAgent, writeProblem } from './agent-start.ts';
 import { stopConfirmer } from './busy-warning.ts';
 import { lateCaptureGuard, startCaptureGuard } from './capture-guard.ts';
-import { createDataFolderBridge } from './data-folder-switch.ts';
 import { createSaveTally, watchDownloads } from './downloads.ts';
 import { decidePermission } from './guards.ts';
 import { pageOrigins } from './hmr.ts';
@@ -50,8 +49,7 @@ import type { WindowZoom } from './zoom.ts';
 /** What the shell is started with. */
 export interface ShellConfig {
   /**
-   * Absolute data dir; Electron writes only below `<dataDir>/shell` of the folder the shell started in. It is the folder in force
-   * and moves with a switch of the data folder (see `LifecycleConfig.dataDir`).
+   * Absolute data dir; Electron writes only below `<dataDir>/shell`. It is the folder the studio serves.
    */
   readonly dataDir: string;
   /** The studio's port on 127.0.0.1. */
@@ -69,14 +67,8 @@ export interface ShellConfig {
   /** Told the port the studio is found on (the health probe and the API client follow it). */
   readonly endpoint?: StudioEndpoint;
   /**
-   * The pointer file `setDataFolder` writes; present only when the data folder came
-   * from the pointer or the default of an installed app. Absent for a dev run or a run given
-   * `--data-dir`: such a run must never rewrite the user's pointer, and the bridge says it cannot change the folder.
-   */
-  readonly pointer?: string;
-  /**
-   * Set when this is an app instance: attach-only, no tray, no login item, no
-   * pointer, close = quit, an off-screen inactive window, an idle quit. `main.ts` sets it only on the dev shell.
+   * Set when this is an app instance: attach-only, no tray, no login item,
+   * close = quit, an off-screen inactive window, an idle quit. `main.ts` sets it only on the dev shell.
    */
   readonly instance?: InstanceArgs;
   /**
@@ -171,7 +163,7 @@ const keepWindowAlive = (
   });
 };
 
-/** What the page can ask of the shell and what the window runs: the bridge (the data folder, the questions, the zoom, the capture guard), the window's own controls, the saves and the end of the session. */
+/** What the page can ask of the shell and what the window runs: the bridge (the questions, the zoom, the capture guard), the window's own controls, the saves and the end of the session. */
 const serveWindow = (
   ports: ShellPorts,
   config: ShellConfig,
@@ -187,18 +179,9 @@ const serveWindow = (
   },
 ): void => {
   const { trusted, owner, zoom, look, capture, quit, watch, saves } = served;
-  // The bridge answers the page only now: the data folder's switch hands itself to the quit machine.
-  const folder = createDataFolderBridge({
-    ports,
-    config,
-    pointer: config.pointer,
-    quit,
-    watch,
-    saves,
-  });
   // The synchronous channels were registered before the window existed; the guard they call now has its window.
   capture.bind(startCaptureGuard({ window: owner.window, log: ports.log }));
-  registerChannelHandlers(ports, trusted, folder, { questions: owner, zoom, look });
+  registerChannelHandlers(ports, trusted, { questions: owner, zoom, look });
   registerWindowHandlers(ports.ipc, owner.window, trusted);
   // Windows asks whether the session may end: the server is stopped with it, and the watch must not answer that with a start.
   // A vetoed logoff leaves the watch paused until the tray's restart resumes it.
@@ -273,9 +256,8 @@ const startLookAndSyncCalls = async (
  */
 const startLeadShell = async (ports: ShellPorts, given: ShellConfig): Promise<ShellStart> => {
   const { app } = ports;
-  // The endpoint is the one owner of the studio's port: the guards, the watch, the tray and the data folder's switch read it.
+  // The endpoint is the one owner of the studio's port: the guards, the watch and the tray read it.
   const endpoint = given.endpoint ?? createStudioEndpoint(given.port);
-  // The config itself, not a copy, when it already carries the endpoint: its `dataDir` moves when the studio switches folders.
   const config: ShellConfig = given.endpoint === undefined ? { ...given, endpoint } : given;
   applyShellPaths(app, shellPaths(config.dataDir));
   // Same tick as the folders (no await before it): no application menu, so no hidden accelerators.

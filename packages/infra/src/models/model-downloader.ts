@@ -1,11 +1,12 @@
 import { mkdir, rename, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { AppError, sourceFileName } from '@onart/contracts';
 
 import { abortError, cancelled, codeOf, failure, messageOf, Transient } from './download-errors.ts';
 import { throttleDownloadProgress } from './download-progress.ts';
 import { exists } from '../files/frame-files.ts';
+import { ownedFolder, rmdirOwned } from '../files/owned-folder.ts';
 import { discardPart, ensureSpace, freshState, sizeOf, syncHash } from './download-job.ts';
 import { transfer } from './download-transfer.ts';
 import { nodeFetch } from './node-fetch.ts';
@@ -198,17 +199,53 @@ const run = async (job: Job): Promise<DownloadedFile> => {
     await unlink(job.part).catch(() => undefined); // a leftover of ours next to an installed file
     throw failure('CONFLICT', `${job.name} is already installed`, { reason: 'exists' });
   }
+  const created = await firstMissing(job.dir);
+  await ownedFolder(job.root); // a models folder made now carries the marker; one that was there gets none
   await mkdir(job.dir, { recursive: true });
-  if ((await sizeOf(job.part)) > job.source.bytes) {
-    await discardPart(job);
+  try {
+    if ((await sizeOf(job.part)) > job.source.bytes) {
+      await discardPart(job);
+    }
+    await syncHash(job);
+    job.reused = job.state.length;
+    await ensureSpace(job);
+    await fill(job);
+    const sha256 = await verify(job);
+    await install(job);
+    return { path: job.target, bytes: job.source.bytes, resumedFrom: job.reused, sha256 };
+  } catch (error) {
+    await removeCreatedFolders(job.dir, created);
+    throw error;
   }
-  await syncHash(job);
-  job.reused = job.state.length;
-  await ensureSpace(job);
-  await fill(job);
-  const sha256 = await verify(job);
-  await install(job);
-  return { path: job.target, bytes: job.source.bytes, resumedFrom: job.reused, sha256 };
+};
+
+/**
+ * Removes the folders a failed download made for itself, deepest first, from `dir` up to `created` (the topmost one it made, none when
+ * the folder was already there); a folder that holds anything (a resumable `.part` among it) stays, and so does everything above it.
+ */
+const removeCreatedFolders = async (dir: string, created: string | undefined): Promise<void> => {
+  if (created === undefined) {
+    return;
+  }
+  for (let folder = dir; ; folder = dirname(folder)) {
+    try {
+      await rmdirOwned(folder); // a models folder this download made holds its marker: that goes with it
+    } catch {
+      return; // not empty (a `.part` the next try resumes) or gone: nothing more is ours to remove
+    }
+    if (folder === created) {
+      return;
+    }
+  }
+};
+
+/** The topmost folder of `dir` that is not there yet (the first one `mkdir` will make), `undefined` when `dir` exists. */
+const firstMissing = async (dir: string): Promise<string | undefined> => {
+  let missing: string | undefined;
+  for (let folder = dir; !(await exists(folder)); folder = dirname(folder)) {
+    missing = folder;
+  }
+  return missing;
 };
 
 /** Whether a source file name stays a plain name (no separators, not `.` or `..`). */
@@ -217,7 +254,14 @@ const isPlainName = (name: string): boolean => !/[/\\]/.test(name) && name !== '
 /** Fills in the defaults and the paths of one `download` call. */
 const makeJob = (
   deps: ModelDownloaderDeps,
-  { source, root, signal, makeRoom, onProgress }: Parameters<ModelDownloader['download']>[0],
+  {
+    source,
+    root,
+    signal,
+    makeRoom,
+    onProgress,
+    headers,
+  }: Parameters<ModelDownloader['download']>[0],
 ): Job => {
   const name = sourceFileName(source);
   if (!isPlainName(name)) {
@@ -234,10 +278,11 @@ const makeJob = (
       maxAttempts: deps.maxAttempts ?? DEFAULT_ATTEMPTS,
       retryBaseMs: deps.retryBaseMs ?? DEFAULT_RETRY_BASE_MS,
       authorize: deps.authorize,
-      headers: deps.headers ?? {},
+      headers: { ...deps.headers, ...headers },
     },
     source,
     name,
+    root,
     dir,
     target,
     part: `${target}.part`,

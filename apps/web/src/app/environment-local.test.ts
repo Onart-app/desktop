@@ -11,14 +11,7 @@ import {
   WIZARD_KEY,
 } from './environment-harness.ts';
 import { click } from './gallery-harness.ts';
-import {
-  cleanupApps,
-  find,
-  onPage,
-  openApp,
-  pressOnFocus,
-  studioReady,
-} from './settings-harness.ts';
+import { cleanupApps, find, onPage, openApp, studioReady } from './settings-harness.ts';
 
 import type { EnvironmentStudio } from '../testing/environment-studio.ts';
 import type { HardwareSummary } from '@onart/contracts';
@@ -49,9 +42,10 @@ describe('the switch «Локальна генерація»', () => {
     localStorage.clear();
   });
 
-  it('off on the first run’s engine step leaves no download act, and the next start opens no first run', async () => {
+  it('off in «Локальний рушій» leaves no download act, and the next start opens no first run', async () => {
+    localStorage.setItem(WIZARD_KEY, '1');
     const studio = fakeEnvironmentStudio({ state: 'not-installed' });
-    await openApp('/', studio);
+    await openEnvironmentSection(studio);
     await until(() => {
       expect(find('[data-testid="env-action"]')).not.toBeNull();
     });
@@ -63,12 +57,9 @@ describe('the switch «Локальна генерація»', () => {
     expect(studio.localSets).toEqual([false]);
     expect(studio.calls).toEqual([]);
 
-    // a start of the studio that now holds the switch off: the window, closed for now and not dismissed for good, does not open
-    pressOnFocus('Escape');
-    await until(() => {
-      expect(find('[data-testid="first-run-box"]')).toBeNull();
-    });
+    // a start of the studio that now holds the switch off: the window, not dismissed for good, does not open
     cleanupApps();
+    localStorage.clear();
     const reloaded = fakeEnvironmentStudio({ state: 'not-installed' });
     reloaded.settings = studio.settings;
     const again = await openApp('/', reloaded);

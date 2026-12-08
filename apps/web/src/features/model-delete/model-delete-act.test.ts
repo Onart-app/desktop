@@ -1,8 +1,9 @@
 import { UNDO_WINDOW_MS } from '@onart/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { w } from '../../shared/i18n/index.ts';
 import { ActRefused, useActStore } from '../../shared/lib/index.ts';
-import { clearToasts } from '../../shared/ui/index.ts';
+import { clearToasts, toasts } from '../../shared/ui/index.ts';
 import { makeFakeStudio } from '../../testing/fake-studio.ts';
 import { mountHooks } from '../../testing/hook-app.ts';
 import { until } from '../../testing/until.ts';
@@ -153,6 +154,29 @@ describe('a model delete enters the history with its hold', () => {
     });
   });
 
+  it('a delete that could not move the choice off its file says so as a failure that stays in the notices, and still undoes', async () => {
+    const remove = vi.fn().mockResolvedValueOnce({ ...deleted('hld_stuck'), choiceStuck: true });
+    const undoDelete = vi.fn(() => Promise.resolve({}));
+    const base = makeFakeStudio().client as unknown as { llm: Record<string, unknown> };
+    const client = {
+      ...base,
+      llm: { ...base.llm, delete: remove, undoDelete },
+    } as unknown as StudioClient;
+    const mounted = mountHooks(client, () => useModelDelete());
+    opened.push(mounted);
+
+    expect(
+      await mounted.api.remove('llm', ['hf/o/r/q6.gguf'], { file: true, text: 'what it expected' }),
+    ).toBe(true);
+
+    const toast = toasts.at(-1);
+    expect(toast?.failed).toBe(true);
+    expect(toast?.text).toContain(w().web.features.modelDelete.choiceStuck);
+    expect(toast?.text).not.toContain('what it expected');
+    expect((await useActStore().flipLatest('undo')).kind).toBe('done');
+    expect(undoDelete).toHaveBeenCalledWith({ holdId: 'hld_stuck' });
+  });
+
   it('a hand-placed LLM the Recycle Bin cannot hold is asked once and goes again for good', async () => {
     const refusal = Object.assign(new Error('bin'), {
       code: 'CONFLICT',
@@ -261,9 +285,10 @@ describe('a model delete enters the history with its hold', () => {
     refuse = false;
     expect((await act.flipLatest('undo')).kind).toBe('done');
 
+    // the last delete comes back first, so each puts back the choice the one before it left
     expect(undoDelete.mock.calls.map(([input]) => input.holdId)).toEqual([
-      'hld_a',
       'hld_b',
+      'hld_a',
       'hld_b',
     ]);
   });
@@ -288,7 +313,7 @@ describe('a model delete enters the history with its hold', () => {
     // `a` was deleted once by the failed redo and not again by the retry; `b` only by the retry
     expect(remove.mock.calls.map(([input]) => input.id)).toEqual(['a', 'b', 'a', 'b', 'b']);
     await act.flipLatest('undo');
-    expect(undoDelete).toHaveBeenLastCalledWith({ holdId: 'hld_b_5' });
-    expect(undoDelete).toHaveBeenCalledWith({ holdId: 'hld_a_3' });
+    expect(undoDelete).toHaveBeenCalledWith({ holdId: 'hld_b_5' });
+    expect(undoDelete).toHaveBeenLastCalledWith({ holdId: 'hld_a_3' });
   });
 });

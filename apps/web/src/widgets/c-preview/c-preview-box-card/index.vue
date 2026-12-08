@@ -29,6 +29,8 @@ const props = defineProps<{
 
 const root = ref<HTMLElement | null>(null);
 const box = computed<LayoutBox | undefined>(() => props.boxes.list.value[props.index]);
+/** The box's number as the person counts it, from 1. */
+const number = computed(() => props.index + 1);
 
 const KINDS = computed(
   () =>
@@ -92,14 +94,14 @@ onBeforeUnmount(() => {
     ref="root"
     class="c-preview-box-card"
     :class="{ 'c-preview-box-card_sheet': sheet }"
-    :aria-label="t().boxNumber(index + 1)"
+    :aria-label="t().boxNumber(number)"
     data-testid="box-card"
     @pointerdown.stop
     @wheel.stop
     @keydown="onKey"
   >
     <div class="c-preview-box-card__top">
-      <span class="c-preview-box-card__number">{{ index + 1 }}</span>
+      <span class="c-preview-box-card__number">{{ number }}</span>
       <c-segmented
         :model-value="box.kind"
         :label="t().boxKind"

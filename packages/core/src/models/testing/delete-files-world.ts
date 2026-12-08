@@ -3,6 +3,7 @@ import { makeDeleteFiles } from '../application/delete-files.ts';
 import { loraInventory } from '../application/deletion-inventory.ts';
 import { makeFakeRecycler, makeMemoryHolding } from './index.ts';
 
+import type { DeleteFilesDeps } from '../application/delete-files.ts';
 import type { HeldFile } from '../application/deletion-ports.ts';
 
 /** The studio's own LoRA file in the world of the delete tests. */
@@ -16,7 +17,12 @@ export const SHA = 'a'.repeat(64);
  * The world of the delete tests: one LoRA catalog (a file of the studio's, one he placed by hand, one in a read-only root) over the
  * memory holding folder, a fake Recycle Bin and manual timers.
  */
-export const setup = (busy = false, queued: string[] = [], errors?: unknown[]) => {
+export const setup = (
+  busy = false,
+  queued: string[] = [],
+  errors?: unknown[],
+  release?: DeleteFilesDeps['release'],
+) => {
   const holding = makeMemoryHolding();
   const recycler = makeFakeRecycler(holding.events);
   const timers = makeManualTimers();
@@ -42,7 +48,6 @@ export const setup = (busy = false, queued: string[] = [], errors?: unknown[]) =
       Promise.resolve({
         ...part,
         busy: new Set(busy ? part.files.map((file) => file.key) : []),
-        active: new Set(),
       }),
     holding,
     recycler,
@@ -61,6 +66,7 @@ export const setup = (busy = false, queued: string[] = [], errors?: unknown[]) =
       }
       errors.push(error);
     },
+    ...(release === undefined ? {} : { release }),
   });
   return { deletion, holding, recycler, timers, cleaned, changes };
 };

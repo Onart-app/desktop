@@ -171,7 +171,6 @@ const menuEntries = computed<MenuEntry[]>(() => {
               deletion,
               'llm',
               here.map((model) => model.id),
-              props.helperId,
             ),
           ),
         ]),

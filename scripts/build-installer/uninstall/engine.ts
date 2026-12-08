@@ -4,9 +4,9 @@
  * no record names (his notes, his pictures in ComfyUI's output, a node pack he added) is never listed.
  */
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { isAbsolute, join, sep } from 'node:path';
 
-import { asObject, asString, holds, isBelow, readJson, sha256Of, walk } from './files.ts';
+import { asObject, asString, hasSize, holds, isBelow, readJson, walk } from './files.ts';
 
 import type { Json } from './files.ts';
 
@@ -41,16 +41,45 @@ const recordEntries = (home: string, record: Json): string[] => [
   }),
 ];
 
-/** The files the install copied from the app's resources (`resources`), where they still hold the same bytes. */
-const copiedEntries = (home: string, resources: string): string[] =>
-  walk(resources).files.flatMap((file) => {
-    const mine = join(home, relative(resources, file));
-    const sha = sha256Of(file);
-    return sha !== undefined && holds(mine, lstatSync(file).size, sha) ? [mine] : [];
-  });
+/**
+ * What the install copies from the app's resources into a home, by name: the requirements and the locks (one per torch build, with
+ * the overrides folder), the launcher, the constraints, the model paths template and our node pack, which goes whole with the
+ * bytecode the engine writes into it. A build made by an older app holds older copies of these, so they are named, never matched
+ * by their bytes. The test pins the list to the install's own.
+ */
+export const OWN_NAMES = [
+  'requirements.in',
+  'requirements.lock',
+  'requirements.cu126.lock',
+  'requirements.rocm.lock',
+  'requirements.xpu.lock',
+  'requirements.cpu.lock',
+  'requirements.files.json',
+  'requirements.cu126.files.json',
+  'requirements.rocm.files.json',
+  'requirements.xpu.files.json',
+  'requirements.cpu.files.json',
+  'python-archive.json',
+  'torch-overrides',
+  'build-constraints.txt',
+  'launch.py',
+  'model-paths.template.yaml',
+  join('custom_nodes', 'onart_ops'),
+] as const;
 
-/** The checkout's files of the pinned list (`files/<commit12>.json` of the resources) that nobody changed. */
-const checkoutEntries = (home: string, resources: string, record: Json): string[] => {
+/** The home's own copies of the engine files, by name (the ones that are there are listed when the entries are collected). */
+const ownEntries = (home: string): string[] => OWN_NAMES.map((name) => join(home, name));
+
+/**
+ * The checkout's files of the pinned list (`files/<commit12>.json` of the resources) that nobody changed: by size when `verify` is
+ * off (the page's count, which reads nothing), by the bytes when it is on (the removal).
+ */
+const checkoutEntries = (
+  home: string,
+  resources: string,
+  record: Json,
+  verify: boolean,
+): string[] => {
   const commit = asString(asObject(record.comfyui)?.commit);
   if (commit === undefined) return [];
   const list = asObject(readJson(join(resources, 'files', `${commit.slice(0, 12)}.json`)));
@@ -62,34 +91,76 @@ const checkoutEntries = (home: string, resources: string, record: Json): string[
     const size = item?.size;
     if (path === undefined || sha === undefined || typeof size !== 'number') return [];
     const mine = join(home, 'ComfyUI', ...path.split('/'));
-    return holds(mine, size, sha) ? [mine] : [];
+    return (verify ? holds(mine, size, sha) : hasSize(mine, size)) ? [mine] : [];
   });
 };
 
+/** Whether `path` is a folder (a link to one is not: it is removed, never followed). */
+const isFolder = (path: string): boolean => {
+  try {
+    return lstatSync(path).isDirectory();
+  } catch {
+    return false; // gone meanwhile: no folder
+  }
+};
+
+/** `entries` without those that lie inside another entry that is a folder: a folder goes whole, and is weighed once. */
+const outermost = (entries: readonly string[]): string[] => {
+  const folders = entries.filter((entry) => isFolder(entry));
+  return entries.filter((entry) => !folders.some((folder) => isBelow(folder, entry)));
+};
+
+/** The bytecode the engine's run wrote below a home's checkout. */
+const bytecodeOf = (home: string): string[] =>
+  walk(join(home, 'ComfyUI')).files.filter((file) => file.includes(`${sep}__pycache__${sep}`));
+
 /**
- * The ComfyUI home at `home`: what the install put there, by its record (which goes last); a build stopped before its record goes
- * whole when it carries our work mark. Undefined when it is no build of ours.
+ * A home with no record and no work mark that still holds our node pack: an install an older app left before it wrote its record.
+ * Only what the install makes or copies, by name, goes; the checkout, which no record proves unchanged, and his files stay.
  */
-export const engineEntries = (home: string, resources: string): string[] | undefined => {
+const unrecordedEntries = (home: string): string[] | undefined =>
+  existsSync(join(home, 'custom_nodes', 'onart_ops'))
+    ? outermost(
+        [
+          ...HOME_OWN.map((name) => join(home, name)),
+          ...HOME_OWN_FILES.map((name) => join(home, name)),
+          ...ownEntries(home),
+          ...bytecodeOf(home),
+        ].filter((entry) => existsSync(entry)),
+      )
+    : undefined;
+
+/**
+ * The ComfyUI home at `home`: what the install put there, by its record and by the names it copies; a build stopped before its
+ * record goes whole when it carries our work mark, and one an older app left with neither still gives up what we copied into it.
+ * The record goes last. Undefined when it is no build of ours. `verify` reads each checkout file to prove it unchanged; the page's
+ * count passes false and reads none, so a large engine lists at once.
+ */
+export const engineEntries = (
+  home: string,
+  resources: string,
+  verify = true,
+): string[] | undefined => {
   const record = asObject(readJson(join(home, INSTALL_RECORD)));
   if (record === undefined) {
     return existsSync(join(home, WORK_MARKER))
       ? readdirSync(home).map((name) => join(home, name))
-      : undefined;
+      : unrecordedEntries(home);
   }
   if (asObject(record.paths) === undefined) return undefined;
-  const bytecode = walk(join(home, 'ComfyUI')).files.filter((file) =>
-    file.includes(`${sep}__pycache__${sep}`),
-  );
   const entries = [
     ...recordEntries(home, record),
-    ...copiedEntries(home, resources),
-    ...checkoutEntries(home, resources, record),
-    ...bytecode,
+    ...ownEntries(home),
+    ...checkoutEntries(home, resources, record, verify),
+    ...bytecodeOf(home),
     join(home, INSTALL_RECORD),
   ];
-  return entries.filter((entry, index) => existsSync(entry) && entries.indexOf(entry) === index);
+  return outermost([...new Set(entries)].filter((entry) => existsSync(entry)));
 };
+
+/** Whether `folder` still holds the record of an engine build of ours or a llama.cpp build's marker: a build that stays. */
+export const holdsBuild = (folder: string): boolean =>
+  [INSTALL_RECORD, WORK_MARKER, LLAMA_MARKER].some((name) => existsSync(join(folder, name)));
 
 /** The files a llama.cpp build folder's marker lists (or the whole folder for an older marker); undefined for a folder that is not ours. */
 export const llamaEntries = (folder: string): string[] | undefined => {

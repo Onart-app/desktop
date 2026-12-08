@@ -2,15 +2,15 @@
 import { f, w } from '../../../shared/i18n/index.ts';
 import { computed, ref } from 'vue';
 
-import { CDriveBar, CStorageBar } from '../../../entities/storage/index.ts';
-import { CButton, CDivider, CIcon, CTooltip, CTopBlock } from '../../../shared/ui/index.ts';
+import { CDriveBar, CStorageBar, oldBytesOf } from '../../../entities/storage/index.ts';
+import { CButton, CIcon, CTooltip, CTopBlock } from '../../../shared/ui/index.ts';
 
 import type { DiskHead, Freeable } from '../../../entities/storage/index.ts';
 
 /**
  * `<c-disk-head :head :freeable :pc @tick-builds @empty-trash />` — the top block of «Дисковий простір»: «Onart займає» with the drive's free room at the right (the orange mark when under a tenth is free),
  * the total with «із <total> на <drive>» (the drive that holds most of Onart's bytes), one bar of the whole drive for each drive Onart uses (Onart, other files, free), the bar by kind with its legend, and under a hairline «Можна звільнити» with its sum and the two buttons:
- * «Старі збірки» (ticks the engine builds that are not in force) and «Кошик» (asks to empty the trashes). A button shows only while its sum is above zero, and not on another device (a delete is the PC's own);
+ * «Старі збірки та кеш» (ticks the engine builds that are not in force and the wheels a stopped install keeps) and «Кошик» (asks to empty the trashes). A button shows only while its sum is above zero, and not on another device (a delete is the PC's own);
  * with nothing to free the line says «нічого». Before the first count the figure reads «Рахується…». The page places it.
  */
 const props = defineProps<{
@@ -66,13 +66,13 @@ const warn = ref<HTMLElement | null>(null);
         </div>
         <div v-if="pc" class="c-disk-head__acts">
           <c-button
-            v-if="freeable.buildBytes > 0"
+            v-if="oldBytesOf(freeable) > 0"
             compact
             quiet
             data-testid="disk-old-builds"
             @click="emit('tick-builds')"
           >
-            <c-icon name="engine" />{{ words().oldBuilds(f().gb(freeable.buildBytes)) }}
+            <c-icon name="engine" />{{ words().oldBuilds(f().gb(oldBytesOf(freeable))) }}
           </c-button>
           <c-button
             v-if="freeable.trashBytes > 0"
@@ -86,10 +86,6 @@ const warn = ref<HTMLElement | null>(null);
           </c-button>
         </div>
       </div>
-      <template v-if="$slots.transfer">
-        <c-divider />
-        <slot name="transfer" />
-      </template>
     </template>
   </c-top-block>
 </template>

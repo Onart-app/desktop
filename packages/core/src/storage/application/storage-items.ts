@@ -22,6 +22,23 @@ const BUILD_LOCK: Readonly<Record<Exclude<BuildState, 'free'>, StorageLock>> = {
   foreign: 'no-owner',
 };
 
+/**
+ * The row of a cache: one the studio bounds itself carries `self-cleaning`; one the engine's install keeps (its wheels) names its
+ * state like a build: free to remove by its key, or held while an install runs.
+ */
+const cacheRow = (
+  row: Omit<StorageItem, 'free' | 'lock'>,
+  state: BuildState | undefined,
+  key: string,
+): StorageItem => {
+  if (state === undefined) {
+    return { ...row, lock: 'self-cleaning' };
+  }
+  return state === 'free'
+    ? { ...row, free: { via: 'engine-cache', key } }
+    : { ...row, lock: BUILD_LOCK[state] };
+};
+
 /** The row of a place as a whole: an engine build, a project, a cache or a trash. */
 const wholePlace = ({ figure, place, bytes }: Measured): StorageItem | undefined => {
   const { spec } = figure;
@@ -54,7 +71,7 @@ const wholePlace = ({ figure, place, bytes }: Measured): StorageItem | undefined
           : { free: { via: 'project', projectId: spec.projectId } }),
       };
     case 'cache':
-      return { ...row, lock: 'self-cleaning' };
+      return cacheRow(row, spec.build?.state, place.key);
     case 'trash':
       return { ...row, lock: 'trash' };
     default:

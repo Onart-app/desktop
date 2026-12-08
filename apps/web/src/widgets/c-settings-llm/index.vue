@@ -29,11 +29,12 @@ import { useLlmDownloads } from './use-llm-downloads.ts';
  * change is one `settings.set`; the view follows `settings.changed` and the `llm.*` events. The form follows the device, not the width: another device than this PC reads and downloads and restarts
  * nothing. The view state (sort, search, filters, the toggle, the wide search, the open page) lives in `useLlmView`. Esc: a picture viewer in the page's layer first, then the open page (heard on the window
  * in the capture phase when focus is outside the section, and at the section's root, after the fields' own Esc, when it is inside), then the window. «Видалити» ends the status row of a
- * model's page, swaps a quant's check in its «Файли» row and closes the context menu of a card of a model on this PC (last, red; PC only); the helper's active model cannot be deleted («Модель асистента»); what stayed
+ * model's page, swaps a quant's check in its «Файли» row and closes the context menu of a card of a model on this PC (last, red; PC only); deleting the helper's quant moves the choice to what stays (the trash and the toast say so); what stayed
  * because another model needs it is said once in the status line.
  * Test ids: `settings-llm` (the root, with `data-card`: the open page's repo, or installed id).
  */
-const { settings, installed, server, saved, source, activeId, models, commit } = useHelper();
+const { settings, installed, server, saved, source, activeId, quants, models, commit } =
+  useHelper();
 const view = useLlmView();
 const downloads = useLlmDownloadsStore();
 // the form follows the device, not the width: the folder is the PC's, downloads and deletes follow the right «Моделі» (`door`), the restart «Рушій», the values «Налаштування»
@@ -44,7 +45,7 @@ const rights = useRemoteRights();
 const actions = useLlmActions(commit);
 const fetches = useLlmDownloads();
 useModelDelete({ section: true });
-/** The installed id the helper runs while it is the studio's own: the one model whose «Видалити» is disabled. */
+/** The installed id the helper runs while it is the studio's own: deleting its model's last quant leaves the assistant with none. */
 const helperId = computed(() => (source.value === 'studio' ? activeId.value : undefined));
 
 /** Neither the settings nor the models could be read: the studio does not answer. */
@@ -167,6 +168,8 @@ const { onBoxEscape } = useSectionEscape(root, escapeCard);
         :refusal="fetches.refusal.value"
         :busy="fetches.sending.value"
         :helper-id="helperId"
+        :active="activeId"
+        :quants="quants"
         :commit="actions.setOverrides"
         @back="() => void closeCard()"
         @download="(repo, path) => void fetches.download(repo, path)"

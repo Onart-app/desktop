@@ -65,8 +65,6 @@ describe('appShellBridge', () => {
   const program = {
     getAutostart: () => Promise.resolve({ available: true, enabled: false }),
     setAutostart: () => Promise.resolve({ available: true, enabled: true }),
-    getDataFolder: () => Promise.resolve({ path: 'E:\\Data', changeable: true }),
-    setDataFolder: () => Promise.resolve({ ok: true as const }),
   };
 
   it('is undefined in a browser and in a shell that only has the frame calls', () => {
@@ -80,7 +78,7 @@ describe('appShellBridge', () => {
     const whole = { ...frames, ...program };
     install(whole);
     expect(appShellBridge()).toBe(whole);
-    install({ ...frames, ...program, setDataFolder: undefined });
+    install({ ...frames, ...program, setAutostart: undefined });
     expect(appShellBridge()).toBeUndefined();
   });
 });

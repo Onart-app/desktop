@@ -118,7 +118,7 @@ const inUse = (): AppError => conflictRefusal('in-use', STUDIO_AT_WORK);
  * (`stopping` while it goes); `parked` says whether the next call starts it again.
  */
 const endServer = async (ctx: Context, parked: boolean): Promise<void> => {
-  if (ctx.inCall !== undefined) {
+  if (ctx.callsInTurn > 0) {
     throw inUse();
   }
   cancelLoad(ctx);
@@ -223,6 +223,7 @@ const makeContext = (deps: LlmRuntimeDeps): Context => {
     load: undefined,
     loading: undefined,
     inCall: undefined,
+    callsInTurn: 0,
     wantedModel: undefined,
     staticState: undefined,
     stale: false,

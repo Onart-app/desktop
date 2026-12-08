@@ -17,7 +17,7 @@ import {
   useFinishedStore,
   useMediaQuery,
 } from '../../../shared/lib/index.ts';
-import { CDivider, CPopover, CProgress } from '../../../shared/ui/index.ts';
+import { CPopover } from '../../../shared/ui/index.ts';
 import { queueEmptyWord } from '../labels.ts';
 import { popoverKey, POPOVER_WIDTH, walkRows } from '../queue-keys.ts';
 import { usePopoverList } from '../use-popover-list.ts';
@@ -33,10 +33,10 @@ import type { RowContext, RowView } from './queue-labels.ts';
 
 /**
  * `<c-queue-popover v-model:open :anchor />` — the queue off the top bar's queue pill
- * The head names the queue (nothing about memory: the GPU, the model in memory and the
- * engine are the memory pill's dropdown), and holds ⏸ / ▶ ([Shift]+[Q]) and, while anything waits, «Очистити
- * чергу» ([Shift]+[Del]: `queue.clear`, undone from its toast). The head and «Зараз» (the job that runs, with its
- * progress bar) stay put; only «Далі» scrolls (its head says the state once: «Далі | 147 кадрів», the count after a vertical divider; a pause is said once, by the state line under the head, 3.118b).
+ * The top block (`c-queue-head`, on a filled background) names the queue (nothing about memory: the GPU, the model in memory and the
+ * engine are the memory pill's dropdown), says «Усього N з M» with the estimate opposite and the whole queue's line in segments while more than one request is in the spell, and holds the two buttons «Пауза» / «Продовжити» ([Shift]+[Q]) and, while anything waits, «Очистити
+ * чергу» ([Shift]+[Del]: `queue.clear`, undone from its toast). The block and «Зараз» (the job that runs, with its
+ * plain progress bar) stay put; every row keeps the block's left and right edges (`--queue-inset`); only «Далі» scrolls (its head says the state once: «Далі | 147 кадрів», the count after a vertical divider; a pause is said once, by the state line under the head).
  * Every job names its turn by its own `prompt`, and a request stands on one row only. «Зараз» is the request in work: the prompt, the terminal when the
  * CLI sent it (the user is never written) and the project's name when it is not the open one, with its skip and × on that line; then where its running
  * frame stands and its model, ended by its frames stepper; then the bar. A «Далі» row is one 32 px line (prompt, «− n1/n2 +», ×). The stepper changes how many
@@ -93,8 +93,11 @@ const summary = computed(() => {
     return null;
   }
   const row = data.rows.value.now;
-  const running = row?.kind === 'job' ? (progressFraction(row.job) ?? 0) : 0;
-  return spellSummary(spell, nowMs.value, running, status.data.value?.queue.turns.length ?? 0);
+  const running =
+    row?.kind === 'job'
+      ? { fraction: progressFraction(row.job) ?? 0, turnId: row.turnId }
+      : { fraction: 0, turnId: null };
+  return spellSummary(spell, nowMs.value, running, status.data.value?.queue.turns ?? []);
 });
 const now = computed(() => {
   const row = data.rows.value.now;
@@ -112,8 +115,6 @@ const empty = computed(
 );
 // anything that has not started: «Очистити чергу» is offered then
 const waiting = computed(() => next.value.some((view) => view.kind === 'job'));
-// the spell's line carries the numbers; the state itself (paused, working, waiting) is said by the head's button, the pill and the rows
-const facts = computed(() => summary.value?.parts ?? []);
 // the finished jobs this window saw end, drawn like the history's rows; the store is the page's, so they outlast the popover
 const finished = useFinishedStore();
 const finishedRows = computed(() => finishedView(finished.rows, context.value));
@@ -303,29 +304,18 @@ function onKeydown(event: KeyboardEvent): void {
         :frozen="frozen"
         :phone="phone"
         :eta="summary?.eta ?? null"
+        :parts="summary?.parts ?? []"
+        :segments="summary?.segments ?? []"
+        :progress="summary?.bar ?? 0"
         @pause="actions.togglePause()"
         @clear="clearQueue"
       />
-      <div v-if="facts.length > 0" class="c-queue-popover__spell" data-testid="queue-state">
-        <span class="c-queue-popover__spell-text">
-          <template v-for="(part, i) in facts" :key="i">
-            <c-divider v-if="i > 0" class="c-queue-popover__sep" variant="vertical" />
-            <span>{{ part }}</span>
-          </template>
-        </span>
-        <c-progress
-          v-if="summary"
-          class="c-queue-popover__bar"
-          :value="summary.bar"
-          :label="w().web.widgets.cTopBar.queue.totalFrames"
-        />
-      </div>
       <c-queue-lists
         :now="now"
         :next="next"
         :frozen="frozen"
         :first-key="firstKey"
-        :after-head="facts.length === 0"
+        after-head
         :empty="empty"
         :empty-text="queueEmptyWord()"
         :other="other"
@@ -346,41 +336,9 @@ function onKeydown(event: KeyboardEvent): void {
 </template>
 
 <style lang="sass" scoped>
-// the head and «Зараз» stay; only the list of «Далі» scrolls inside the panel's own max height
+// the top block and «Зараз» stay; only the list of «Далі» scrolls inside the panel's own max height. `--queue-inset` is the one pair of edges every block
+// and row of the popover keeps: the top block's content edges, a step in from the panel's, and the sheet's gutter on the phone
 .c-queue-popover
+  +queue-popover
   +top-bar-popover
-
-// the parts of the spell's line, set apart by a hairline
-.c-queue-popover__sep
-  margin: 0 space(2)
-
-.c-queue-popover__spell
-  display: flex
-  flex-direction: column
-  gap: space(2)
-  padding: space(2) 0 0
-  +text(label)
-  +gutter-room
-  // the phone's sheet: the spell's line stands on the gutter, as the head above and the rows below
-  +phone
-    padding-left: space(4)
-    +gutter-room(space(4))
-
-// the parts of the line are set apart by vertical hairlines (ui-look), so the line reads as one row of facts; it starts at the text column
-// of the title, «Зараз», «Далі» and the rows
-.c-queue-popover__spell-text
-  padding-left: $hung-text-start
-  +phone
-    padding-left: 0
-  display: flex
-  align-items: center
-  flex-wrap: wrap
-
-// the bar under it is as wide as the running row's: from the text column to the row's end
-.c-queue-popover__bar
-  margin-left: $hung-text-start
-  margin-right: space(1)
-  +phone
-    margin-left: 0
-    margin-right: 0
 </style>

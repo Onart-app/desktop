@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UNDO_WINDOW_MS } from '@onart/contracts';
+import { AppError, UNDO_WINDOW_MS } from '@onart/contracts';
 
 import { makeManualTimers } from '../../system/testing/index.ts';
 import { makeFakeRecycler, makeMemoryHolding } from '../testing/index.ts';
@@ -112,6 +112,14 @@ describe('makeDeleteFiles', () => {
       details: { reason: 'busy' },
     });
     expect(busy.holding.holds.size).toBe(0);
+    // a server that cannot be ended, a call running on it, keeps the file where it is
+    const running = setup(false, [], undefined, () =>
+      Promise.reject(new AppError('CONFLICT', 'a call runs')),
+    );
+    await expect(running.deletion.makeRoom('lora', A)).rejects.toMatchObject({
+      details: { reason: 'busy' },
+    });
+    expect(running.holding.holds.size).toBe(0);
   });
 
   it('purges the holds a stopped studio left, at start', async () => {
@@ -166,7 +174,7 @@ describe('makeDeleteFiles — deleteFileNamed', () => {
       { ...disk('mine-mmproj.gguf', 'c'.repeat(64)), origin: undefined },
     ]);
     return makeDeleteFiles({
-      inventory: () => Promise.resolve({ ...part, busy: new Set(), active: new Set() }),
+      inventory: () => Promise.resolve({ ...part, busy: new Set() }),
       holding: makeMemoryHolding(),
       recycler: makeFakeRecycler(),
       cleanup: () => Promise.resolve(),
@@ -196,7 +204,7 @@ describe('makeDeleteFiles — deleteFileNamed', () => {
       disk(PICKED, 'd'.repeat(64)),
     ]);
     const deletion = makeDeleteFiles({
-      inventory: () => Promise.resolve({ ...part, busy: new Set(), active: new Set() }),
+      inventory: () => Promise.resolve({ ...part, busy: new Set() }),
       holding: makeMemoryHolding(),
       recycler: makeFakeRecycler(),
       cleanup: () => Promise.resolve(),
@@ -219,7 +227,7 @@ describe('makeDeleteFiles — deleteFileNamed', () => {
       { ...disk('hf/o/r/vision-F16.gguf', MM), projector: true as const },
     ]);
     const deletion = makeDeleteFiles({
-      inventory: () => Promise.resolve({ ...part, busy: new Set(), active: new Set() }),
+      inventory: () => Promise.resolve({ ...part, busy: new Set() }),
       holding: makeMemoryHolding(),
       recycler: makeFakeRecycler(),
       cleanup: () => Promise.resolve(),
@@ -269,7 +277,7 @@ describe('makeDeleteFiles — helper models', () => {
     const holding = makeMemoryHolding();
     const part = helperInventory(disks, queued);
     const deletion = makeDeleteFiles({
-      inventory: () => Promise.resolve({ ...part, busy: new Set(), active: new Set() }),
+      inventory: () => Promise.resolve({ ...part, busy: new Set() }),
       holding,
       recycler: makeFakeRecycler(),
       cleanup: () => Promise.resolve(),

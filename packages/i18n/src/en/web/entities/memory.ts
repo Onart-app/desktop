@@ -143,6 +143,7 @@ export const memory = {
     noRoomFor: 'Not enough memory for the model',
     window: 'Memory',
     failedBecause: (cause: string): string => `Did not load: ${cause}`,
+    frameNoFit: `The frame does not fit in VRAM: close other programs on the graphics card or set the model’s place to “${workspace.look.icons.cpu}”`,
   },
   place: {
     auto: common.auto,

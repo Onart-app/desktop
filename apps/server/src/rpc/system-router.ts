@@ -1,6 +1,6 @@
-import { AppError, SHELL_CLIENT_NAME } from '@onart/contracts';
+import { AppError } from '@onart/contracts';
 
-import { actorOf, callerIn, seesNormalOnly, sideIn } from '../http/remote-guard.ts';
+import { actorOf, seesNormalOnly, sideIn } from '../http/remote-guard.ts';
 import { refusalFor, withheldOf } from '../side-view.ts';
 
 import type { AnonymousScope } from '../anonymous-scope.ts';
@@ -13,8 +13,6 @@ import type {
   Health,
   ShutdownInput,
   ShutdownResult,
-  SwitchDataFolderInput,
-  SwitchDataFolderResult,
 } from '@onart/contracts';
 import type { GetSystemStatus } from '@onart/core';
 import type { implement } from '@orpc/server';
@@ -32,8 +30,6 @@ interface SystemRoutes {
   scope: Pick<AnonymousScope, 'viewFor'>;
   /** Refused with `CONFLICT` (`anonymous`) while the anonymous session lives, unless forced. */
   shutdown: (input: ShutdownInput) => ShutdownResult | Promise<ShutdownResult>;
-  /** The studio serves another data folder in this process; refused while it is at work, the old folder back when the new one does not open. */
-  switchDataFolder: (input: SwitchDataFolderInput) => Promise<SwitchDataFolderResult>;
   /** `system.free` and `system.load` are the memory's aliases. */
   memory: MemoryRoutes;
   /** Stops every engine that is up, whoever started it (`system.stopEngine`). */
@@ -92,16 +88,6 @@ export const systemRouter = (os: Implementer, deps: SystemRoutes) => ({
       } catch (error) {
         throw seesNormalOnly(context) ? unsavedForAgent(error) : error;
       }
-    }),
-    // the shell's window alone: the SPA, an agent and another device are all refused (the switch stops the studio's work and swaps its folder)
-    switchDataFolder: os.system.switchDataFolder.handler(({ input, context }) => {
-      if (callerIn(context).client !== SHELL_CLIENT_NAME) {
-        throw new AppError(
-          'FORBIDDEN',
-          'system.switchDataFolder is called by the app’s window only',
-        );
-      }
-      return deps.switchDataFolder(input);
     }),
     free: os.system.free.handler(({ context }) =>
       onSide(deps, context, async (withheld) => ({

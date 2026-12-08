@@ -100,6 +100,7 @@ function fold(): void {
         class="c-hub-readme__text"
         :class="{ 'c-hub-readme__text_whole': whole }"
         :data-testid="`${testPrefix}-readme`"
+        data-cut-ok="a folded description is cut at 4 lines of height, its own button opens it whole"
       >
         <c-doc :blocks="shown" />
       </div>

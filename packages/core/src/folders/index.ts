@@ -13,6 +13,7 @@ export type {
   EngineMove,
   Ends,
   FolderDisk,
+  FolderFit,
   FolderMeter,
   FreeSpace,
   MoveJournal,

@@ -6,11 +6,11 @@ import {
   refusalLineToast,
 } from '../../shared/lib/index.ts';
 
-import { KeptFileSchema } from '@onart/contracts';
+import { KeptFileSchema, successorOf } from '@onart/contracts';
 
 import type { RefusalWords } from '../../shared/lib/index.ts';
 import type { MenuEntry } from '../../shared/ui/index.ts';
-import type { ActiveDownload, Deleted, KeptFile } from '@onart/contracts';
+import type { ActiveDownload, Deleted, KeptFile, LlmInstalled, LlmTask } from '@onart/contracts';
 
 // The words and the pure rules of «Видалити»: why a button is disabled, what the toast says, what
 // stayed, and how a refused delete or undo reads. The studio's English messages never reach the user.
@@ -22,8 +22,11 @@ export type DeleteKind = 'model' | 'llm' | 'lora' | 'helper';
 const busyReason = (): string => w().web.features.modelDelete.busyReason;
 /** Why the button is disabled while a file of the model is queued or downloading: the user stops it in Завантаження first. */
 const downloadingReason = (): string => w().web.features.modelDelete.downloadingReason;
-/** Why the button is disabled on the helper's active model: the user picks another first. */
-const activeLlmReason = (): string => w().common.assistantModel;
+/** A call of the assistant that runs now: the installed «Асистент» file it runs on, and whether it reads a picture (else it writes a prompt). */
+export interface HelperCall {
+  readonly id: string;
+  readonly reads: boolean;
+}
 
 /** What decides whether the button works now. */
 export interface BlockContext {
@@ -31,11 +34,35 @@ export interface BlockContext {
   busyModels: ReadonlySet<string>;
   /** The catalog names of the LoRAs that a queued or running job applies (`settled.loras`). */
   busyLoras?: ReadonlySet<string> | undefined;
-  /** The installed id of the helper's active model while the helper is the studio's own; else undefined. */
-  activeLlm: string | undefined;
   /** The ids (as the delete names them) of the models with a file queued or downloading, per kind. */
   downloading?: Readonly<Partial<Record<DeleteKind, ReadonlySet<string>>>> | undefined;
+  /** The call of the assistant that runs now: the file it runs on cannot go until it ends. */
+  helperCall?: HelperCall | undefined;
 }
+
+/** Whether a task of the GPU lane is a call of the assistant that holds the lane now (a waiting call, a `load` and a call that has answered are not). */
+export const runsHelperCall = (task: Pick<LlmTask, 'kind' | 'state'>): boolean =>
+  task.kind !== 'load' && task.state === 'running';
+
+/**
+ * The call of the assistant that holds the GPU lane now, on the file `running` the server runs; undefined with no such call or no file.
+ * `tasks` is the lane's list (`system.status` `queue.llm`).
+ */
+export function helperCallOf(
+  tasks: readonly Pick<LlmTask, 'kind' | 'state'>[],
+  running: string | undefined,
+): HelperCall | undefined {
+  const call = tasks.find(runsHelperCall);
+  return call === undefined || running === undefined
+    ? undefined
+    : { id: running, reads: call.kind === 'describe' };
+}
+
+/** Why the file a call of the assistant runs on cannot go: what the assistant is doing, as the panel's helper square says it. */
+const helperBusyReason = (call: HelperCall): string => {
+  const words = w().web.widgets.cParamsPanel.helper;
+  return call.reads ? words.reads : words.writes;
+};
 
 /**
  * The reason a model's «Видалити» is disabled, as the tooltip words it, or null when it works. The studio checks again at the call (a job
@@ -45,16 +72,84 @@ export function deleteBlock(kind: DeleteKind, id: string, ctx: BlockContext): st
   if (ctx.downloading?.[kind]?.has(id) === true) {
     return downloadingReason();
   }
+  if (kind === 'llm' && ctx.helperCall?.id === id) {
+    return helperBusyReason(ctx.helperCall);
+  }
   if (kind === 'model' && ctx.busyModels.has(id)) {
     return busyReason();
   }
   if (kind === 'lora' && ctx.busyLoras?.has(id) === true) {
     return busyReason();
   }
-  if (kind === 'llm' && ctx.activeLlm === id) {
-    return activeLlmReason();
-  }
   return null;
+}
+
+/**
+ * What deleting a quant does to its model's choice: the quant that becomes chosen (`to`, its label), the assistant left with no model
+ * (`none`), or nothing worth saying (`null`: another quant than the chosen one, or the last one of a model that is not the assistant's).
+ */
+export type QuantFate = { readonly to: string } | 'none' | null;
+
+/**
+ * The fate of deleting the quants `gone` of a model whose installed quants are `quants`: its chosen one (`chosen`) moves to the nearest smaller
+ * that stays, else the nearest larger (the studio's own rule, `successorOf`); with none left, the assistant's model (`assistant`) leaves it
+ * with none.
+ */
+export function quantFate(
+  quants: readonly LlmInstalled[],
+  chosen: LlmInstalled | undefined,
+  gone: ReadonlySet<string>,
+  assistant: boolean,
+): QuantFate {
+  if (chosen === undefined || !gone.has(chosen.id)) {
+    return null;
+  }
+  const next = successorOf(
+    chosen,
+    quants.filter((one) => !gone.has(one.id)),
+  );
+  return next !== undefined ? { to: next.quant } : assistant ? 'none' : null;
+}
+
+/** The trash's tooltip when the press does more than delete: «Видалити · обраним стане Q4_K_M», «Видалити · асистент залишиться без моделі». */
+export function fateHint(fate: QuantFate): string | undefined {
+  const words = w().web.features.modelDelete;
+  return fate === null
+    ? undefined
+    : `${w().common.delete} · ${fate === 'none' ? words.assistantLeftEmpty : words.becomesChosen(fate.to)}`;
+}
+
+/** The toast after such a delete: «Квант видалено | Обрано Q4_K_M», «Модель видалено | Асистент без моделі»; undefined: the delete's own words. */
+export function fateToast(fate: QuantFate): string | undefined {
+  const words = w().web.features.modelDelete;
+  return fate === null
+    ? undefined
+    : fate === 'none'
+      ? `${words.modelDeleted} | ${words.assistantEmpty}`
+      : `${words.quantDeleted} | ${words.nowChosen(fate.to)}`;
+}
+
+/** What a delete's toast says: its words, or the failure's when the delete went but a choice stayed on its file (the toast then also stays in «Сповіщення»). */
+export type DeleteSaid = string | { readonly failure: string };
+
+/**
+ * What the toast of the deletes `done` says: the failure when a choice stayed on a deleted file (`Deleted.choiceStuck`), the delete's own
+ * words, then that the choice was not changed; else the words the caller gave (`text`, a quant's moved choice), else the delete's own with
+ * what stayed (`note`, a model's only).
+ */
+export function deleteSaid(
+  kind: DeleteKind,
+  options: { readonly file?: boolean; readonly text?: string },
+  done: readonly Deleted[],
+  note: KeptNote | null,
+): DeleteSaid {
+  const own = deletedText(options.file === true ? 'file' : kind, [
+    ...new Set(done.flatMap((one) => one.profiles)),
+  ]);
+  if (done.some((one) => one.choiceStuck === true)) {
+    return { failure: `${own} | ${w().web.features.modelDelete.choiceStuck}` };
+  }
+  return options.text ?? withKept(own, kind === 'model' ? note : null);
 }
 
 /**
@@ -158,7 +253,6 @@ const deleteWords = (): RefusalWords => {
     reasons: {
       busy: busyReason(),
       downloading: downloadingReason(),
-      'active-llm': activeLlmReason(),
       'nothing-to-delete': words.nothingToDelete,
       'in-use': words.fileInUse,
       'recycle-too-big': words.recycleTooBig,
@@ -185,7 +279,7 @@ export function keptOfRefusal(error: unknown): KeptFile[] {
   return parsed.success ? parsed.data.filter((file) => file.why === 'shared') : [];
 }
 
-/** The toast of a refused delete: «Іде генерація», «Модель асистента», «Нічого видаляти», else «Бекенд не відповідає». */
+/** The toast of a refused delete: «Іде генерація», «Завантажується», «Нічого видаляти», else «Бекенд не відповідає». */
 export const deleteRefusalText = (error: unknown): string => refusalLine(error, deleteWords());
 
 /** {@link deleteRefusalText} as a toast: the refusals it words only answer the press, anything else is a failure. */

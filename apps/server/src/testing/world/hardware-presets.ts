@@ -29,7 +29,10 @@ import type { World } from './world.ts';
 export const setHardware = async (world: World, facts: HardwareFacts) => {
   world.switches.hardware = facts;
   const nvidia = facts.gpus.filter((gpu) => gpu.vendor === 'nvidia');
-  world.switches.gpuTotalMb = nvidia[0]?.vramMb ?? undefined;
+  // another vendor's card has no nvidia-smi, but the engine's own device list tells its memory once it has run: that is the figure
+  // the studio keeps as the card's last good reading, so a class set after an NVIDIA one never keeps the NVIDIA card's memory
+  const device = installedTorchOn(facts).device;
+  world.switches.gpuTotalMb = nvidia[0]?.vramMb ?? device?.totalMb ?? undefined;
   world.switches.gpuCards =
     nvidia.length === 0
       ? undefined

@@ -108,6 +108,11 @@ const props = withDefaults(
 );
 
 const model = defineModel<number>({ required: true });
+/** The ends the accessible range states: the track's, widened to a typed value beyond it. */
+const announced = computed(() => ({
+  min: Math.min(props.min, model.value),
+  max: Math.max(props.max, model.value),
+}));
 
 const emit = defineEmits<{
   /** An end icon of a compact slider with `stepIcons` was pressed: -1 at the start, 1 at the end. */
@@ -409,8 +414,8 @@ onBeforeUnmount(() => {
     :aria-disabled="disabled || undefined"
     :data-ring-off="byPointer ? '' : undefined"
     :aria-label="label"
-    :aria-valuemin="Math.min(min, model)"
-    :aria-valuemax="Math.max(max, model)"
+    :aria-valuemin="announced.min"
+    :aria-valuemax="announced.max"
     :aria-valuenow="model"
     :aria-valuetext="text"
     :style="{

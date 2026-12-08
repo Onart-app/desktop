@@ -4,19 +4,23 @@
  * would make, inside the folders the test gives. It never starts a process. Used by
  * `install-engine.test.ts` and `scripts/engine-install/cli.test.ts`; not part of the API.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { AppError, DEFAULT_TORCH_BUILD, TORCH_BUILD_IDS } from '@onart/contracts';
 
 import { engineLayout } from './layout.ts';
-import { FAKE_COMFY_TAG, FAKE_PINS, fakeFetch, fakePinFiles } from './fake-archive.ts';
+import { FAKE_COMFY_TAG, FAKE_PINS, fakePinFiles } from './fake-archive.ts';
+import { makeFakeActFiles } from './fake-act-files.ts';
 import { PYTHON_VERSION, RESOURCE_DIR, TORCH_BUILDS } from './pins.ts';
 import { writeInstallRecord } from './record.ts';
 import { strippedPath, readTarGz } from './tar-entries.ts';
 import { trackedFiles } from './tracked.ts';
+import { wheelListFile } from './wheel-list.ts';
 
 import type { TorchBuild, TorchDevice } from '@onart/contracts';
 import type { CaptureNodeList } from './node-list.ts';
@@ -139,11 +143,12 @@ const handlers = (options: FakeMachineOptions): Record<string, Answer> => {
       }
       return OK;
     },
+    // the archive is read from the mirror folder the environment names (`<mirror>/<release>/<file>`)
     'uv python install': (spec) => {
-      spec.onLine?.(
-        'stderr',
-        `Downloading cpython-${PYTHON_VERSION}-windows-x86_64-none (20.0MiB)`,
-      );
+      const mirror = fileURLToPath(spec.env.UV_PYTHON_INSTALL_MIRROR ?? 'file:///nowhere');
+      if (!existsSync(join(mirror, FAKE_PYTHON_RELEASE, FAKE_PYTHON_FILE))) {
+        return { code: 2, stdout: '', stderr: `failed to query metadata of file in ${mirror}` };
+      }
       return make(
         join(engineLayout(spec.cwd).pythonDir, `cpython-${PYTHON_VERSION}-windows-x86_64-none`),
       );
@@ -157,26 +162,27 @@ const handlers = (options: FakeMachineOptions): Record<string, Answer> => {
       );
       return write(layout.venvPython, 'fake');
     },
-    // the lock `-o` names: the build's own, in the home; the constraints file it was given is copied under the mark
-    'uv pip compile': (spec) => {
-      const at = spec.args.indexOf('--constraint');
-      const constraints =
-        at < 0 ? '' : readFileSync(join(spec.cwd, spec.args[at + 1] ?? ''), 'utf8');
-      return write(
-        join(spec.cwd, spec.args[spec.args.indexOf('-o') + 1] ?? ''),
-        `# compiled by the fake\n${constraints}`,
-      );
-    },
+    // which release of the Python the uv takes from its mirror: the one the fixture pins
+    'uv python list': () => ({
+      ...OK,
+      stdout: JSON.stringify([
+        {
+          version: PYTHON_VERSION,
+          url: `https://mirror.example/${FAKE_PYTHON_RELEASE}/${FAKE_PYTHON_FILE}`,
+        },
+      ]),
+    }),
+    // a sync reads the wheels from the folder it is pointed at, as uv does with `--no-index`
     'uv pip sync': (spec) => {
-      // every start line comes first, as uv prints them; the small file ends before the big one
-      for (const line of [
-        'Resolved 93 packages in 120ms',
-        'Downloading torch (1.0GiB)',
-        'Downloading numpy (10.0MiB)',
-        'Downloaded numpy',
-        'Downloaded torch',
-        'Prepared 93 packages in 4s',
-      ]) {
+      const folder = spec.args[spec.args.indexOf('--find-links') + 1] ?? '';
+      if (
+        !spec.args.includes('--no-index') ||
+        !existsSync(folder) ||
+        readdirSync(folder).length === 0
+      ) {
+        return { code: 2, stdout: '', stderr: `no wheels in ${folder}` };
+      }
+      for (const line of ['Resolved 93 packages in 120ms', 'Prepared 93 packages in 4s']) {
         spec.onLine?.('stderr', line);
       }
       spec.onLine?.('stderr', 'Installed 93 packages in 2s');
@@ -269,7 +275,7 @@ export const fakeInstall = (
     freeSpace: () => FAKE_FREE_SPACE,
     processAlive: () => false,
     captureNodeList: fakeNodeListCapture,
-    fetch: fakeFetch(),
+    files: makeFakeActFiles(),
     env: { Path: 'C:\\Windows', VIRTUAL_ENV: 'C:\\somewhere' },
     ...overrides,
   };
@@ -318,22 +324,69 @@ export const writeFakeEngineHome = async (
   });
 };
 
+/** The Python archive the fixture pins: the fake serves its name as its bytes. */
+const FAKE_PYTHON_RELEASE = '20260101';
+export const FAKE_PYTHON_FILE = `cpython-${PYTHON_VERSION}+${FAKE_PYTHON_RELEASE}-x86_64-pc-windows-msvc-install_only_stripped.tar.gz`;
+
+const sha256Of = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+/** The files a build's fixture lock pins, each served as its own name: a package, the build's torch, the build backend. */
+const fixtureFiles = (
+  build: TorchBuild,
+): readonly { name: string; version: string; file: string }[] => [
+  { name: 'numpy', version: '2.4.1', file: 'numpy-2.4.1-cp312-cp312-win_amd64.whl' },
+  {
+    name: 'torch',
+    version: `2.10.0+${build}`,
+    file: `torch-2.10.0+${build}-cp312-cp312-win_amd64.whl`,
+  },
+];
+
+const pinText = (one: { name: string; version: string; file: string }): string =>
+  `${one.name}==${one.version} \\\n    --hash=sha256:${sha256Of(one.file)}\n`;
+
+const BACKEND = {
+  name: 'setuptools',
+  version: '80.10.2',
+  file: 'setuptools-80.10.2-py3-none-any.whl',
+};
+
+/** The fixture lock of a build, and the constraints and the list that go with it. */
+const lockOf = (build: TorchBuild): string =>
+  `# ${build} lock\n${fixtureFiles(build).map(pinText).join('')}`;
+const constraintsText = (): string => pinText(BACKEND);
+const listOf = (build: TorchBuild): string =>
+  JSON.stringify({
+    lock: TORCH_BUILDS[build].lock,
+    files: [...fixtureFiles(build), BACKEND].map((one) => ({
+      ...one,
+      url: `https://files.example/${one.file}`,
+      sha256: sha256Of(one.file),
+      size: one.file.length,
+    })),
+  });
+
 /** The tracked engine files in miniature, as the resources of a test. */
 const FIXTURE_FILES: Readonly<Record<string, string>> = {
   'requirements.in': 'torch\nnumpy\nwget\n',
-  'requirements.lock': '# lock v1\ntorch==2.10.0 --hash=sha256:aa\n',
   ...Object.fromEntries(
-    TORCH_BUILD_IDS.flatMap((build) => {
+    TORCH_BUILD_IDS.flatMap((build): [string, string][] => {
       const { lock, overrides } = TORCH_BUILDS[build];
-      return overrides === null
-        ? []
-        : [
-            [lock, `# ${build} lock v1\ntorch==2.10.0+${build} --hash=sha256:bb\n`],
-            [overrides.replaceAll('\\', '/'), `torch==2.10.0+${build}\n`],
-          ];
+      const overridden: [string, string][] =
+        overrides === null ? [] : [[overrides.replaceAll('\\', '/'), `torch==2.10.0+${build}\n`]];
+      return [[lock, lockOf(build)], [wheelListFile(lock), listOf(build)], ...overridden];
     }),
   ),
-  'build-constraints.txt': 'setuptools==80.10.2\n',
+  'python-archive.json': JSON.stringify({
+    version: PYTHON_VERSION,
+    uv: '0.13.7',
+    release: FAKE_PYTHON_RELEASE,
+    file: FAKE_PYTHON_FILE,
+    url: `https://mirror.example/${FAKE_PYTHON_RELEASE}/${FAKE_PYTHON_FILE}`,
+    sha256: sha256Of(FAKE_PYTHON_FILE),
+    size: FAKE_PYTHON_FILE.length,
+  }),
+  'build-constraints.txt': constraintsText(),
   'launch.py': "print('launch')\n",
   'model-paths.template.yaml': "onart:\n  custom_nodes: '{{CUSTOM_NODES}}'\n",
   ...fakePinFiles(),

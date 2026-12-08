@@ -140,12 +140,12 @@ export interface LorasStudio extends SettingsStudio {
   holdList: () => () => void;
   /** Holds `loras.download` unanswered; the returned function lets it answer. */
   holdDownload: () => () => void;
-  /** Sets a file's state in the list and the detail, and sends the matching `loras.download` event. */
+  /** Sets a file's state in the list and the detail, and sends the matching `loras.download` event (`run`: the repo's whole download; the file's own when absent). */
   send: (
     repo: string,
     path: string,
     state: LoraDownloadEvent['state'],
-    extra?: { received?: number; error?: { reason: string; message: string } },
+    extra?: Partial<Pick<LoraDownloadEvent, 'received' | 'error' | 'run'>>,
   ) => void;
   /** Sends a `downloading` event at `received` bytes. */
   progress: (repo: string, path: string, received: number) => void;
@@ -330,7 +330,7 @@ function controls(inner: Inner) {
 function drivers(studioOf: () => LorasStudio, feed: LorasStudio['gallery']['studio']) {
   let eventId = 900;
   const nameOf = (repo: string, path: string): string => `hf\\${repo}\\${stem(path)}.safetensors`;
-  const send: LorasStudio['send'] = (repo, path, state, { received = 0, error } = {}) => {
+  const send: LorasStudio['send'] = (repo, path, state, { received = 0, error, run } = {}) => {
     const file = filesOf(studioOf(), repo).find((one) => one.path === path);
     const total = file?.bytes ?? 1;
     const percent = Math.floor((received / total) * 100);
@@ -351,6 +351,7 @@ function drivers(studioOf: () => LorasStudio, feed: LorasStudio['gallery']['stud
       total,
       percent,
       ...(error === undefined ? {} : { error }),
+      run: run ?? { received, total, percent },
     };
     feed.emit({ id: eventId, type: 'loras.download', at: AT, data });
   };

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import { makeOutputRootJudge } from '@onart/core';
 
-import { rootOfHome } from './engine-home.ts';
+import { isEnginesFolder, rootOfHome } from './engine-home.ts';
 import { comfyDesktopFolders } from './model-roots.ts';
 import { buildOutputRootJudge, modelFolders, SERVICE_DIRS, withTarget } from './output-root.ts';
 
@@ -176,6 +176,42 @@ const heldBy = (
   return held;
 };
 
+/** The English line of a refused engine or models folder: what it lies in or holds, and where that is. */
+const refusalLine = (
+  key: Exclude<PathKey, 'gallery'>,
+  path: string,
+  what: string,
+  where: string,
+) => {
+  const { subject, tail } = KEYS[key];
+  return `${capital(subject)} ${path} ${what} (${where}); ${tail}`;
+};
+
+/** The engine folder's own refusals: a whole drive (it or its engines root), or the inside of the home in use. */
+const engineRefusal = (
+  path: string,
+  root: string | undefined,
+  home: string,
+): FolderRefusal | undefined => {
+  const { subject, tail } = KEYS.engine;
+  if (isDriveRoot(path) || (root !== undefined && isDriveRoot(root))) {
+    return {
+      message: `${capital(subject)} ${path} is a whole drive; ${tail}`,
+      reason: 'drive-root',
+    };
+  }
+  // a build in an `engines` folder used as the home itself (an older layout) is the place every new build goes, not the inside of it
+  const buildInHome = root !== undefined && normal(root) === normal(home) && isEnginesFolder(home);
+  return within(path, home) && normal(path) !== normal(home) && !buildInHome
+    ? {
+        message: refusalLine('engine', path, "lies in the engine's folder in use", home),
+        reason: 'inside',
+        what: 'engine',
+        at: home,
+      }
+    : undefined;
+};
+
 /**
  * The reverse check of `forbiddenFor`: the engine or models folder may not hold a
  * folder the studio keeps elsewhere, nor (engine) a bare drive root or the inside of the home in use.
@@ -184,27 +220,12 @@ const holdsRefusal = (key: PathKey, path: string, check: PathsCheck): FolderRefu
   if (key === 'gallery') {
     return undefined;
   }
-  const { subject, tail } = KEYS[key];
-  const refuse = (what: string, where: string): string =>
-    `${capital(subject)} ${path} ${what} (${where}); ${tail}`;
   // a home of our name lies in an engines root, which the studio weighs and opens as the engine's folder: it is held to the same rules
   const root = key === 'engine' ? rootOfHome(path) : undefined;
   const scope = root ?? path;
-  if (key === 'engine') {
-    if (isDriveRoot(path) || (root !== undefined && isDriveRoot(root))) {
-      return {
-        message: `${capital(subject)} ${path} is a whole drive; ${tail}`,
-        reason: 'drive-root',
-      };
-    }
-    const home = check.engineHome;
-    if (within(path, home) && normal(path) !== normal(home)) {
-      return {
-        message: refuse("lies in the engine's folder in use", home),
-        reason: 'inside',
-        what: 'engine',
-      };
-    }
+  const own = key === 'engine' ? engineRefusal(path, root, check.engineHome) : undefined;
+  if (own !== undefined) {
+    return own;
   }
   const held = heldBy(key, check).find(
     (one) =>
@@ -220,9 +241,10 @@ const holdsRefusal = (key: PathKey, path: string, check: PathsCheck): FolderRefu
   return held === undefined
     ? undefined
     : {
-        message: refuse(`holds ${held.what}`, held.path),
+        message: refusalLine(key, path, `holds ${held.what}`, held.path),
         reason: 'holds',
         what: held.kind,
+        at: held.path,
       };
 };
 

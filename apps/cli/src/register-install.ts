@@ -111,7 +111,7 @@ function registerLlmFiles(host: CommandHost): void {
   });
   yesCommand(host, llm, {
     name: 'remove',
-    description: 'delete a downloaded GGUF model',
+    description: 'delete a downloaded GGUF quant (a choice on it moves to a quant left)',
     argument: ['<id>', 'its id (`onart llm`)'],
     run: llmRemoveCommand,
   });

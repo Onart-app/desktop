@@ -23,6 +23,8 @@ export interface Context {
   wantedModel: string | undefined;
   /** The model the running call resolved: `clientSettings` reads it instead of resolving again. */
   inCall: LlmResolved | undefined;
+  /** The calls in their turn, counted from its first step: while any is, an unload, a park and a delete of the model's file refuse. */
+  callsInTurn: number;
   /** `no-model` or `no-engine` as the last look found it, for the sync `status()`. */
   staticState: 'no-model' | 'no-engine' | undefined;
   /** The settings name another target than the one running: «Перезавантажити». */

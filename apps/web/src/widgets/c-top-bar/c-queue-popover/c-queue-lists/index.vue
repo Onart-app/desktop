@@ -36,7 +36,7 @@ const props = withDefaults(
     /** The empty line's next step: a verb, with its keycaps in `emptyKbd` (the phone, which has no keys, shows neither). */
     emptyHint?: string | undefined;
     emptyKbd?: Keycaps | undefined;
-    /** The lists follow the head directly (no line between): on the phone its hairline stands for the first list's rule. */
+    /** The lists follow the top block directly: no hairline between, a step of room instead. */
     afterHead?: boolean;
     /** The other side's work as one opaque row after «Далі», or none. */
     other?: RowView | null;
@@ -114,8 +114,8 @@ const drawsCancel = computed(
       ),
     ),
 );
-// the head's hairline on the phone is the first rule: the first list's (or the finished work's, with no list) is left out
-const ruled = computed(() => props.afterHead && phone.value);
+// the block above the lists parts them from it: the first list's (or the finished work's, with no list) rule is left out
+const ruled = computed(() => props.afterHead);
 
 defineEmits<{
   /** A row's × was pressed. */
@@ -246,34 +246,31 @@ defineEmits<{
 .c-queue-lists__rule
   +top-bar-popover(rule)
 
-// «Зараз» and «Далі» heads: the same quiet label as the projects', on the rows' label line (x of the prompts, as the shared Menu's heads)
+// «Зараз» and «Далі» heads: the same quiet label as the projects', on the top block's left edge
 .c-queue-lists__section
   display: flex
   flex: none
   align-items: center
   +list-head
-  +sheet-text-start
+  +queue-popover(edge)
   +gutter-room-margin
 
 // the finished work's head: the label as the other heads, «Очистити» at the right edge where the notifications' head has it
 .c-queue-lists__finished-head
   +top-bar-popover(head)
+  +queue-popover(edge)
 
 .c-queue-lists__finished-title
   flex: 1
   min-width: 0
-  +list-head
-  padding-left: $hung-text-start
-  +phone
-    padding-left: 0
+  +list-head(0)
 
 .c-queue-lists__clear
   +top-bar-popover(clear)
 
-// the phone's head hairline stands for the rule, which kept 12 px under it
+// the first list stands a step under the top block, which no hairline parts it from
 .c-queue-lists__first
-  +phone
-    margin-top: space(3)
+  +queue-popover(first)
 
 // the running row does not scroll: it gives the stable scrollbar gutter's width to the list below, so the × column never moves
 .c-queue-lists__fixed
@@ -294,4 +291,15 @@ defineEmits<{
   overflow-y: auto
   overscroll-behavior: contain
   +stable-gutter
+
+// the history's rows keep this popover's edges: the thumbnail on the left edge, a gap before the words, the right box on the right edge
+// (the phone's rows already stand on the sheet's gutter, which is this popover's inset there)
+.c-queue-lists__finished :deep(.c-history-row)
+  +queue-popover(history-row)
+
+.c-queue-lists__finished :deep(.c-history-row__main)
+  +queue-popover(history-main)
+
+.c-queue-lists__finished :deep(.c-history-row__slot)
+  +queue-popover(history-slot)
 </style>

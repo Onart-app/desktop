@@ -20,7 +20,10 @@ export interface ServerCheckSource {
  * «Підключитися»: the check again, a server that still does not answer said once in a toast (the status mark does not change then).
  */
 export function useServerCheck({ saved, commit }: ServerCheckSource) {
-  const check = useLlmCheck(() => saved.value !== null);
+  const check = useLlmCheck(
+    () => saved.value !== null,
+    () => saved.value?.active,
+  );
   const checking = computed(() => check.isFetching.value || check.isPending.value);
   const line = computed(() => checkLine(check.data.value, check.isError.value));
   const checkedModels = computed(() =>
@@ -36,12 +39,15 @@ export function useServerCheck({ saved, commit }: ServerCheckSource) {
     },
     { immediate: true },
   );
-  watch([() => saved.value?.baseUrl, () => saved.value?.apiKeySet], (_now, [before]) => {
-    // the first arrival of the settings is not a change
-    if (before !== undefined) {
-      void check.refetch();
-    }
-  });
+  watch(
+    [() => saved.value?.baseUrl, () => saved.value?.apiKeySet, () => saved.value?.active],
+    ([, , server], [before, , serverBefore]) => {
+      // the first arrival of the settings is not a change, and another server in use is a query of its own, asked by itself
+      if (before !== undefined && server === serverBefore) {
+        void check.refetch();
+      }
+    },
+  );
   // the knobs a server reports belong to the chosen model: a pick asks again, unless the server has one model (its report is the same for it) or nothing was asked yet
   watch(
     () => saved.value?.model,

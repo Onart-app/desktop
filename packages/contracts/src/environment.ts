@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { Sha256Schema } from './ids.ts';
+import { PATH_REFUSAL_REASONS, PATH_REFUSAL_WHATS } from './path-refusal.ts';
 import { TorchBuildSchema } from './system.ts';
 
 /**
@@ -30,7 +31,9 @@ export type InstallStepId = (typeof INSTALL_STEP_IDS)[number];
  * reads these. `tool-missing` (also a tool that cannot start) and `tool-old` name uv (`minimum` is the oldest accepted version);
  * `space` is a drive that is short of `needGb` GB (the estimate plus the margin, rounded up); `place` is an
  * engine home or uv cache inside a folder we only read (or, in the repo's own studio, on the system drive); `resources` is
- * a missing engine file of the app.
+ * a missing engine file of the app; `long` is an engine home (`path`) longer than the deepest path the install writes in it allows
+ * (`max` characters, the Windows path limit); `folder` is the folder the engine was to be built in, refused by the studio's folder rules
+ * (`path`, the typed `reason` and `what` of a refused folder, and `at`, the folder it lies in or holds, when the rule names one).
  */
 export const PreflightProblemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('tool-missing'), tool: z.enum(['uv']) }),
@@ -42,6 +45,14 @@ export const PreflightProblemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('space'), drive: z.string().min(1), needGb: z.number().positive() }),
   z.object({ kind: z.literal('place') }),
   z.object({ kind: z.literal('resources') }),
+  z.object({ kind: z.literal('long'), path: z.string().min(1), max: z.number().int().positive() }),
+  z.object({
+    kind: z.literal('folder'),
+    path: z.string().min(1),
+    reason: z.enum(PATH_REFUSAL_REASONS),
+    what: z.enum(PATH_REFUSAL_WHATS).optional(),
+    at: z.string().min(1).optional(),
+  }),
 ]);
 /** One thing the installer's checks refuse. */
 export type PreflightProblem = z.infer<typeof PreflightProblemSchema>;
@@ -122,6 +133,8 @@ export function preflightWayOf(problem: PreflightProblem): InstallWay {
     case 'space':
       return 'free-space';
     case 'place':
+    case 'long':
+    case 'folder':
       return 'other-folder';
     case 'resources':
       return 'reinstall-app';

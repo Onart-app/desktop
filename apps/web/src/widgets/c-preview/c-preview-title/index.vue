@@ -101,7 +101,12 @@ watch(
       @keydown.enter.prevent="copy"
       @keydown.space.prevent="copy"
     >
-      <span ref="head" class="c-preview-title__head">{{ parts.head }}</span>
+      <span
+        ref="head"
+        class="c-preview-title__head"
+        data-cut-ok="a long title cuts its head and keeps its tail, the whole title in the tooltip"
+        >{{ parts.head }}</span
+      >
       <span ref="tail" class="c-preview-title__tail">{{ parts.tail }}</span>
       <c-tooltip :target="target" :text="hint()" />
     </span>

@@ -299,7 +299,9 @@ export const llmProcedures = {
   /**
    * Deletes an installed GGUF model the studio downloaded: its file, and its projector unless another quant
    * (or a queued download) pairs it, to the holding folder (`undoDelete` for 60 s). A hand-placed file stays
-   * (`nothing-to-delete`); the helper's active model is refused (`active-llm`: pick another first). PC-only.
+   * (`nothing-to-delete`). A quant that is a model's chosen one, or the assistant's, goes too: the choice moves to the nearest smaller
+   * quant of the model that stays, else the nearest larger, else (the last one) it is cleared, and `undoDelete` puts it back unless it
+   * was changed since. A server idle on the file is ended first; a call running on it refuses `busy`. PC-only.
    */
   delete: base.input(LlmDeleteInputSchema).output(DeletedSchema),
   /**

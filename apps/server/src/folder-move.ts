@@ -5,14 +5,17 @@ import { makeMoveFolder } from '@onart/core';
 import {
   clearEngineHome,
   ENGINES_ROOT_RECORD_FILE,
+  engineFolderLimits,
   holdsEngineRecord,
   installEngine,
   LLAMA_FOLDER,
   makeFolderDisk,
+  makeFolderFit,
   makeFolderMeter,
   makeGalleryFiles,
   makeMoveJournal,
   MODELS_ROOT_RECORD_FILE,
+  OWNED_FOLDER_FILE,
   systemClock,
 } from '@onart/infra';
 
@@ -112,14 +115,20 @@ const judgeOf = (context: FolderMoveContext, key: 'models' | 'engine') => (folde
   });
 };
 
-/** The records of the copies of Onart that share a folder: they lie in the folders a move carries, and are none of its files. */
+/**
+ * The records of the copies of Onart that share a folder, and the mark of a folder Onart made: they lie in the folders a move
+ * carries, and are none of its files.
+ */
 const RECORD_FILES = new Set(
-  [ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE].map((name) => name.toLowerCase()),
+  [ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE, OWNED_FOLDER_FILE].map((name) =>
+    name.toLowerCase(),
+  ),
 );
 
 /**
- * The files of a folder move without the records of the copies sharing a folder: never counted, copied or cleared, so a folder
- * that holds only its record has nothing to move; the studio's own entry leaves the old record at the switch.
+ * The files of a folder move without those records and marks: never counted, copied or cleared, so a folder that holds only its
+ * record has nothing to move, and a mark is never carried into a folder that was there (the new folder is marked when the move makes
+ * it); the studio's own entry leaves the old record at the switch.
  */
 const withoutRecords = (files: GalleryFiles): GalleryFiles => ({
   ...files,
@@ -128,6 +137,7 @@ const withoutRecords = (files: GalleryFiles): GalleryFiles => ({
       (entry) => !RECORD_FILES.has(basename(entry.path).toLowerCase()),
     ),
 });
+// `files.makeTarget` stays through the spread: a move into a folder that is not there makes and marks it
 
 /**
  * Writes the new folders in force in one `settings.set`, then takes the studio out of the records of the folders it left (a
@@ -261,6 +271,15 @@ const rootRow = (context: FolderMoveContext): FolderRootRow => {
 };
 
 /**
+ * The longest folder for engines and models the engine's deepest path allows (the figure the installer's folder page and the install's
+ * preflight use); undefined off Windows, whose limit it is, and while the engine's files cannot be read.
+ */
+const engineHeavyLongest = async (layout: RuntimeLayout): Promise<number | undefined> =>
+  process.platform === 'win32'
+    ? (await engineFolderLimits(resolve(layout.engineResources)).catch(() => undefined))?.local
+    : undefined;
+
+/**
  * The move of the models and engine folders (`folders.status | move | cancel | room`) over the gallery's, as one use case: core's
  * `MoveFolder` over infra's files, the data folder's journal and a row per kind. The journal left by a move that did not end is
  * resumed at once, in the background.
@@ -272,6 +291,7 @@ const buildFolderMove = (context: FolderMoveContext): MoveFolder => {
     rows: { models: modelsRow(context), engine: engineRow(context) },
     root: rootRow(context),
     files: withoutRecords(context.files ?? makeGalleryFiles()),
+    fit: makeFolderFit({ longest: () => engineHeavyLongest(context.layout) }),
     disk: context.disk,
     journal: context.journal,
     bus: context.bus,

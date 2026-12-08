@@ -34,6 +34,7 @@ const host = ref<HTMLElement | null>(null);
     type="button"
     :[rowAttr]="id"
     :data-testid="`${testPrefix}-name`"
+    data-cut-ok="a catalog card's name ends in an ellipsis, its whole id in the tooltip"
     @click.stop="emit('open', id)"
   >
     {{ name }}

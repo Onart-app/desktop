@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
+import { fractionPercent } from '../../lib/index.ts';
 import CTooltip from '../c-tooltip/index.vue';
 
 /**
@@ -30,10 +31,8 @@ const root = ref<HTMLElement | null>(null);
 
 /** The arcs in hundredths of the circle (the circle is `pathLength` 100): ours first, the others after it. */
 const arcs = computed(() => {
-  const clamp = (share: number): number =>
-    Math.min(1, Math.max(0, Number.isFinite(share) ? share : 0));
   const sized = (share: number): number =>
-    share > 0 ? Math.max(LEAST, Math.round(clamp(share) * 100)) : 0;
+    share > 0 ? Math.max(LEAST, fractionPercent(share)) : 0;
   const ours = Math.min(100, sized(props.ours));
   const others = Math.min(100 - ours, sized(props.others));
   return { ours, others };

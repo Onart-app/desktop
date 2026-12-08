@@ -22,6 +22,12 @@ describe('the working tile’s parts', () => {
     expect(view.chip).toBe(true);
   });
 
+  it('says a frame 41.7 % done as 41, the number the history circle and the queue head say', () => {
+    expect(workView({ several: false, progress: 0.417, skip: false, picture: true }).percent).toBe(
+      41,
+    );
+  });
+
   it('puts the state word in the chip when a picture comes with no count', () => {
     const view = workView({ several: false, progress: null, skip: false, picture: true });
     expect(view.stateInChip).toBe(true);

@@ -1,4 +1,4 @@
-import { kindName, lockWord } from '../../entities/storage/index.ts';
+import { kindName, lockWord, placeName } from '../../entities/storage/index.ts';
 import { w } from '../../shared/i18n/index.ts';
 
 import type { StorageItem, StoragePlace } from '@onart/contracts';
@@ -14,21 +14,27 @@ export function stateOf(item: StorageItem, pc: boolean): RowState {
   return item.free !== undefined && pc ? 'tick' : 'locked';
 }
 
-/** The name of a row: the files no catalog knows are «Інші файли», anything else is as the count named it. */
+/** The name of a row: the files no catalog knows are «Інші файли», a cache place is named in words, anything else is as the count named it. */
 export const labelOf = (item: StorageItem): string =>
-  item.lock === 'no-owner' ? w().web.widgets.cSettingsDisk.otherFiles : item.label;
+  item.lock === 'no-owner'
+    ? w().web.widgets.cSettingsDisk.otherFiles
+    : placeName(item.kind, item.label);
 
 /** The keys of the places whose walk is not done: their rows say «рахується». */
 export const countingPlaces = (places: readonly StoragePlace[]): ReadonlySet<string> =>
   new Set(places.filter((place) => place.state === 'counting').map((place) => place.key));
 
-/** A row's second line: «kind · drive · folder» and then what matters: a collection's frames, why it has no tick, that it is still counting. */
+/**
+ * A row's second line: «kind · drive · folder» and then what matters: a collection's frames, why it has no tick, that it is still counting.
+ * The folder is left out where it is the row's own name (a cache place's name stands once).
+ */
 export function lineOf(item: StorageItem, counting: ReadonlySet<string>): string {
   const words = w().web.widgets.cSettingsDisk;
+  const folder = placeName(item.kind, item.folder);
   return [
     kindName(item.kind),
     item.drive === '' ? undefined : item.drive,
-    item.folder,
+    folder === labelOf(item) ? undefined : folder,
     item.kind === 'project' && item.items !== undefined ? words.frames(item.items) : undefined,
     item.lock !== undefined && item.lock !== 'trash' ? lockWord(item.lock) : undefined,
     counting.has(item.place) ? w().web.entities.storage.countingRow : undefined,

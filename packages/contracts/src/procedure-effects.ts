@@ -68,7 +68,8 @@ const NAMES_BY_EFFECT: Readonly<Record<ProcedureEffect, string>> = {
     projects.contents
     projects.list
     queue.status
-    settings.dataFolderCheck
+    report.preview
+    report.status
     settings.folders
     settings.get
     settings.prompts
@@ -180,6 +181,7 @@ const NAMES_BY_EFFECT: Readonly<Record<ProcedureEffect, string>> = {
     prompt.detail
     queue.pause
     queue.resume
+    report.export
     settings.openFolder
     settings.set
     system.free
@@ -187,7 +189,6 @@ const NAMES_BY_EFFECT: Readonly<Record<ProcedureEffect, string>> = {
     system.shutdown
     system.startEngine
     system.stopEngine
-    system.switchDataFolder
     threads.ensure
     transfer.cancel
     transfer.exportGallery

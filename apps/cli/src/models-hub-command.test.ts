@@ -67,6 +67,25 @@ describe('onart models --catalog --provider huggingface', () => {
     expect(short.stderr).toMatch(/1 Hugging Face repo\(s\).*unbuilt/);
   });
 
+  it('keeps the repo of a row whose file was installed (the model’s own row, no hub block) and reads it as installed', async () => {
+    const installed = {
+      ...repoRow('acme/sdxl-finetune', {}),
+      hub: undefined,
+      installed: 'complete',
+    };
+    const url = await fakeStudio(
+      studioRoutes({ '/rpc/models/catalog': () => ({ ...PAGE, items: [installed] }) }),
+    );
+
+    const short = await genShort(['models', '--catalog', '--provider', 'huggingface'], {
+      ONART_URL: url,
+    });
+
+    expect(short.json).toMatchObject({
+      models: [{ repo: 'acme/sdxl-finetune', state: 'installed', installed: 'complete' }],
+    });
+  });
+
   it('takes --search as a wide search of Hugging Face with that provider, and as --narrow with any other', async () => {
     const url = await fakeStudio(studioRoutes({ '/rpc/models/catalog': () => PAGE }));
 

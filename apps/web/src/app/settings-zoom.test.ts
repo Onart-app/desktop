@@ -2,7 +2,8 @@ import { nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
 
 import { w as words } from '../shared/i18n/index.ts';
-import { fakeAppStudio, installShell } from '../testing/app-studio.ts';
+import { installShell } from '../testing/app-studio.ts';
+import { fakeSettingsStudio } from '../testing/settings-studio.ts';
 import { until } from '../testing/until.ts';
 import { openAppSection, useAppHarness } from './app-harness.ts';
 import { onPage } from './settings-harness.ts';
@@ -55,7 +56,7 @@ function installZoom() {
 describe('the «Застосунок» section: the window’s zoom', () => {
   it('shows the shell’s zoom, one step a press of − or +, and follows a change made by a key', async () => {
     const w = installZoom();
-    await openAppSection(fakeAppStudio());
+    await openAppSection(fakeSettingsStudio());
     await until(() => {
       expect(shown()).toBe('100');
     });
@@ -78,7 +79,7 @@ describe('the «Застосунок» section: the window’s zoom', () => {
 
   it('stops at the shell’s ends, leaves the value where the presses put it, and lands a typed number on the nearest step', async () => {
     const w = installZoom();
-    await openAppSection(fakeAppStudio());
+    await openAppSection(fakeSettingsStudio());
     await until(() => {
       expect(shown()).toBe('100');
     });

@@ -21,7 +21,7 @@ import { configuredPort } from './configured-port.ts';
 import { handleDataFolderProblem } from './data-folder-box.ts';
 import { nodeDataFolderFiles, nodeDataFolderLook } from './data-folder-files.ts';
 import { nodeSavedFiles } from './saved-files.ts';
-import { pointerFile, resolveDataFolder } from './data-folder.ts';
+import { resolveDataFolder } from './data-folder.ts';
 import { electronLoginItemOs, electronPorts, electronScreen } from './electron-ports.ts';
 import { fetchHealthPort } from './health-probe.ts';
 import { hmrFlagProblem } from './hmr.ts';
@@ -42,7 +42,6 @@ import { orpcStudioApi } from './studio-api.ts';
 import { createStudioEndpoint } from './studio-endpoint.ts';
 
 import type { ShellArgs } from './args.ts';
-import type { DataFolderSource } from './data-folder.ts';
 import type { AgentHostPort, LoginItemPort } from './ports.ts';
 import type { ShellLog } from './shell-log.ts';
 
@@ -93,10 +92,6 @@ const fail = (message: string, code: number): void => {
 const failWith = (error: unknown): void => {
   fail(error instanceof Error ? error.message : String(error), 1);
 };
-
-/** The pointer file `setDataFolder` may write for a folder found by `source`; none for `--data-dir` and for a dev run. */
-const pointerFor = (source: DataFolderSource, install: string | undefined): string | undefined =>
-  source !== 'args' && install !== undefined ? pointerFile(install) : undefined;
 
 // The server, the launcher, `node.exe` and the marker lie beside the shell's folder, or, in the
 // dev bundle only (`ONART_AGENT`), in the repo the dev marker names; never when packaged.
@@ -178,25 +173,17 @@ const configTextOf = (dataDir: string): string | undefined => {
 };
 
 /**
- * Starts the shell on `dataDir`; `pointer` is the file a change of folder would write. Synchronous up
+ * Starts the shell on `dataDir`. Synchronous up
  * to `startShell`, whose first steps (Electron's folders, an instance's switches, the lock) run in
  * this same tick (see `start`).
  */
-const runShell = (
-  args: ShellArgs,
-  dataDir: string,
-  pointer: string | undefined,
-): Promise<unknown> => {
+const runShell = (args: ShellArgs, dataDir: string): Promise<unknown> => {
   // The port: `--port`, else the studio's own `ports.server` (the settings page writes it).
   const port = args.port ?? configuredPort(configTextOf(dataDir));
   const buildId = readBuildId(resources.markerFile);
   const endpoint = createStudioEndpoint(port);
   const log = createShellLog(openShellLogFile(shellLogFile(dataDir)));
   shellLog = log;
-  // The folder in force: a switch of the data folder moves it (through `config.dataDir`), and the records, the leftovers and the
-  // configured port follow. The shell's own state (its log, Electron's folders, the look) stays in the start folder.
-  const folder = { dataDir };
-  const forceFolder = (): string => folder.dataDir;
   return startShell(
     {
       ...electron,
@@ -212,13 +199,13 @@ const runShell = (
       }),
       health: fetchHealthPort(() => endpoint.origin()),
       logs: fileLogTail(),
-      record: fileRunRecord(forceFolder),
-      leftovers: args.instance === undefined ? fileLeftovers(forceFolder) : undefined,
+      record: fileRunRecord(dataDir),
+      leftovers: args.instance === undefined ? fileLeftovers(dataDir) : undefined,
       // only the user's shell is on record: an app instance may share its data folder and must never clear the user's record at its quit
       shellRecord:
         args.instance === undefined
           ? // a dev shell names its bundle (`<bundle>/shell/main.mjs`), so a later start never prunes the folder it runs from
-            fileShellRecord(forceFolder, {
+            fileShellRecord(dataDir, {
               files,
               bundleDir: dev && !app.isPackaged ? dirname(import.meta.dirname) : undefined,
             })
@@ -230,12 +217,7 @@ const runShell = (
       log,
     },
     {
-      get dataDir(): string {
-        return folder.dataDir;
-      },
-      set dataDir(next: string) {
-        folder.dataDir = next;
-      },
+      dataDir,
       port,
       explicitPort: args.port !== undefined,
       preloadPath: join(import.meta.dirname, 'preload.cjs'),
@@ -244,12 +226,11 @@ const runShell = (
       endpoint,
       ...optional('instance', args.instance),
       ...agentConfigOf(args.agentPort, secrets),
-      ...optional('pointer', pointer),
       ...optional('hmr', hmrOn(args) ? true : undefined),
       // Electron's creation time of this process, so the phase log counts from the launch itself
       ...optional('launchedAt', process.getCreationTime() ?? undefined),
       readConfigPort: () =>
-        readFile(join(folder.dataDir, 'config.json'), 'utf8').then(configuredPort, () =>
+        readFile(join(dataDir, 'config.json'), 'utf8').then(configuredPort, () =>
           configuredPort(undefined),
         ),
     },
@@ -278,7 +259,7 @@ const run = (args: ShellArgs): Promise<unknown> => {
       found.problem,
     );
   }
-  return runShell(args, found.dataDir, pointerFor(found.source, install));
+  return runShell(args, found.dataDir);
 };
 
 /** Why the dev-only flags (the agent's, `--hmr`) may not be used by this shell, or undefined. */

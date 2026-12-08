@@ -68,6 +68,8 @@ const runningOf = (
     ...(seedRow?.bytes === undefined
       ? {}
       : { defaultFile: { file: seedRow.file, bytes: seedRow.bytes } }),
+    // the crown is the model a press runs by default: when it is not the kind's default file, that file's graph runs nothing by itself
+    ...(seedRow?.crown === true ? {} : { noDefault: true as const }),
   };
 };
 

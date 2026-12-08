@@ -30,6 +30,7 @@ import {
   watchedDirs,
 } from './build-installer/plan.ts';
 import {
+  engineHeavyLongest,
   loadSetup,
   prepareOutDir,
   prepareBundle,
@@ -37,6 +38,7 @@ import {
   snapshotWatched,
   verifyInstaller,
   writeInstallerHash,
+  writeSidebar,
   writeStage,
 } from './build-installer/steps.ts';
 
@@ -65,7 +67,8 @@ const run = async (): Promise<void> => {
   );
   console.log(`- bundle: ${plan.bundleDir}`);
   prepareBundle(plan, values['skip-bundle'] === true);
-  writeStage(plan);
+  writeStage(plan, await engineHeavyLongest(plan));
+  await writeSidebar(plan);
   console.log('- electron-builder (pnpm dlx), NSIS per-user, unsigned');
   runBuilder(plan, pnpm, process.env);
   const { file, bytes } = verifyInstaller(plan);

@@ -10,7 +10,6 @@ import type {
   PickFileOptions,
   PickFolderOptions,
   StudioApiPort,
-  SwitchAnswer,
   ThemePort,
   TrayHandlers,
   TrayImage,
@@ -18,7 +17,6 @@ import type {
 } from '../ports.ts';
 import type { TrayActionId, TrayMenuItem } from '../tray-menu.ts';
 import type {
-  DataFolderVerdict,
   FrameId,
   JobId,
   MemoryActResult,
@@ -256,16 +254,6 @@ export interface FakeApi extends StudioApiPort {
   readonly pathCalls: FrameId[];
   /** Makes `framePath` and `dragPath` reject, as an unreachable server does. */
   pathFails: boolean;
-  /** What `dataFolderCheck` answers per path; a path not in it is an empty folder. */
-  readonly verdicts: Map<string, DataFolderVerdict>;
-  /** The paths `dataFolderCheck` was asked about, in order. */
-  readonly checked: string[];
-  /** Makes `dataFolderCheck` reject, as an unreachable server does. */
-  checkFails: boolean;
-  /** What `switchDataFolder` answers; `ok` unless a test says otherwise. */
-  switchAnswer: SwitchAnswer;
-  /** The folders `switchDataFolder` was asked to serve, in order. */
-  readonly switched: string[];
   /** The installer file name `updateStop` answers once the «Оновити» act has handed the studio over; none until a test sets it. */
   handOver: string | undefined;
   /** Makes `updateStop` answer that the studio stops to make way for the other copy of Onart. */
@@ -291,11 +279,6 @@ export const fakeApi = (): FakeApi => {
     framePaths: new Map(),
     pathCalls: [],
     pathFails: false,
-    verdicts: new Map(),
-    checked: [],
-    checkFails: false,
-    switchAnswer: { ok: true },
-    switched: [],
     handOver: undefined,
     madeWay: false,
     makeWayAnswer: { ok: true },
@@ -311,16 +294,6 @@ export const fakeApi = (): FakeApi => {
     makeWay: () => {
       api.makeWayCalls += 1;
       return Promise.resolve(api.makeWayAnswer);
-    },
-    switchDataFolder: (path) => {
-      api.switched.push(path);
-      return Promise.resolve(api.switchAnswer);
-    },
-    dataFolderCheck: (path) => {
-      api.checked.push(path);
-      return api.checkFails
-        ? Promise.reject(new Error('studio down'))
-        : Promise.resolve(api.verdicts.get(path) ?? { ok: true, path, kind: 'empty' });
     },
     framePath: (id) => {
       api.pathCalls.push(id);

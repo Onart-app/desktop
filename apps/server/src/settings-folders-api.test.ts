@@ -3,7 +3,7 @@
  * and a probe that stands for the disk. A call answers at once with the room on the drive and no size; the folder is
  * weighed in the background and the settings change announces it; an agent reads the same facts.
  */
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -80,5 +80,32 @@ describe('settings.openFolder', () => {
       'NOT_FOUND',
     );
     expect(opened).toEqual([gallery]);
+  });
+
+  it('opens the Onart folder that holds the models and the engines, and the engines folder', async () => {
+    const root = join(base, 'onart');
+    const [engines, models] = [join(root, 'engines'), join(root, 'models')];
+    const home = join(engines, 'comfy-v0.44.2-6203a06e');
+    mkdirSync(home, { recursive: true });
+    mkdirSync(models);
+    const dataDir = join(base, 'data');
+    mkdirSync(dataDir);
+    writeFileSync(
+      join(dataDir, 'config.json'),
+      JSON.stringify({ paths: { engine: home, models } }),
+    );
+    const opened: string[] = [];
+    const app = createApp(await loadConfig({ dataDir, port: 0 }), {
+      gpu: noGpu,
+      folderOpener: { open: (path) => Promise.resolve(void opened.push(path)) },
+    });
+    apps.push(app);
+    const lead = clientFor((await app.start()).url);
+
+    await lead.settings.openFolder({ path: root });
+    await lead.settings.openFolder({ path: engines });
+
+    expect(opened).toEqual([root, engines]);
+    expect((await refusalOf(lead.settings.openFolder({ path: base }))).code).toBe('NOT_FOUND');
   });
 });

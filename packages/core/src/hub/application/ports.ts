@@ -92,8 +92,17 @@ export interface HubImages {
   ): Promise<{ path: string; type: HubImageType | undefined }>;
 }
 
+/** How far the whole download of a repo is, as the queue states it: bytes read, bytes of every file queued in this run, and the percent. */
+export interface HubRun {
+  readonly received: number;
+  readonly total: number;
+  readonly percent: number;
+}
+
 /** What the download queue knows of a hub file that is not on disk yet (the server's chain; tests: a map). */
 export interface HubDownloads {
+  /** How far the whole download of a repo is, or `undefined` while none of its files is in the queue. A row says this figure as it is. */
+  runOf(repo: string): HubRun | undefined;
   /** `queued` or `downloading` for a file in the queue, else `undefined`. */
   stateOf(
     repo: string,

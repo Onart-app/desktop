@@ -12,7 +12,7 @@ import {
 import { crownMark } from '../../shared/ui/index.ts';
 import { repoSlot, rowSize } from './file-state.ts';
 import { runMarks } from './hub-view.ts';
-import { contextWord, optionWord } from './size.ts';
+import { contextWord } from './size.ts';
 
 import type { ListSlotContext } from './file-state.ts';
 
@@ -241,7 +241,7 @@ function modelFacts(model: LlmInstalled): CatalogFact[] {
           {
             icon: 'tune',
             text: w().web.entities.llm.installed.changed,
-            hint: w().web.entities.llm.row.paramsChanged(optionWord(model.effective.context)),
+            hint: w().web.entities.llm.row.paramsChanged(contextWord(model.effective.context)),
             slot: 6,
           } as const,
         ]

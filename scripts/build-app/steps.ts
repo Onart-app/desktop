@@ -21,6 +21,7 @@ import {
 import { basename, dirname, extname, join, relative } from 'node:path';
 
 import { PACKAGED_UV_EXE } from '../../apps/server/src/runtime-layout.ts';
+import { UV_PIN } from '../../packages/infra/src/engine/install/pins.ts';
 import { VC_RUNTIME_FILES } from '../../packages/infra/src/engine/install/vc-runtime.ts';
 
 import {
@@ -31,7 +32,6 @@ import {
   OUT_FOLDERS,
   SHARP_PACKAGES,
   SHARP_VERSION,
-  UV_PIN,
   isShipped,
   outDirProblem,
   repoPathNeedles,
@@ -39,7 +39,8 @@ import {
   storeNodeExe,
 } from './plan.ts';
 
-import type { BuildPlan, PinnedFile, UvPin } from './plan.ts';
+import type { PinnedFile, UvPin } from '../../packages/infra/src/engine/install/pins.ts';
+import type { BuildPlan } from './plan.ts';
 
 /** sha256 of a file, streamed (`node.exe` is about 100 MB). */
 export const sha256Of = async (file: string): Promise<string> => {

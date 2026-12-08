@@ -1,8 +1,8 @@
-import type { DataFolderRefusalReason, Look } from '@onart/contracts';
+import type { Look } from '@onart/contracts';
 
-/** What a folder is picked for through the bridge: the settings' `paths.gallery`, `paths.models` and `paths.engine`, the app's `data` folder, its `root`, a `project`'s folder and a workspace's storage `place`. */
+/** What a folder is picked for through the bridge: the settings' `paths.gallery`, `paths.models` and `paths.engine`, the app's `root`, a `project`'s folder and a workspace's storage `place`. */
 export type ShellFolderPurpose =
-  'gallery' | 'models' | 'engine' | 'data' | 'root' | 'project' | 'place' | 'transfer';
+  'gallery' | 'models' | 'engine' | 'root' | 'project' | 'place' | 'transfer';
 
 /** What a file is picked for through the bridge: the `.zip` of a settings or gallery import. */
 export type ShellFilePurpose = 'transfer';
@@ -29,37 +29,12 @@ export interface ShellAutostart {
   readonly enabled: boolean;
 }
 
-/** The app's data folder as the shell runs with it; `changeable` is false in a dev run and with `--data-dir`. */
-export interface ShellDataFolder {
-  readonly path: string;
-  readonly changeable: boolean;
-  /** The root whose `data` folder this is, which the first run's «Тека Onart» row names and changes; null where the shell has none to change. */
-  readonly root: string | null;
-}
-
-/** Why `setDataFolder` did nothing; `why` carries the server's typed refusal with `reason: 'refused'`. */
-export type ShellDataFolderFailure =
-  'forbidden' | 'invalid' | 'unavailable' | 'refused' | 'busy' | 'failed';
-
-/** What `setDataFolder` answers; on success the studio of the new folder already serves this window. */
-export type ShellDataFolderAnswer =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly reason: ShellDataFolderFailure;
-      readonly why?: DataFolderRefusalReason;
-    };
-
-/** The bridge of a shell that also owns the program's own settings: autostart and the data folder. */
+/** The bridge of a shell that also owns the program's own settings: autostart. */
 export interface AppShellBridge extends ShellBridge {
   /** Whether Windows starts the app at login. */
   getAutostart(): Promise<ShellAutostart>;
   /** Writes autostart, reads it back and answers what Windows has. */
   setAutostart(on: boolean): Promise<ShellAutostart>;
-  /** The data folder in use and whether it can be changed. */
-  getDataFolder(): Promise<ShellDataFolder>;
-  /** Judges the folder again and has the studio serve it in the same window and process, then writes the pointer; nothing is moved. */
-  setDataFolder(path: string): Promise<ShellDataFolderAnswer>;
 }
 
 /** What the page may ask of its frameless window: `close` is the window's normal close (the user's window hides to the tray, an app instance quits); `raise` brings it to the front (an agent's `onart window open`). */
@@ -176,7 +151,7 @@ const FILE_CALLS = ['pickFile'] as const;
 const CAPTURE_CALLS = ['setCaptureGuard'] as const;
 const LOOK_CALLS = ['setLook', 'onLook'] as const;
 const ZOOM_CALLS = ['getZoom', 'zoomAction', 'onZoom'] as const;
-const APP_CALLS = ['getAutostart', 'setAutostart', 'getDataFolder', 'setDataFolder'] as const;
+const APP_CALLS = ['getAutostart', 'setAutostart'] as const;
 const WINDOW_CALLS = ['windowAction', 'getWindowState', 'onWindowState'] as const;
 const QUESTION_CALLS = ['onQuestion', 'answerQuestion'] as const;
 

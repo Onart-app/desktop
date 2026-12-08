@@ -20,6 +20,8 @@ export interface FakeOpenAi {
   answer: string;
   /** The ids `/models` lists. */
   models: string[];
+  /** When set, every `/v1` call without `Authorization: Bearer <takes>` is answered 401 in OpenAI's error shape (a server that takes one key). */
+  takes?: string | undefined;
   /** When set, `GET /props` (llama.cpp's report) answers these as its `default_generation_settings`; else it is a 404. */
   props?: Record<string, number> | undefined;
   /** When set, `/chat/completions` answers this status with this message in OpenAI's error shape (llama-server without a projector). */
@@ -34,8 +36,8 @@ export interface FakeOpenAi {
 }
 
 /**
- * Answers a `/chat/completions` request: at once with the single `stop` choice, or, while `holdChat` is set,
- * when `releaseChats()` runs; a client that drops the request first is counted in `abortedChats`.
+ * Answers a `/chat/completions` request: with the failure `failChat` names, else at once with the single `stop` choice, or, while
+ * `holdChat` is set, when `releaseChats()` runs; a client that drops the request first is counted in `abortedChats`.
  */
 const replyChat = (
   fake: FakeOpenAi,
@@ -43,6 +45,10 @@ const replyChat = (
   response: ServerResponse,
   send: (status: number, body: unknown) => void,
 ): void => {
+  if (fake.failChat !== undefined) {
+    send(fake.failChat.status, { error: { message: fake.failChat.message } });
+    return;
+  }
   const answer = (): void => {
     send(200, {
       choices: [
@@ -66,19 +72,24 @@ const replyChat = (
   });
 };
 
+/** Whether a server that takes one key (`takes`) refuses the call at `url` with `authorization`. */
+const refusesKey = (fake: FakeOpenAi, url: string, authorization: string | undefined): boolean =>
+  fake.takes !== undefined && url.startsWith('/v1/') && authorization !== `Bearer ${fake.takes}`;
+
 /**
  * Starts a server that speaks the two OpenAI endpoints the studio uses: `GET /v1/models` and
  * `POST /v1/chat/completions` (always a single `stop` choice holding `answer`); any other path
  * is a 404 in OpenAI's error shape.
  */
 export const startFakeOpenAi = async (
-  init: { answer?: string; models?: string[] } = {},
+  init: { answer?: string; models?: string[]; takes?: string } = {},
 ): Promise<FakeOpenAi> => {
   const fake: FakeOpenAi = {
     baseUrl: '',
     requests: [],
     answer: init.answer ?? '',
     models: init.models ?? [],
+    takes: init.takes,
     holdChat: false,
     abortedChats: 0,
     releaseChats: () => undefined,
@@ -106,15 +117,13 @@ export const startFakeOpenAi = async (
         response.writeHead(status, { 'content-type': 'application/json' });
         response.end(JSON.stringify(body));
       };
-      if (request.method === 'GET' && url === '/v1/models') {
+      if (refusesKey(fake, url, request.headers.authorization)) {
+        send(401, { error: { message: 'Incorrect API key provided' } });
+      } else if (request.method === 'GET' && url === '/v1/models') {
         send(200, { object: 'list', data: fake.models.map((id) => ({ id, object: 'model' })) });
       } else if (request.method === 'GET' && url === '/props' && fake.props !== undefined) {
         send(200, { default_generation_settings: fake.props });
       } else if (request.method === 'POST' && url === '/v1/chat/completions') {
-        if (fake.failChat !== undefined) {
-          send(fake.failChat.status, { error: { message: fake.failChat.message } });
-          return;
-        }
         replyChat(fake, held, response, send);
       } else {
         send(404, { error: { message: `no route ${url}` } });

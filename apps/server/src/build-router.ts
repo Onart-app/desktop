@@ -1,5 +1,4 @@
 import {
-  anonymousWorkspaceIds,
   conflictRefusal,
   makeCancelJobs,
   makeClearQueue,
@@ -23,14 +22,10 @@ import {
   makeStartEngines,
   makeStreamEvents,
 } from '@onart/core';
-import { DOOR_REFUSAL, pathPairFromWindows, STUDIO_AT_WORK } from '@onart/contracts';
+import { DOOR_REFUSAL, pathPairFromWindows } from '@onart/contracts';
 import { randomIds, systemClock } from '@onart/infra';
 
 import { dataKeyOf } from './data-key.ts';
-import { makeDataFolderCheck } from './data-folder-check.ts';
-import { makeSwitchDataFolder } from './data-folder-switch.ts';
-import { workReason } from './environment.ts';
-import { chainDownloads } from './model-download-queue.ts';
 import { buildOpenFolder } from './open-folder.ts';
 import { makeReadAgentSkill, withAgentPaths } from './agent-skill.ts';
 import {
@@ -66,57 +61,6 @@ import type { RouterContext } from './router-context.ts';
 import type { BuiltRouterDeps, RouterDeps } from './rpc/router.ts';
 import type { Health, ModelId } from '@onart/contracts';
 import type { FollowRefs, SkipJob, UploadAsset } from '@onart/core';
-
-/**
- * `settings.dataFolderCheck`: the judge over the live config and the engine home the studio started with; refused while the
- * anonymous session lives.
- */
-const buildDataFolderCheck = ({
-  settings,
-  layout,
-  stores,
-}: Pick<RouterContext, 'settings' | 'layout' | 'stores'>) =>
-  makeDataFolderCheck({
-    config: settings.config,
-    engineHome: () => settings.pathsInForce().engine,
-    layout,
-    sessionLive: () => anonymousWorkspaceIds(stores.workspaces.list()).size > 0,
-  });
-
-/**
- * `system.switchDataFolder`: the judge again, then a refusal while a job, a helper call, an install or a download is under way, then
- * the switch `createApp` holds.
- */
-const buildSwitchDataFolder = (
-  context: Pick<
-    RouterContext,
-    | 'settings'
-    | 'layout'
-    | 'stores'
-    | 'setup'
-    | 'scheduler'
-    | 'modelFiles'
-    | 'loraHub'
-    | 'llmHub'
-    | 'helperHub'
-    | 'switchDataFolder'
-  >,
-) =>
-  makeSwitchDataFolder({
-    check: buildDataFolderCheck(context),
-    workReason: () =>
-      workReason(context.setup, context.scheduler) ??
-      (chainDownloads(context).length > 0 ? STUDIO_AT_WORK : undefined),
-    switchTo: context.switchDataFolder,
-  });
-
-/** The two ways the studio leaves the folder it stands on: `system.shutdown` and `system.switchDataFolder`. */
-const buildStops = (
-  context: Parameters<typeof buildShutdown>[0] & Parameters<typeof buildSwitchDataFolder>[0],
-): Pick<RouterDeps, 'shutdown' | 'switchDataFolder'> => ({
-  shutdown: buildShutdown(context),
-  switchDataFolder: buildSwitchDataFolder(context),
-});
 
 /** A picture of another project follows the user into the project it is used in as an asset, through the user's own upload. */
 const buildFollowRefs = (
@@ -269,9 +213,11 @@ const buildModelRoutes = (
   | 'endedDownloads'
   | 'loraHub'
   | 'helperHub'
+  | 'actDownloads'
   | 'deletion'
   | 'revealFile'
 > => ({
+  actDownloads: context.actDownloads,
   listModels: buildListModels({
     adapters: context.adapters,
     presence: (manifest) => context.modelFiles.presence(manifest),
@@ -395,7 +341,7 @@ export const buildRouter = (context: RouterContext): BuiltRouterDeps => {
     health: buildHealth(layout, context.config),
     getSystemStatus: buildStatus(context),
     readHardware: freshReport(context.gpu, context.hardware),
-    ...buildStops(context),
+    shutdown: buildShutdown(context),
     memory: context.modelMemory,
     stopEngines: scheduler.stopEngines,
     startEngines: makeStartEngines({ registry: context.setup.registry, scheduler }),
@@ -441,7 +387,6 @@ export const buildRouter = (context: RouterContext): BuiltRouterDeps => {
     cloudCheck: (input, signal) =>
       checkConnection(context.settings.config(), input, signal ?? new AbortController().signal),
     folders: context.folders,
-    dataFolderCheck: buildDataFolderCheck(context),
     openSettingsFolder: buildOpenFolder(context),
     ...buildLlmRoutes(context),
     agentSection: buildAgentSection(context),

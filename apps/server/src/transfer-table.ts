@@ -36,7 +36,12 @@ const SECTIONS: Sections = {
   engine: { carry: 'settings', local: ['flags'] },
   // which profile each workspace uses is bound to this studio's workspace ids
   prompts: { carry: 'settings', local: ['assign'] },
-  llm: { carry: 'settings', secrets: ['apiKey'], local: ['launch', 'flags'] },
+  // an assistant server holds its key, so the servers (and which of them is in use) go only with the keys
+  llm: {
+    carry: 'settings',
+    secrets: ['apiKey', 'servers', 'serversMade', 'active'],
+    local: ['launch', 'flags'],
+  },
   paths: { carry: 'pc', why: 'the folders of this PC' },
   network: { carry: 'pc', why: "whether this PC's studio is open to other devices" },
   devices: {

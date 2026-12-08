@@ -168,14 +168,15 @@ export interface LlmRuntime {
   /**
    * Stops the server (its process ends, the state reads `stopping` until it is gone). Cancels a load that is
    * queued or starting first.
-   * @throws {AppError} `CONFLICT` with `details.reason` `in-use` while a call to the helper is running.
+   * @throws {AppError} `CONFLICT` with `details.reason` `in-use` while a call to the helper is in its turn (from its first step: the check, the
+   *   start of the server, the run), so a delete of the model's file is refused `busy` instead of racing the call.
    */
   unload(): Promise<void>;
   /**
    * Parks the server: stops it to give its VRAM to a frame and remembers that, so the next call starts it
-   * again by itself, in both modes. Refuses while a call runs. Ends with a load, an explicit {@link LlmRuntime.unload}, a
+   * again by itself, in both modes. Refuses while a call is in its turn. Ends with a load, an explicit {@link LlmRuntime.unload}, a
    * crash, a restart ({@link LlmLoadOptions.restart}) and {@link LlmRuntime.stop}.
-   * @throws {AppError} `CONFLICT` with `details.reason` `in-use` while a call to the helper is running.
+   * @throws {AppError} `CONFLICT` with `details.reason` `in-use` while a call to the helper is in its turn.
    */
   park(): Promise<void>;
   /**

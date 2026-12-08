@@ -8,8 +8,9 @@ export {
   missText,
   pastedFile,
   prefilter,
+  refinedMiss,
 } from './image-files.ts';
-export type { ImportMiss } from './image-files.ts';
+export type { ImportMiss, MissedFile } from './image-files.ts';
 export {
   ADULT_WORDS,
   chosenOf,
@@ -76,8 +77,6 @@ export type {
   QuestionShellBridge,
   ShellAnswer,
   ShellAutostart,
-  ShellDataFolder,
-  ShellDataFolderAnswer,
   ShellPushSource,
   ShellQuestion,
   ShellZoom,
@@ -88,6 +87,7 @@ export type {
 export type { DragKind } from './frame-drag.ts';
 export { assetFileUrl, frameFileUrl } from './frame-url.ts';
 export { conflictLine } from './conflict-lines.ts';
+export { invalidFolderLine, pathReasonLine } from './path-wording.ts';
 export { useDownloadNotes } from './download-notes.ts';
 export { useHubCard } from './hub-card.ts';
 export { hubImageUrl, ownerPictureUrl } from './hub-image-url.ts';
@@ -141,8 +141,9 @@ export {
   NO_SLOT,
   refusedBy,
   repoDownloadWord,
+  repoRunSlot,
 } from './hub-slot.ts';
-export type { SlotContext, SlotView } from './hub-slot.ts';
+export type { SlotContext, SlotView, StarterProgress } from './hub-slot.ts';
 export {
   bytesHere,
   drawnRow,
@@ -201,7 +202,7 @@ export {
   formatSeconds,
   groupDigits,
 } from './format.ts';
-export { saveTextFile } from './save-file.ts';
+export { saveTextFile, startDownload } from './save-file.ts';
 export { PORT_WORDS, judgePort, portFieldListeners, portText, usePortField } from './port-field.ts';
 export type { PortCheck } from './port-field.ts';
 export { isLoopbackHost } from './host.ts';
@@ -291,6 +292,7 @@ export { SHORTCUT_GROUPS, SHORTCUT_TABS } from './shortcut-tabs.ts';
 export type { ShortcutHandler } from './shortcut-tabs.ts';
 export { noteKeyUsed, useKeysUsed } from './used-keys.ts';
 export { bytesOf, percentOfBytes } from './download-bytes.ts';
+export { fractionPercent } from './percent.ts';
 export { useAltHeld, useShiftHeld } from './shift-state.ts';
 export { keepFocusOnPress } from './keep-focus.ts';
 export {
@@ -363,7 +365,18 @@ export type { PressPoint } from './use-long-press.ts';
 export { useMenuAsk } from './use-menu-ask.ts';
 export { sendThrough, useHubStatusRow } from './use-hub-status-row.ts';
 export { newLlmTaskId } from './task-id.ts';
-export { createOnartIntro } from './motion/index.ts';
+export {
+  createOnartIntro,
+  POSTCARD_HOLD,
+  POSTCARD_MOVE,
+  postcardFrame,
+  usePlayClock,
+  useSway,
+} from './motion/index.ts';
+export type { PostcardFrame, Sway } from './motion/index.ts';
+export { decodeImage, softPicture } from './soft-picture.ts';
+export { useSvgRefs } from './use-svg-refs.ts';
+export type { SoftOptions } from './soft-picture.ts';
 export { allSettledBounded } from './settled.ts';
 export { chunks } from './chunks.ts';
 export { useEdgeScroll } from './edge-scroll.ts';

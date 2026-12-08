@@ -9,7 +9,7 @@ export {
   writeFakeEngineHome,
 } from './engine/install/fake-machine.ts';
 export type { FakeMachineOptions, Sandbox } from './engine/install/fake-machine.ts';
-export { fakeFetch } from './engine/install/fake-archive.ts';
+export { fakeFetch, withFakeArchives } from './engine/install/fake-archive.ts';
 export { makeSampleImage } from './files/sample-images.ts';
 // The fake of fal's queue API and CDN, for the engine's tests and the server's scene.
 export { startFakeFal } from './remote/testing/fake-fal-server.ts';

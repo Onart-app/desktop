@@ -12,6 +12,7 @@ import { uk } from '../../packages/i18n/src/uk/index.ts';
 
 import { NSIS_INCLUDE } from './guards.ts';
 import {
+  FOLDERS_PAGE,
   REQUIREMENTS_PAGE,
   UNINSTALL_SCRIPTS,
   UTF8_BOM,
@@ -36,6 +37,8 @@ import {
   pnpmVersion,
   watchedDirs,
 } from './plan.ts';
+import { longestOnartFolder, WINDOWS_FOLDER_LIMIT } from './packed-paths.ts';
+import { WINDOWS_PATH_LIMIT } from '../../packages/infra/src/engine/install/deepest-path.ts';
 
 const REPO = 'E:\\MyStudio';
 const plan = installerPlan(REPO, {
@@ -139,24 +142,13 @@ describe('builderConfig', () => {
     expect([nsis.installerIcon, nsis.uninstallerIcon]).toEqual([plan.iconFile, plan.iconFile]);
   });
 
-  it('gives the installer and the uninstaller the one band drawn from the master', () => {
+  it('gives the installer and the uninstaller the one band the build draws into its output folder', () => {
     const nsis = asRecord(config.nsis);
     expect([nsis.installerSidebar, nsis.uninstallerSidebar]).toEqual([
       plan.sidebarFile,
       plan.sidebarFile,
     ]);
-    const band = join(
-      import.meta.dirname,
-      '..',
-      '..',
-      'apps',
-      'web',
-      'public',
-      'icons',
-      'installer-sidebar.bmp',
-    );
-    expect(plan.sidebarFile.endsWith(join('icons', 'installer-sidebar.bmp'))).toBe(true);
-    expect(existsSync(band)).toBe(true);
+    expect(plan.sidebarFile).toBe(join(plan.outDir, 'installer-sidebar.bmp'));
   });
 
   it('copies the bundle folders into resources as they are, and only the stub into the archive', () => {
@@ -197,7 +189,8 @@ describe('builderConfig', () => {
     const nsis = asRecord(config.nsis);
     expect(nsis.perMachine).toBe(false);
     expect(nsis.oneClick).toBe(false);
-    expect(nsis.allowToChangeInstallationDirectory).toBe(true);
+    // no stock directory page: the folder page asks the Onart folder and the folder for engines and models
+    expect(nsis.allowToChangeInstallationDirectory).toBe(false);
     expect(nsis.deleteAppDataOnUninstall).toBe(false);
     expect(nsis.include).toBe(plan.includeFile);
     expect(nsis.createDesktopShortcut).toBe(false);
@@ -337,8 +330,23 @@ describe('the release version', () => {
   });
 });
 
+describe('the longest Onart folder', () => {
+  it('leaves room under <Onart folder>\\app\\ for the deepest file and the deepest folder within the Windows limits', () => {
+    const below = '\\app\\'.length;
+    const file = `resources\\server\\${'a'.repeat(100)}.js`;
+    expect(longestOnartFolder({ files: [file, 'Onart.exe'], folders: ['resources'] })).toBe(
+      WINDOWS_PATH_LIMIT - below - file.length,
+    );
+    // a folder deep enough leaves less room than any file: Windows makes a folder only up to a shorter limit
+    const folder = `resources\\${'b'.repeat(120)}`;
+    expect(longestOnartFolder({ files: [file], folders: [folder] })).toBe(
+      WINDOWS_FOLDER_LIMIT - below - folder.length,
+    );
+  });
+});
+
 describe('the requirements page', () => {
-  const include = includeContent();
+  const include = includeContent(150, 70);
   const config = builderConfig(plan);
   const pages = { uk: uk.installer.requirements, en: en.installer.requirements };
 
@@ -355,18 +363,23 @@ describe('the requirements page', () => {
       expect(asRecord(config.nsis).installerLanguages).toContain(id);
     }
     for (const [lcid, words] of [
-      [1033, en.installer.folder],
-      [1058, uk.installer.folder],
+      [1033, en.installer.folders],
+      [1058, uk.installer.folders],
     ] as const) {
-      expect(include).toContain(`LangString onartFolderText ${String(lcid)} "${words.text}"`);
+      expect(include).toContain(`LangString onartFoldersTitle ${String(lcid)} "${words.title}"`);
       expect(include).toContain(
-        `LangString onartFolderDestination ${String(lcid)} "${words.destination}"`,
+        `LangString onartFoldersFull ${String(lcid)} "${words.refusals.full}"`,
       );
     }
     expect(asRecord(config.nsis).installerLanguages).toEqual(['en_US', 'uk_UA']);
     expect(asRecord(config.nsis).unicode).toBe(true);
     expect(include).toContain(`!include "${NSIS_INCLUDE}"`);
     expect(include).toContain(`!include "${REQUIREMENTS_PAGE}"`);
+    expect(include).toContain(`!include "${FOLDERS_PAGE}"`);
+    // the names the static scripts take from the code are defined before they are included
+    expect(include.indexOf('!define ONART_PROGRAM_FOLDER "app"')).toBeLessThan(
+      include.indexOf(`!include "${NSIS_INCLUDE}"`),
+    );
     expect(nsisString('a "b" $c\nd')).toBe('a $\\"b$\\" $$c$\\r$\\nd');
   });
 

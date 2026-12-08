@@ -16,8 +16,8 @@ import {
 type ModalBoxSize =
   /** A sheet of rows, 720 px: the keys window. */
   | 'sheet'
-  /** One column, 544 px (480 px of content and the window's own padding): the first-run window. */
-  | 'column'
+  /** An open book, 976 px: a left page of 432 px and a right page of 544 px (480 px of content and the window's own padding); the right page alone on the phone: the first-run window. */
+  | 'book'
   /** The big window, 1200 × 1000 px less the gutters: the settings. */
   | 'wide'
   /** The whole area under the top bar, square-cornered: the settings on the phone. */
@@ -204,8 +204,9 @@ defineExpose({
 $gutter: space(6)
 // each size is a token of `variables.sass`, never wider than the area
 $sheet-w: min(size(keys-sheet-w), 100%)
-$column-w: min(size(first-run-w), 100%)
-$column-min-h: min(size(first-run-h), 100%)
+$page-w: min(size(first-run-w), 100%)
+$book-w: min(calc(#{size(about-w)} + #{size(first-run-w)}), 100%)
+$book-min-h: min(size(first-run-h), 100%)
 $wide-w: min(size(settings-w), 100%)
 $wide-h: min(size(settings-h), calc(100% - #{$gutter * 2}))
 
@@ -247,10 +248,13 @@ $wide-h: min(size(settings-h), calc(100% - #{$gutter * 2}))
 .c-modal-box__box_sheet
   width: $sheet-w
 
-// the first-run column; as high as the tallest state of a screen, so the box stands still while it changes
-.c-modal-box__box_column
-  width: $column-w
-  min-height: $column-min-h
+// the first-run book; as high as the tallest state of a screen, so the box stands still while it changes; its pages scroll inside
+.c-modal-box__box_book
+  width: $book-w
+  min-height: $book-min-h
+  overflow: hidden
+  +phone
+    width: $page-w
 
 // one size for every section, so switching sections never moves the window; the content fills it and scrolls inside
 .c-modal-box__box_wide

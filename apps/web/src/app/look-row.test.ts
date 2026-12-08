@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { language, setLanguage, w } from '../shared/i18n/index.ts';
-import { fakeAppStudio } from '../testing/app-studio.ts';
+import { fakeSettingsStudio } from '../testing/settings-studio.ts';
 import { until } from '../testing/until.ts';
 import { useAppHarness } from './app-harness.ts';
 import { click } from './gallery-harness.ts';
@@ -31,7 +31,7 @@ async function pickEntry(testid: string, name: string): Promise<void> {
 
 describe('the device’s look in «Застосунок»', () => {
   it('redraws the studio in English and back with a pick of the language, and wears the theme with a pick of the theme, on a device with no shell', async () => {
-    await openSectionAt('/settings/app', 'settings-look', fakeAppStudio());
+    await openSectionAt('/settings/app', 'settings-look', fakeSettingsStudio());
     expect(onPage('[data-testid="look-language"]').textContent).toContain(
       w().web.widgets.cSettingsApp.look.language.label,
     );

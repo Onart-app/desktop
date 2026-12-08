@@ -6,7 +6,9 @@ import {
   engineEndedText,
   installFailed,
   useEnvironment,
+  useWaitingStart,
   useWizardStore,
+  wizardResumeStep,
   wizardSeen,
 } from '../entities/environment/index.ts';
 import { useSettings } from '../entities/settings/index.ts';
@@ -32,11 +34,12 @@ function installEnded(
 
 /**
  * What the app does about the engine environment by itself (the app root calls it once). The first studio load with
- * nothing installed (`not-installed` or `failed`) opens the first-run window on its engine screen (never while the switch «Локальна генерація» is off: the decision waits for the settings), on the PC only (a
- * loopback host; the width does not decide), until it is dismissed or finished in this browser profile. An install that
+ * nothing installed (`not-installed` or `failed`) opens the first-run window on its first screen (never while the switch «Локальна генерація» is off: the decision waits for the settings), on the PC only (a
+ * loopback host; the width does not decide), until it is dismissed or finished in this browser profile; a window closed for now (Esc, the backdrop) opens again on the screen it was on, whatever the engine. An install that
  * ends is a row in «Сповіщення» («Рушій встановлено: ComfyUI v0.44.2» or «Рушій оновлено: ComfyUI v0.40.0 → v0.44.2», or «Встановлення не вдалося» as a failure), whether or not the window or the
  * section «Локальний рушій» is on screen; while neither is, it is also a toast, each with «Показати», which opens that section (where a
- * failure is explained and the install repeated); on screen the state change itself is the feedback.
+ * failure is explained and the install repeated); on screen the state change itself is the feedback. It also starts the download or update
+ * that was pressed while the other engine installed (`useEngineQueue`), once that run is over.
  */
 export function useEnvironmentWatch(): void {
   const route = useRoute();
@@ -52,16 +55,18 @@ export function useEnvironmentWatch(): void {
    */
   function decide(status: EnvironmentStatus, here: string): void {
     decided = true;
+    // a window closed for now opens again on the screen it was on, whatever the engine; else a first start with no engine opens its first screen
+    const resume = wizardResumeStep();
     if (
-      engineMissing(status) &&
-      settings.data.value?.engine?.local !== false &&
+      (resume !== null ||
+        (engineMissing(status) && settings.data.value?.engine?.local !== false)) &&
       !wizardSeen() &&
       isLoopbackHost(window.location.hostname) &&
       SETTLED_STUDIO_ROUTES.has(here) &&
       // a load that began on a settings link is no first studio load: the link wins
       typeof route.query.settings !== 'string'
     ) {
-      wizard.show('engine');
+      wizard.show(resume ?? 'local');
     }
   }
 
@@ -88,4 +93,7 @@ export function useEnvironmentWatch(): void {
     },
     { immediate: true },
   );
+
+  // a download or an update pressed while the other engine installed starts when that run is over, on whichever screen he is
+  useWaitingStart();
 }

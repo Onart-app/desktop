@@ -3,13 +3,15 @@
  * entries are the families (`LOCAL_SEED`, as in the `local` scene), so a repo's file reads as a family from its made-up header: a whole SDXL-like
  * finetune and an 18+ one, a bare FLUX-like finetune with two files, a whole one of no family (the generic graph), a bare one of none (a family to
  * choose), a gated repo, and, for a search, what cannot run: a text encoder, a quant layout the engine cannot read, a GGUF and a Diffusers pipeline. A LoRA is listed
- * by the fake too, and left out by the studio. Sizes are listed, not real: a repo's files are small.
+ * by the fake too, and left out by the studio. Sizes are listed, not real: a repo's files are small. Two repos are served whole and install by one press:
+ * the Pocket SDXL finetune and the bare FLUX one, whose parts (`hub-diffusion-seed.ts`) are small files too; the others' listed sizes are not their bytes, so their download fails.
  */
 import { makeSampleImage } from '@onart/infra/testing';
 import { ggufBytes } from '@onart/core/testing';
 import { waitFor } from '@onart/contracts/testing';
 
 import { safetensorsBytes } from '../safetensors.ts';
+import { HUB_DIFFUSION_BLOBS } from './hub-diffusion-seed.ts';
 import { bare, encoder, torchao, whole } from './local-scene.ts';
 
 import type { FakeRepo } from '../fake-hf.ts';
@@ -73,8 +75,8 @@ export const POCKET_REPO = 'pocketlab/Pocket-Finetune-XL';
 export const POCKET_FILE = 'pocket-finetune-xl.safetensors';
 
 /** One model file of a repo whose listed size is its real one: the downloader can fetch it whole. */
-const served = (header: unknown): { bytes: Buffer; size: number } => {
-  const bytes = safetensorsBytes(header, 'weights'.repeat(500));
+const served = (header: unknown, fill = 'weights'): { bytes: Buffer; size: number } => {
+  const bytes = safetensorsBytes(header, fill.repeat(500));
   return { bytes, size: bytes.length };
 };
 
@@ -112,9 +114,10 @@ const SPECS: readonly RepoSpec[] = [
       license: 'other',
       tags: [TAG, FLUX],
       readme: '# Flux Finetune Pro\n\nA FLUX.1 dev finetune. Two files: fp8 and bf16.\n',
+      // served whole, like the Pocket finetune's: the press installs it with the family's parts (the VAE and the two text encoders)
       files: {
-        'flux-finetune-pro-fp8.safetensors': weights(bare(2), 11.9),
-        'flux-finetune-pro-bf16.safetensors': weights(bare(2), 23.8),
+        'flux-finetune-pro-fp8.safetensors': served(bare(2), 'fp8 weights'),
+        'flux-finetune-pro-bf16.safetensors': served(bare(2), 'bf16 weights'),
       },
     },
     42,
@@ -247,6 +250,10 @@ export const hubDiffusionScene = async (world: World): Promise<void> => {
   // the downloader serves their files whole: the one repo whose listed size is its real one installs
   for (const repo of repos) {
     world.repoFiles.set(repo.id, { ...repo.files });
+  }
+  // the files of the FLUX.1 dev family (the parts of the Flux finetune), pinned small in the scene's seed, are served by the model host
+  for (const blob of HUB_DIFFUSION_BLOBS) {
+    world.blobs.set(blob.name, blob);
   }
   await waitFor(
     async () => {

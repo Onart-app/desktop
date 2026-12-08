@@ -70,6 +70,10 @@ export interface Options {
   offloadRefused?: boolean;
   /** The size and the VRAM now of each part a job uses (default: weightless parts). */
   partMb?: { sizeMb: number; vramMb: number; placement?: 'vram' | 'ram' | 'auto' };
+  /** The figures of a part by its key, over `partMb`. */
+  partsMb?: Record<MemoryPartKey, { sizeMb: number; vramMb: number }>;
+  /** The engine's own VRAM (its context and our parts in it); the rest of the used VRAM is other programs'. */
+  engineMb?: number;
 }
 
 /** One engine part of a model: a diffusion model's file, held under `<model>:0000000000000001` until a test takes it out. */
@@ -146,6 +150,8 @@ const memoryOf = (
     llmParkable: options.llmParkable,
     gpuTotalMb: options.gpuTotalMb,
     partMb: options.partMb,
+    partsMb: options.partsMb,
+    engineMb: options.engineMb,
     offloadRefused: options.offloadRefused,
     gpuFreeMb: () => probe.reading?.freeMb ?? null,
   });

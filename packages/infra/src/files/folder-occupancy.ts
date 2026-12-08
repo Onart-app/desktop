@@ -1,5 +1,7 @@
 import { lstatSync, readdirSync } from 'node:fs';
 
+import { OWNED_FOLDER_FILE } from './owned-folder.ts';
+
 /**
  * Whether a new project's folder may not be `folder`, since a workspace's own place may be a folder of the user's: a
  * file or a link stands there, or a folder that holds anything or cannot be read. Only a name with nothing on it is free, and
@@ -17,7 +19,8 @@ export const isFolderOccupied = (folder: string): boolean => {
     return true;
   }
   try {
-    return readdirSync(folder).length > 0;
+    // Onart's own marker is no thing of the user's: a folder that holds only it is free
+    return readdirSync(folder).some((name) => name !== OWNED_FOLDER_FILE);
   } catch {
     // EPERM / EACCES: a folder that hides its content may hold anything of the user's
     return true;

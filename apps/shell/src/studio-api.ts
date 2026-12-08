@@ -9,8 +9,8 @@ import {
 import { createORPCClient, ORPCError } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 
-import type { MakeWayAnswer, StudioApiPort, SwitchAnswer, UpdateStop } from './ports.ts';
-import type { ApiContract, DataFolderRefusalReason, UpdateAct } from '@onart/contracts';
+import type { MakeWayAnswer, StudioApiPort, UpdateStop } from './ports.ts';
+import type { ApiContract, UpdateAct } from '@onart/contracts';
 import type { ContractRouterClient } from '@orpc/contract';
 
 /** The menu waits this long for `system.status` before it shows the server as not answering. */
@@ -19,42 +19,6 @@ const STATUS_TIMEOUT_MS = 2000;
 const ACT_TIMEOUT_MS = 15_000;
 /** `frames.get` for a drag or a reveal: a local read, so a short wait. */
 const FRAME_TIMEOUT_MS = 5000;
-/** `settings.dataFolderCheck` reads a `studio.db`, so it gets a few seconds. */
-const DATA_FOLDER_TIMEOUT_MS = 10_000;
-
-/** The switch stops the old folder's work (up to the launcher's whole stop) and opens the new one. */
-const SWITCH_TIMEOUT_MS = 120_000;
-
-/** What `system.switchDataFolder` came to: taken, or why not (busy, the judge's refusal, the old folder back), or no answer. */
-const switchAnswer = async (call: () => Promise<unknown>): Promise<SwitchAnswer> => {
-  try {
-    await call();
-    return { ok: true };
-  } catch (error) {
-    return switchRefusal(error);
-  }
-};
-
-/**
- * What a failed `system.switchDataFolder` says. Only the server's typed answers tell which folder is in force; anything else (a
- * timeout, a dropped connection, the 503 of a studio still moving) is `unanswered`, and the switch asks the server what it serves.
- */
-const switchRefusal = (error: unknown): SwitchAnswer => {
-  if (!(error instanceof ORPCError)) return { ok: false, reason: 'unanswered' };
-  const data = (error.data ?? {}) as { reason?: unknown; why?: unknown };
-  if (error.code === 'CONFLICT' && data.reason === 'busy') return { ok: false, reason: 'busy' };
-  if (error.code === 'INVALID_INPUT' && data.reason === 'invalid') {
-    return {
-      ok: false,
-      reason: 'invalid',
-      ...(typeof data.why === 'string' ? { why: data.why as DataFolderRefusalReason } : {}),
-    };
-  }
-  return error.code === 'INTERNAL' && data.reason === 'failed'
-    ? { ok: false, reason: 'failed' }
-    : { ok: false, reason: 'unanswered' };
-};
-
 /** Why a studio's `stopping` act is stopping: the other copy's ask, or the installer it names; undefined for neither. */
 const stopOf = (act: Extract<UpdateAct, { state: 'stopping' }>): UpdateStop | undefined => {
   if (act.reason === 'other-copy') return { kind: 'other-copy' };
@@ -100,24 +64,6 @@ const stopCalls = (
     ),
 });
 
-/** The data folder's two calls: the judge's verdict on a folder and the switch to it. */
-const dataFolderCalls = (
-  client: ContractRouterClient<ApiContract>,
-): Pick<StudioApiPort, 'dataFolderCheck' | 'switchDataFolder'> => ({
-  dataFolderCheck: (path) =>
-    client.settings.dataFolderCheck(
-      { path },
-      { signal: AbortSignal.timeout(DATA_FOLDER_TIMEOUT_MS) },
-    ),
-  switchDataFolder: (dataDir) =>
-    switchAnswer(() =>
-      client.system.switchDataFolder(
-        { dataDir },
-        { signal: AbortSignal.timeout(SWITCH_TIMEOUT_MS) },
-      ),
-    ),
-});
-
 /** What `call` answers, or undefined when the studio does not (every failure of a read that only warns is «no answer»). */
 const noAnswer = async <T>(call: () => Promise<T>): Promise<T | undefined> => {
   try {
@@ -134,8 +80,7 @@ const noAnswer = async <T>(call: () => Promise<T>): Promise<T | undefined> => {
  * (`anonymous.status`, the look routes' door) and `memory` (`memory.status`, the tray's rows) turn every failure
  * into «no answer»;
  * `loadChosen` and `unloadAll` (`memory.load` / `memory.unload`) let a rejection reach the caller. `framePath` answers
- * undefined for `NOT_FOUND` and lets every other failure reach the caller; `dataFolderCheck` is the data folder's
- * verdict. Every call has its own time limit.
+ * undefined for `NOT_FOUND` and lets every other failure reach the caller. Every call has its own time limit.
  */
 export const orpcStudioApi = (origin: () => string): StudioApiPort => {
   const client: ContractRouterClient<ApiContract> = createORPCClient(
@@ -206,6 +151,5 @@ export const orpcStudioApi = (origin: () => string): StudioApiPort => {
       }
     },
     ...stopCalls(client),
-    ...dataFolderCalls(client),
   };
 };

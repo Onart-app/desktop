@@ -1,6 +1,7 @@
 import { LLM_SAMPLING_RANGES } from '@onart/contracts';
 
 import { w } from '../../shared/i18n/index.ts';
+import { TOKENS_PER_K } from './size.ts';
 
 import type { LlmContext, LlmProfileId } from '@onart/contracts';
 
@@ -49,9 +50,6 @@ export function profileNote(profile: LlmProfileId): string {
   const t = w().web.entities.llm.params;
   return family === '' ? t.recommendedGeneral : t.recommendedFor(family);
 }
-
-/** Tokens in one «k» of the context slider: 8192 is «8k» (`optionWord`). */
-const TOKENS_PER_K = 1024;
 
 /**
  * The «Контекст» slider of a model: it rests only on the sizes the card offers (`LlmInstalled.contexts`: 4k doubling up to the model's own

@@ -99,6 +99,12 @@ const scope = useProjectScope();
 // the anonymous session: frames are kept by moving them into a project, and there is no Explorer to show them in
 const anonymous = useScopeAnonymous();
 /** The project a file drop lands in, as the window names it (the session's project and a seed read the tree's word). */
+/** The loading skeleton's cell: a row high and one and a half rows wide. */
+const ghost = computed(() => ({
+  height: `${String(view.rowHeight)}px`,
+  width: `${String(view.rowHeight * 1.5)}px`,
+}));
+
 const dropSub = computed(() =>
   scope.project.value === null ? undefined : projectName(scope.project.value),
 );
@@ -453,7 +459,7 @@ onBeforeUnmount(() => {
         <div
           v-else-if="data.loading.value && sections.length === 0"
           class="c-gallery__skeleton"
-          :style="{ '--ghost-h': `${view.rowHeight}px`, '--ghost-w': `${view.rowHeight * 1.5}px` }"
+          :style="{ '--ghost-h': ghost.height, '--ghost-w': ghost.width }"
           aria-hidden="true"
         >
           <span v-for="n in GHOSTS" :key="n" class="c-gallery__ghost" />

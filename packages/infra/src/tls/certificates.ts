@@ -85,12 +85,15 @@ const serialNumber = (): Buffer => {
   return bytes;
 };
 
+/** Whether `name` can stand in a certificate as a DNS name (lower-case letters, digits, dots and hyphens); a leaf refuses any other. */
+export const isDnsName = (name: string): boolean => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(name);
+
 /** One entry of subjectAltName: an IPv4 address as an iPAddress, anything else as a dNSName. */
 const generalName = (name: string): Buffer => {
   if (isIPv4(name)) {
     return implicit(7, Buffer.from(name.split('.').map(Number)));
   }
-  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(name)) {
+  if (!isDnsName(name)) {
     throw new AppError('INVALID_INPUT', `"${name}" is not an IPv4 address or a DNS name`);
   }
   return implicit(2, Buffer.from(name, 'ascii'));

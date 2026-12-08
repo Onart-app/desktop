@@ -18,7 +18,7 @@ import { BRIDGE_CHANNELS, ZOOM_ACTIONS } from './bridge.ts';
 import { NO_CAPTURE_GUARD } from './capture-guard.ts';
 import { isTrustedSender } from './guards.ts';
 
-import type { BridgeAnswer, DataFolderAnswer, DataFolderInfo } from './bridge.ts';
+import type { BridgeAnswer } from './bridge.ts';
 import type { CaptureGuard } from './capture-guard.ts';
 import type { Origins } from './guards.ts';
 import type { ShellLook } from './look.ts';
@@ -29,35 +29,9 @@ import type { WindowZoom } from './zoom.ts';
 /** The ports the bridge handlers use. */
 export type BridgePorts = Pick<ShellPorts, 'ipc' | 'app' | 'dialogs' | 'api' | 'loginItem'>;
 
-/** The data folder as the bridge offers it; `data-folder-switch.ts` builds it. */
-export interface DataFolderBridge {
-  /** The folder this run uses and whether it can be changed. */
-  readonly info: DataFolderInfo;
-  /** `setDataFolder(path)`: judges again, has the studio serve the folder in this window, then writes the pointer. */
-  set(raw: unknown): Promise<DataFolderAnswer>;
-}
-
-/** A run with no pointer to change (a dev run, a test): the page sees a folder it cannot change. */
-const UNAVAILABLE = (): Promise<DataFolderAnswer> =>
-  Promise.resolve({ ok: false, reason: 'unavailable' });
-const NO_DATA_FOLDER: DataFolderBridge = {
-  info: { path: '', changeable: false, root: null },
-  set: UNAVAILABLE,
-};
-
-/**
- * A run that reports its data folder but cannot change it (an app instance; it is pinned by `--data-dir`):
- * the page learns the folder in force, and the settings row stays hidden (`changeable: false`).
- */
-export const pinnedDataFolder = (path: string): DataFolderBridge => ({
-  info: { path, changeable: false, root: null },
-  set: UNAVAILABLE,
-});
-
 const FORBIDDEN: BridgeAnswer = { ok: false, reason: 'forbidden' };
 const INVALID: BridgeAnswer = { ok: false, reason: 'invalid' };
 const OK: BridgeAnswer = { ok: true };
-const DATA_FOLDER_FORBIDDEN: DataFolderAnswer = { ok: false, reason: 'forbidden' };
 
 /** The questions the shell asks through the page (the owner of the window answers for them). */
 export type QuestionBridge = Pick<WindowOwner, 'questionsReady' | 'answerQuestion'>;
@@ -166,16 +140,14 @@ const trustedBy =
 
 /**
  * Registers the bridge's asynchronous channels. A call from a frame outside `origin()` is answered `forbidden`
- * (`pickFolder`: null, autostart: unavailable, the data folder: not changeable) and does nothing; one from the studio
- * page runs its body in `bridge-actions.ts`. `dataFolder` is the shell's pointer switch (a run without one cannot change the folder);
- * `window` is what the window offers the page: `questions` hears the page saying it can ask and its answers, `zoom` is the
+ * (`pickFolder`: null, autostart: unavailable) and does nothing; one from the studio
+ * page runs its body in `bridge-actions.ts`. `window` is what the window offers the page: `questions` hears the page saying it can ask and its answers, `zoom` is the
  * window's zoom (a run without one answers that none is kept), `look` the look the page picks. The synchronous channels are
  * {@link registerSyncHandlers}.
  */
 export const registerChannelHandlers = (
   ports: BridgePorts,
   origin: () => Origins,
-  dataFolder: DataFolderBridge = NO_DATA_FOLDER,
   window: Pick<WindowBridges, 'questions' | 'zoom' | 'look'> = {},
 ): void => {
   const { questions = NO_QUESTIONS, zoom = NO_ZOOM, look } = window;
@@ -199,12 +171,6 @@ export const registerChannelHandlers = (
   ipc.handle(BRIDGE_CHANNELS.setAutostart, (caller, [on]) =>
     trusted(caller) ? setAutostart(loginItem, on) : AUTOSTART_UNAVAILABLE,
   );
-  ipc.handle(BRIDGE_CHANNELS.getDataFolder, (caller) =>
-    trusted(caller) ? dataFolder.info : NO_DATA_FOLDER.info,
-  );
-  ipc.handle(BRIDGE_CHANNELS.setDataFolder, (caller, [path]) =>
-    trusted(caller) ? dataFolder.set(path) : DATA_FOLDER_FORBIDDEN,
-  );
   registerQuestionHandlers(ipc, trusted, questions);
   registerZoomHandlers(ipc, trusted, zoom);
   registerLookHandlers(ipc, trusted, look);
@@ -217,9 +183,8 @@ export const registerChannelHandlers = (
 export const registerBridgeHandlers = (
   ports: BridgePorts,
   origin: () => Origins,
-  dataFolder: DataFolderBridge = NO_DATA_FOLDER,
   window: WindowBridges = {},
 ): void => {
   registerSyncHandlers(ports.ipc, origin, window);
-  registerChannelHandlers(ports, origin, dataFolder, window);
+  registerChannelHandlers(ports, origin, window);
 };

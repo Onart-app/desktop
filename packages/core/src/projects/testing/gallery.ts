@@ -32,6 +32,8 @@ export interface MemoryGalleryFiles extends GalleryFiles {
   failOn: string | undefined;
   /** The paths `copy` wrote, in order. */
   readonly written: string[];
+  /** The folders `makeTarget` was asked to make, in order. */
+  readonly made: string[];
   /** The text at a path (any case), or undefined. */
   read(path: string): string | undefined;
   /** Puts a file on the disk. */
@@ -99,6 +101,7 @@ export const makeMemoryGalleryFiles = (
     free: Number.MAX_SAFE_INTEGER,
     failOn: undefined,
     written: [],
+    made: [],
     read: (path) => disk.get(key(path))?.text,
     put,
     remove: (path) => {
@@ -135,6 +138,10 @@ export const makeMemoryGalleryFiles = (
       put(target, producedText(files, source, options.rewrite));
       files.written.push(target);
       return Promise.resolve('copied');
+    },
+    makeTarget: (folder) => {
+      files.made.push(folder);
+      return Promise.resolve();
     },
   };
   return files;

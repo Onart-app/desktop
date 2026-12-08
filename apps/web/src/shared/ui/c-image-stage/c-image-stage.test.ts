@@ -77,6 +77,19 @@ describe('c-image-stage', () => {
     expect(scale(wrapper)).toBeGreaterThan(0.46);
   });
 
+  it('tells the drawn scale at fit and goes down to 100 % from the larger fit of a small frame', async () => {
+    const { wrapper } = await open({ size: { width: 400, height: 200 } });
+    const fit = scale(wrapper);
+    expect(fit).toBeGreaterThan(1);
+    expect(find(wrapper, 'preview-level').text().replace(/\D/g, '')).toBe(
+      String(Math.round(fit * 100)),
+    );
+    wrapper.vm.command('actual');
+    await nextTick();
+    expect(scale(wrapper)).toBe(1);
+    expect(find(wrapper, 'preview-level').exists()).toBe(false);
+  });
+
   it('fits the next picture when the key changes', async () => {
     const { wrapper } = await open();
     wrapper.vm.command('actual');

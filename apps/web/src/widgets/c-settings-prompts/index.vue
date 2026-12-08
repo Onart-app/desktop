@@ -104,21 +104,23 @@ function onRenameKey(event: KeyboardEvent): void {
       </c-top-block>
 
       <div class="c-settings-prompts__page">
-        <c-segmented
-          v-model="prompts.pick.place"
-          class="c-settings-prompts__modes"
-          :label="t().modes.label"
-          :options="placeOptions()"
-          data-testid="prompts-modes"
-        />
-        <c-cell-select
-          v-model="placeValue"
-          inline
-          class="c-settings-prompts__select"
-          :label="t().modes.label"
-          :entries="placeEntries()"
-          data-testid="prompts-modes-select"
-        />
+        <div class="c-settings-prompts__pick">
+          <c-segmented
+            v-model="prompts.pick.place"
+            class="c-settings-prompts__modes"
+            :label="t().modes.label"
+            :options="placeOptions()"
+            data-testid="prompts-modes"
+          />
+          <c-cell-select
+            v-model="placeValue"
+            inline
+            class="c-settings-prompts__select"
+            :label="t().modes.label"
+            :entries="placeEntries()"
+            data-testid="prompts-modes-select"
+          />
+        </div>
 
         <div class="c-settings-prompts__group">
           <p class="c-settings-prompts__says" data-testid="prompts-says">
@@ -216,7 +218,6 @@ function onRenameKey(event: KeyboardEvent): void {
   +mask-stripes(false)
   display: flex
   flex-direction: column
-  gap: space(4)
   min-height: 100%
 
 // the block's one row: the profile's name and who uses it at the left, the two controls at the right
@@ -254,48 +255,63 @@ function onRenameKey(event: KeyboardEvent): void {
   +phone
     justify-content: space-between
 
-// the rows under the block stand on the page itself, one gap apart, and the page takes the section's free height for the field
+// the quiet button's words, not its box, stand on the line (the first control of a line that is not pushed to the end)
+.c-settings-prompts__acts .c-settings-prompts__anchor
+  +phone
+    +words-on-line(space(3))
+
+// the rows under the block stand on the page itself, one gap apart, each on the page's inset at both sides (the block's own row stands on it
+// too), and the page takes the section's free height for the field
 .c-settings-prompts__page
   +page-inset
+  // the rows carry the page's side inset only: the gaps between them are the page's own
+  --page-inset-y: 0
   display: flex
   flex: 1 1 auto
   flex-direction: column
   gap: space(4)
   min-width: 0
 
+// the modes' row: the well (PC) or the select (phone) stands on the page's inset as the row's own padding
+.c-settings-prompts__pick
+  display: flex
+  flex-direction: column
+  +page-padding
+
 .c-settings-prompts__group
   display: flex
   flex-direction: column
   gap: space(3)
 
-// the switch row sits on the page's own inset: its row takes the page's insets as none
-.c-settings-prompts__group :deep(.c-page-row)
-  --page-inset-x: 0
-  --page-inset-y: 0
-
+// the sentence stands on the page's inset; the switch row takes the inset itself
 .c-settings-prompts__says
+  +page-padding
   +text(body, 3)
 
 .c-settings-prompts__modes
   align-self: flex-start
+  // the well's 2 and the item's 12 are taken back, so the first word stands on the line
+  +words-on-line(space(.5) + space(3))
   +phone
     display: none
 
-// the phone takes the modes as a select: one row across the page
+// the phone takes the modes as a select: one row across the page; its 8 are taken back on both sides, so its words stand on the lines
 .c-settings-prompts__select
   display: none
   +phone
     display: inline-flex
     align-self: stretch
+    +words-on-line(space(2))
+    +words-on-line(space(2), right)
 
-// the field takes the height the page leaves, eight lines at the least, and scrolls inside itself past it; its text starts on the
-// page's own content edge, as the rows above it do, and the right keeps the page's inset, so the scrollbar stands clear of the text
+// the field takes the height the page leaves, eight lines at the least, and scrolls inside itself past it; it stands on the page's inset
+// on both sides, so the scrollbar stands clear of the text
 .c-settings-prompts__field
   display: flex
   flex: 1 1 auto
   flex-direction: column
   min-height: size(prompt-text-h)
-  padding-right: var(--page-inset-x, #{space(4)})
+  +page-padding
 
 // the page's height is only its least (the section scrolls past it), so a percent height does not reach the text: the field's
 // box and its text take the free height as flex items instead
@@ -313,6 +329,7 @@ function onRenameKey(event: KeyboardEvent): void {
   justify-content: flex-end
   gap: space(3)
   flex-wrap: wrap
+  +page-padding
 
 .c-settings-prompts__foot :deep(.c-button)
   white-space: nowrap

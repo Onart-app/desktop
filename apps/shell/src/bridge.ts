@@ -6,8 +6,6 @@
  * (a sandboxed CJS bundle) stays small and a test can run it.
  */
 
-import type { DataFolderRefusalReason } from '@onart/contracts';
-
 import type { AgentActivity } from './ports.ts';
 
 /** The name the page sees: `window.onartShell`. */
@@ -21,8 +19,6 @@ export const BRIDGE_CHANNELS = {
   pickFile: 'onart-shell:pick-file',
   getAutostart: 'onart-shell:get-autostart',
   setAutostart: 'onart-shell:set-autostart',
-  getDataFolder: 'onart-shell:get-data-folder',
-  setDataFolder: 'onart-shell:set-data-folder',
   windowAction: 'onart-shell:window-action',
   getWindowState: 'onart-shell:get-window-state',
   questionsReady: 'onart-shell:questions-ready',
@@ -154,15 +150,14 @@ const ACTIVITY_TTL_MAX_SEC = 120;
 
 /**
  * What a folder is picked for. The page names the purpose and the main process words the dialog:
- * the settings' `paths.gallery`, `paths.models` and `paths.engine` and the app's data
- * folder (`data`), the app's root (`root`), a project's folder (`project`: «Змінити теку…») and a workspace's storage
+ * the settings' `paths.gallery`, `paths.models` and `paths.engine`,
+ * the app's root (`root`), a project's folder (`project`: «Змінити теку…») and a workspace's storage
  * place (`place`, 6.13c).
  */
 export const FOLDER_PURPOSES = [
   'gallery',
   'models',
   'engine',
-  'data',
   'root',
   'project',
   'place',
@@ -194,36 +189,6 @@ export interface AutostartState {
   /** Whether Windows starts Onart at login right now (read back, never assumed). */
   readonly enabled: boolean;
 }
-
-/**
- * The app's data folder as the shell runs with it. `changeable` is false in a dev run
- * and in a run given `--data-dir` (no pointer decides there), and for a refused caller (`path` is then empty).
- */
-export interface DataFolderInfo {
-  readonly path: string;
-  readonly changeable: boolean;
-  /** The root whose `data` folder this is (`<root>data`), the one «Змінити» of the first run moves; null when there is none to change (no pointer, or a data folder named otherwise). */
-  readonly root: string | null;
-}
-
-/**
- * Why `setDataFolder` did nothing. `forbidden`: the sender is not the studio page. `invalid`: not a path.
- * `unavailable`: this run has no pointer to change. `refused`: the server's judge said no (`why`).
- * `busy`: a job runs or waits. `failed`: the judge could not be reached, the folder did not open (the old one
- * is back in force) or the pointer could not be written.
- */
-export type DataFolderFailure =
-  'forbidden' | 'invalid' | 'unavailable' | 'refused' | 'busy' | 'failed';
-
-/** What `setDataFolder` answers: on success the studio of the new folder is already serving this window. */
-export type DataFolderAnswer =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly reason: DataFolderFailure;
-      /** The typed reason of the server's refusal, with `reason: 'refused'`. */
-      readonly why?: DataFolderRefusalReason;
-    };
 
 /** Stops a subscription made with {@link OnartShell.onAgentActivity}. */
 export type Unsubscribe = () => void;
@@ -260,14 +225,6 @@ export interface OnartShell {
   getAutostart(): Promise<AutostartState>;
   /** Turns autostart on or off, reads it back from Windows and answers what it read; the page rolls its switch back to it. */
   setAutostart(on: boolean): Promise<AutostartState>;
-  /** The data folder this run uses and whether it can be changed. */
-  getDataFolder(): Promise<DataFolderInfo>;
-  /**
-   * Moves the app to another data folder. The path is only a pointer: the main process
-   * has the server judge it again, refuses while a job runs or waits, has the studio serve the folder
-   * in this same window and process, then writes the pointer. Nothing is moved; the old folder stays as it is.
-   */
-  setDataFolder(path: string): Promise<DataFolderAnswer>;
   /**
    * Asks the frameless window to minimize, toggle maximize or close. `close` is the
    * window's normal close: the user's window hides to the tray, an app instance quits.
@@ -342,14 +299,6 @@ export interface BridgeWorld {
 }
 
 const FAILURES: readonly BridgeFailure[] = ['forbidden', 'invalid', 'not-found', 'failed'];
-const DATA_FOLDER_FAILURES: readonly DataFolderFailure[] = [
-  'forbidden',
-  'invalid',
-  'unavailable',
-  'refused',
-  'busy',
-  'failed',
-];
 
 const isRecord = (raw: unknown): raw is Record<string, unknown> =>
   typeof raw === 'object' && raw !== null;
@@ -369,31 +318,6 @@ const autostartOf = (raw: unknown): AutostartState =>
   isRecord(raw) && raw.available === true
     ? { available: true, enabled: raw.enabled === true }
     : { available: false, enabled: false };
-
-/** Reads what the main process answered into a {@link DataFolderInfo}; anything odd reads as not changeable. */
-const dataFolderInfoOf = (raw: unknown): DataFolderInfo =>
-  isRecord(raw) && typeof raw.path === 'string'
-    ? {
-        path: raw.path,
-        changeable: raw.changeable === true,
-        root: typeof raw.root === 'string' ? raw.root : null,
-      }
-    : { path: '', changeable: false, root: null };
-
-/** The `reason` of a refused `setDataFolder`; a reason the main process never sends reads `failed`. */
-const dataFolderReasonOf = (raw: Record<string, unknown>): DataFolderFailure =>
-  DATA_FOLDER_FAILURES.find((known) => known === raw.reason) ?? 'failed';
-
-/** The server's typed refusal the main process passes on in `why`, when there is one. */
-const whyOf = (raw: Record<string, unknown>): { why: DataFolderRefusalReason } | undefined =>
-  typeof raw.why === 'string' ? { why: raw.why as DataFolderRefusalReason } : undefined;
-
-/** Reads what the main process answered into a {@link DataFolderAnswer}. */
-const dataFolderAnswerOf = (raw: unknown): DataFolderAnswer => {
-  const answer = isRecord(raw) ? raw : {};
-  if (answer.ok === true) return { ok: true };
-  return { ok: false, reason: dataFolderReasonOf(answer), ...whyOf(answer) };
-};
 
 /** Reads what the main process answered into a {@link WindowState}; anything odd reads as not maximized. */
 const windowStateOf = (raw: unknown): WindowState => ({
@@ -568,9 +492,6 @@ export const buildBridge = (invoker: BridgeInvoker, options: BridgeOptions = {})
   },
   getAutostart: async () => autostartOf(await invoker.invoke(BRIDGE_CHANNELS.getAutostart)),
   setAutostart: async (on) => autostartOf(await invoker.invoke(BRIDGE_CHANNELS.setAutostart, on)),
-  getDataFolder: async () => dataFolderInfoOf(await invoker.invoke(BRIDGE_CHANNELS.getDataFolder)),
-  setDataFolder: async (path) =>
-    dataFolderAnswerOf(await invoker.invoke(BRIDGE_CHANNELS.setDataFolder, path)),
   windowAction: async (action) =>
     answerOf(await invoker.invoke(BRIDGE_CHANNELS.windowAction, action)),
   getWindowState: async () => windowStateOf(await invoker.invoke(BRIDGE_CHANNELS.getWindowState)),

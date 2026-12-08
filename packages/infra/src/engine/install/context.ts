@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { AppError, DEFAULT_TORCH_BUILD } from '@onart/contracts';
 
@@ -12,7 +13,7 @@ import { NODE_LIST_FILE } from './node-list.ts';
 import { PYTHON_VERSION, TORCH_BUILDS } from './pins.ts';
 import { removeInstallRecord } from './record.ts';
 import { INSTALL_STEPS } from './types.ts';
-import { parseUvDownload, parseUvProgress } from './uv-progress.ts';
+import { parseUvProgress } from './uv-progress.ts';
 
 import type { ByteMeter, ByteTally } from './byte-meter.ts';
 import type { EnginePins } from './engine-pins.ts';
@@ -73,7 +74,7 @@ export interface InstallContext {
   ) => void;
   /** Emits a note of a running step. */
   readonly note: (step: InstallStepId, line: string) => void;
-  /** The bytes of this run's downloads: a download is announced, reports what arrived, ends; each move reaches `onStep`. */
+  /** The bytes of this run's downloads (the file source's): a download is announced, reports what arrived, ends; each move reaches `onStep`. */
   readonly bytes: ByteMeter;
   /** Runs a command that changes something; a dry run only reports it. Throws on failure. */
   readonly exec: (
@@ -118,6 +119,9 @@ const childEnv = (
     UV_PYTHON_PREFERENCE: 'only-managed',
     UV_PYTHON_INSTALL_REGISTRY: '0',
     UV_PYTHON_INSTALL_BIN: '0',
+    // uv fetches nothing itself: the Python archive and the wheels come through the file source, and uv reads them from folders
+    UV_OFFLINE: '1',
+    UV_PYTHON_INSTALL_MIRROR: pathToFileURL(layout.pythonMirror).href,
     UV_NO_CONFIG: '1',
     UV_NO_PROGRESS: '1',
     UV_LINK_MODE: sameDrive ? 'hardlink' : 'copy',
@@ -166,12 +170,12 @@ const failureMessage = (command: string, code: number, stderr: string): string =
 /** The parts of the context the command helpers build on. */
 type Base = Pick<
   InstallContext,
-  'options' | 'env' | 'dryRun' | 'emit' | 'checkAbort' | 'beginChange' | 'bytes'
+  'options' | 'env' | 'dryRun' | 'emit' | 'checkAbort' | 'beginChange'
 >;
 
 /** `exec` (changes, reported or in a dry run only announced) and `probe` (read-only). */
 const makeCommands = (base: Base): Pick<InstallContext, 'exec' | 'probe'> => {
-  const { options, env, dryRun, emit, bytes } = base;
+  const { options, env, dryRun, emit } = base;
   const spec = (command: string, args: readonly string[], cwd: string): CommandSpec => ({
     command,
     args,
@@ -190,12 +194,8 @@ const makeCommands = (base: Base): Pick<InstallContext, 'exec' | 'probe'> => {
         onLine: (_stream, line) => {
           const uv = parseUvProgress(line);
           if (uv !== undefined) emit(step, 'running', line.trim(), uv);
-          const file = parseUvDownload(line);
-          if (file?.kind === 'start') bytes.announce(step, file.name, file.bytes);
-          if (file?.kind === 'end') bytes.finish(step, file.name);
         },
       });
-      if (result.code === 0) bytes.settle(step);
       if (result.code !== 0) {
         const why = failureKindOfOutput(`${result.stderr}\n${result.stdout}`);
         throw new AppError('ENGINE_FAILED', failureMessage(command, result.code, result.stderr), {
@@ -295,7 +295,7 @@ export const makeInstallContext = (options: InstallOptions): InstallContext => {
       emit(step, 'running', line);
     },
     bytes: counted.meter,
-    ...makeCommands({ options, env, dryRun, emit, checkAbort, beginChange, bytes: counted.meter }),
+    ...makeCommands({ options, env, dryRun, emit, checkAbort, beginChange }),
     beginChange,
     file: (name) =>
       dryRun && existsSync(join(options.resources, name))

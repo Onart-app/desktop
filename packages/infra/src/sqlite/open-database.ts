@@ -17,6 +17,9 @@ import type { Clock } from '@onart/core';
  */
 export const STUDIO_MIGRATIONS_DIR = fileURLToPath(new URL('./migrations/', import.meta.url));
 
+/** The studio's database file in its data folder. */
+export const STUDIO_DATABASE_FILE = 'studio.db';
+
 /** An open studio database and what its opening changed. */
 export interface StudioDatabase {
   readonly db: DatabaseSync;

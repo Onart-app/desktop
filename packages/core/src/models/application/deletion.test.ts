@@ -64,7 +64,6 @@ const inventoryOf = async (
 const whole = (part: InventoryPart, busy: string[] = []): DeletionInventory => ({
   ...part,
   busy: new Set(busy),
-  active: new Set(),
 });
 
 const names = (files: readonly { name: string }[]): string[] =>
@@ -273,10 +272,9 @@ describe('planDeletion — «LLM»', () => {
     gguf('hf/o/r/mmproj-F16.gguf', MM, 'o/r'),
     gguf('Qwen3.5-4B-Q6_K.gguf', 'c'.repeat(64), 'unsloth/Qwen3.5-4B-GGUF'),
   ];
-  const inventory = (active: readonly string[] = []): DeletionInventory => ({
+  const inventory = (): DeletionInventory => ({
     ...llmInventory(disks),
     busy: new Set(),
-    active: new Set(active),
   });
 
   it('keeps the projector while another quant pairs it and removes it with the last one', () => {
@@ -286,10 +284,7 @@ describe('planDeletion — «LLM»', () => {
       ['hf/o/r/mmproj-F16.gguf', 'shared', ['model-Q8.gguf']],
     ]);
     const lone = llmInventory(disks.filter((disk) => !disk.id.includes('Q8')));
-    const last = planDeletion(
-      { model: 'hf/o/r/model-Q4.gguf' },
-      { ...lone, busy: new Set(), active: new Set() },
-    );
+    const last = planDeletion({ model: 'hf/o/r/model-Q4.gguf' }, { ...lone, busy: new Set() });
     expect(names(last.remove)).toEqual(['hf/o/r/mmproj-F16.gguf', 'hf/o/r/model-Q4.gguf']);
   });
 
@@ -298,7 +293,7 @@ describe('planDeletion — «LLM»', () => {
       disks.filter((disk) => !disk.id.includes('Q8')),
       ['hf/o/r/model-Q8.gguf'],
     );
-    const whole2 = { ...lone, busy: new Set<string>(), active: new Set<string>() };
+    const whole2 = { ...lone, busy: new Set<string>() };
     const plan = planDeletion({ model: 'hf/o/r/model-Q4.gguf' }, whole2);
     expect(names(plan.remove)).toEqual(['hf/o/r/model-Q4.gguf']);
     expect(plan.keep.map((entry) => [entry.file.name, entry.by])).toEqual([
@@ -313,7 +308,7 @@ describe('planDeletion — «LLM»', () => {
       disks.filter((disk) => !disk.id.includes('Q8')),
       ['hf/o/r/model-Q4.gguf'],
     );
-    const queued = { ...lone, busy: new Set<string>(), active: new Set<string>() };
+    const queued = { ...lone, busy: new Set<string>() };
     const key = (name: string): string => lone.files.find((file) => file.name === name)?.key ?? '';
     const delFile = (name: string) =>
       planDeletion({ file: key(name), model: 'hf/o/r/model-Q4.gguf' }, queued);
@@ -329,7 +324,7 @@ describe('planDeletion — «LLM»', () => {
       gguf('hf/o/s/big-Q4_K_M-00001-of-00002.gguf', '1'.repeat(64), 'o/s'),
       gguf('hf/o/s/big-Q4_K_M-00002-of-00002.gguf', '2'.repeat(64), 'o/s'),
     ];
-    const split = { ...llmInventory(parts), busy: new Set<string>(), active: new Set<string>() };
+    const split = { ...llmInventory(parts), busy: new Set<string>() };
 
     expect(split.models.map((model) => model.id)).toEqual([
       'hf/o/s/big-Q4_K_M-00001-of-00002.gguf',
@@ -343,14 +338,6 @@ describe('planDeletion — «LLM»', () => {
     const plan = planDeletion({ model: 'Qwen3.5-4B-Q6_K.gguf' }, inventory());
     expect(plan.remove).toEqual([]);
     expect(plan.keep.map((entry) => entry.why)).toEqual(['not-ours']);
-  });
-
-  it("refuses the helper's active model", () => {
-    const keys =
-      llmInventory(disks).models.find((model) => model.id.endsWith('Q4.gguf'))?.files ?? [];
-    expect(planDeletion({ model: 'hf/o/r/model-Q4.gguf' }, inventory(keys)).refused).toBe(
-      'active-llm',
-    );
   });
 });
 
@@ -383,7 +370,6 @@ describe('planDeletion — «LoRA»', () => {
   const whole3 = (busy: string[] = []) => ({
     ...part,
     busy: new Set(busy),
-    active: new Set<string>(),
   });
 
   it('deletes a downloaded LoRA, and only that', () => {
@@ -399,7 +385,7 @@ describe('planDeletion — «LoRA»', () => {
   it('refuses a LoRA whose file is queued, and leaves the folder it writes into', () => {
     const LORA_A = 'hf\\o\\r\\sub\\a.safetensors';
     const queued = loraInventory([], [LORA_A]);
-    const plan = planDeletion({ model: LORA_A }, { ...queued, busy: new Set(), active: new Set() });
+    const plan = planDeletion({ model: LORA_A }, { ...queued, busy: new Set() });
     expect(plan.refused).toBe('downloading');
     expect(queued.writing).toEqual(['loras/hf/o/r/sub']);
   });

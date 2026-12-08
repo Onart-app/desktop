@@ -108,7 +108,7 @@ export function llmFile(path: string, over: Partial<LlmHubFile> = {}): LlmHubFil
   };
 }
 
-/** One repo of the catalog: curated, trusted, with a recommended quant that fits, vision and a 262k context. */
+/** One repo of the catalog: curated, trusted, with a recommended quant that fits, vision and a 256k context. */
 export function llmRepo(repo: string, over: Partial<LlmHubRepo> = {}): LlmHubRepo {
   const [author = 'owner', name = repo] = repo.split('/');
   return {
@@ -238,8 +238,13 @@ export function downloadEvent(
   repo: string,
   file: LlmHubFile,
   state: LlmDownloadEvent['state'],
-  { received = 0, error }: { received?: number; error?: LlmDownloadEvent['error'] } = {},
+  {
+    received = 0,
+    error,
+    run,
+  }: { received?: number; error?: LlmDownloadEvent['error']; run?: LlmDownloadEvent['run'] } = {},
 ): LlmDownloadEvent {
+  const percent = Math.floor((received / file.bytes) * 100);
   return {
     repo,
     path: file.path,
@@ -248,8 +253,10 @@ export function downloadEvent(
     state,
     received,
     total: file.bytes,
-    percent: Math.floor((received / file.bytes) * 100),
+    percent,
     ...(error === undefined ? {} : { error }),
+    // the repo's whole download is this one file unless the test says more
+    run: run ?? { received, total: file.bytes, percent },
   };
 }
 

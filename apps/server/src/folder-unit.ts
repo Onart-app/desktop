@@ -1,16 +1,13 @@
 import { join } from 'node:path';
 
-import { AppError } from '@onart/contracts';
 import { makeUpdateGate } from '@onart/core';
-import { openStudioDatabase, systemClock, systemTimers } from '@onart/infra';
+import { openStudioDatabase, STUDIO_DATABASE_FILE, systemClock } from '@onart/infra';
 
-import { loadConfig } from './config.ts';
 import { openDeviceSessions } from './device-sessions.ts';
 import { defaultEngineSetup } from './engines.ts';
 import { createHttpApp } from './http/create-http-app.ts';
 import { allowedHosts, httpsHosts } from './http/guards.ts';
 import { openLogs } from './logger.ts';
-import { keepFlight } from './request-flight.ts';
 import { createRouter } from './rpc/router.ts';
 import { guardingHash } from './settings-access.ts';
 import { maintenanceOf } from './settings-agent.ts';
@@ -33,16 +30,11 @@ import type { StudioLogs } from './logger.ts';
 import type { RuntimeLayout } from './runtime-layout.ts';
 import type { Wired } from './wire.ts';
 
-/** What answers a request: the app's handler, swapped when the studio changes data folder. */
+/** What answers a request: the app's handler once the folder is open. */
 export type Handler = (request: Request, env: HttpBindings) => Response | Promise<Response>;
 
-/** What a request meets before the first folder is open. */
+/** What a request meets before the folder is open. */
 export const notReady: Handler = () => new Response('starting', { status: 503 });
-/** What a request meets while the studio moves from one data folder to another. */
-const switching: Handler = () => new Response('switching', { status: 503 });
-
-/** How long a switch of the data folder waits for the requests still running in the folder it leaves. */
-export const SWITCH_DRAIN_MS = 10_000;
 
 /** The engines a studio builds: the test's own, else the real ones with the addresses the providers' clients were given. */
 const enginesOf = (options: StudioAppOptions): EngineSetupFactory =>
@@ -136,6 +128,7 @@ const httpHandler = (
     livePreviews,
     hubImage,
     material: router.looks,
+    findReport: router.reportDownload,
     scope: router.scope,
     sessionLogs,
     recordAgentCall,
@@ -167,8 +160,6 @@ export interface FolderUnit {
   readonly streams: AbortController;
   readonly events: EventBus;
   readonly handler: Handler;
-  /** Waits for the requests this unit's handler still has under way (`RequestFlight.drained`). */
-  readonly drained: ReturnType<typeof keepFlight>['drained'];
   /** Stops the folder's work (jobs, engines, helpers, timers) and waits for the device sessions' writes. */
   readonly stopWork: () => Promise<void>;
 }
@@ -184,10 +175,6 @@ const closeUnit = async ({ logs, database, stopWork }: OpenParts, why: string): 
   await logs.close();
 };
 
-/** The words of a thrown value. */
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
-
 /** What the unit's keeper is made of. */
 export interface FolderDeps {
   /** The config the studio started with. */
@@ -196,34 +183,15 @@ export interface FolderDeps {
   readonly layout: RuntimeLayout;
   readonly lan: LanControl;
   readonly shutdown: (reason?: ShutdownReason) => ShutdownResult;
-  /** Receives the request handler of the unit in force (and `switching` while the studio moves). */
+  /** Receives the request handler of the unit once it is open. */
   readonly serve: (handler: Handler) => void;
 }
 
-/** What `keepFolders` holds: the unit in force and the switch under way. */
-interface FolderState {
-  unit: FolderUnit | undefined;
-  moving: Promise<unknown> | undefined;
-}
-
-/** The config of the folder `dataDir`, by the loader the start used. */
-const configOf = (deps: FolderDeps, dataDir: string): Promise<StudioConfig> => {
-  const { config, options, layout, lan } = deps;
-  return (
-    options.loadConfig?.(dataDir) ??
-    loadConfig({ dataDir, ...(config.portPinned ? { port: lan.port() } : {}) }, layout)
-  );
-};
-
 /**
- * Opens the logs, the database, the wiring and the handler of one data folder, and puts the doors on its settings and bus. A
+ * Opens the logs, the database, the wiring and the handler of the data folder, and puts the doors on its settings and bus. A
  * failure closes what was opened and leaves no unit.
  */
-const openUnit = async (
-  deps: FolderDeps,
-  switchFolder: (dataDir: string) => Promise<StudioConfig>,
-  folder: StudioConfig,
-): Promise<FolderUnit> => {
+const openUnit = async (deps: FolderDeps, folder: StudioConfig): Promise<FolderUnit> => {
   const { options, layout, lan, shutdown } = deps;
   const bound = options.bound?.(folder);
   const own: StudioAppOptions = bound === undefined ? options : { ...options, ...bound };
@@ -238,7 +206,7 @@ const openUnit = async (
       log: logs.logger.child({ module: 'update' }),
       open: () =>
         openStudioDatabase({
-          file: join(folder.dataDir, 'studio.db'),
+          file: join(folder.dataDir, STUDIO_DATABASE_FILE),
           clock: systemClock,
           migrationsDir: layout.migrationsDir,
         }),
@@ -254,7 +222,6 @@ const openUnit = async (
       ...wireOverrides(own, lan),
       updated,
       shutdown,
-      switchDataFolder: switchFolder,
       stopping: streams.signal,
       updating: makeUpdateGate(),
     });
@@ -269,15 +236,13 @@ const openUnit = async (
       onPort: own.onPort,
       network: own.network,
     });
-    const flight = keepFlight(http.handler);
     return {
       config: folder,
       logs,
       database,
       streams,
       events: wired.events,
-      handler: flight.handler,
-      drained: flight.drained,
+      handler: http.handler,
       stopWork,
     };
   } catch (error) {
@@ -289,129 +254,35 @@ const openUnit = async (
   }
 };
 
-/** Opens the folder `dataDir` and writes its run record; a record that cannot be written closes the folder again. */
-const serveFolder = async (
-  deps: FolderDeps,
-  switchFolder: (dataDir: string) => Promise<StudioConfig>,
-  dataDir: string,
-): Promise<FolderUnit> => {
-  const opened = await openUnit(deps, switchFolder, await configOf(deps, dataDir));
-  try {
-    await deps.options.runRecord?.claim(opened.config.dataDir, deps.lan.port());
-  } catch (error) {
-    await deps.lan.close();
-    await closeUnit(opened, 'data folder left');
-    throw error;
-  }
-  return opened;
-};
-
-/**
- * Leaves the folder in force and serves `dataDir`, behind the same listener: requests meet `switching` meanwhile. The requests
- * already running in the old folder end first (past {@link SWITCH_DRAIN_MS} the old handler is put back and the switch answers
- * `busy`). Then the old folder's work stops, its database is checkpointed and closed and its logs and run records are let go,
- * and the new folder opens; one that does not open puts the old one back by the same steps and answers `failed`.
- */
-const leave = async (
-  deps: FolderDeps,
-  state: FolderState,
-  switchFolder: (dataDir: string) => Promise<StudioConfig>,
-  dataDir: string,
-): Promise<StudioConfig> => {
-  const { lan, options } = deps;
-  const old = state.unit;
-  if (old === undefined) {
-    throw new AppError('INTERNAL', 'The studio is not running: no data folder to leave', {
-      details: { reason: 'failed' },
-    });
-  }
-  deps.serve(switching); // no new request enters the old unit; the ones in it end before its database closes
-  if (!(await old.drained(options.timers ?? systemTimers, SWITCH_DRAIN_MS))) {
-    deps.serve(old.handler);
-    throw new AppError('CONFLICT', 'Requests of the data folder are still running', {
-      details: { reason: 'busy' },
-    });
-  }
-  state.unit = undefined;
-  old.streams.abort();
-  await lan.close();
-  await closeUnit(old, 'data folder left');
-  await options.runRecord?.release(old.config.dataDir);
-  try {
-    state.unit = await serveFolder(deps, switchFolder, dataDir);
-  } catch (error) {
-    state.unit = await serveFolder(deps, switchFolder, old.config.dataDir).catch(
-      (back: unknown) => {
-        deps.serve(notReady);
-        throw new AppError(
-          'INTERNAL',
-          `Cannot open the data folder ${dataDir}, and the folder it left (${old.config.dataDir}) does not open again: ${reasonOf(back)}`,
-          { details: { reason: 'failed' }, cause: back },
-        );
-      },
-    );
-    deps.serve(state.unit.handler);
-    throw new AppError(
-      'INTERNAL',
-      `Cannot open the data folder ${dataDir}: ${reasonOf(error)}; the studio is back on ${old.config.dataDir}`,
-      { details: { reason: 'failed' }, cause: error },
-    );
-  }
-  deps.serve(state.unit.handler);
-  return state.unit.config;
-};
-
-/** The studio's data folder: the unit in force, the first open and the switch to another folder. */
+/** The studio's data folder: the unit in force and the first open. */
 export interface Folders {
   /** The unit in force; undefined before the start and after the stop. */
   readonly current: () => FolderUnit | undefined;
   /** Opens the folder the studio started with. */
   readonly start: () => Promise<FolderUnit>;
-  /** Serves another folder (one switch at a time); the old folder is back when the new one does not open. */
-  readonly switchTo: (dataDir: string) => Promise<StudioConfig>;
-  /** Resolves once a switch under way has ended. */
-  readonly settled: () => Promise<void>;
   /** Ends the open event streams of the unit in force. */
   readonly endStreams: () => void;
   /** Stops the unit in force's work and closes its database and logs. */
   readonly close: (why: string) => Promise<void>;
 }
 
-/** Holds the unit of the data folder in force and moves the studio from one folder to another. */
+/** Holds the unit of the data folder the studio serves. */
 export const keepFolders = (deps: FolderDeps): Folders => {
-  const state: FolderState = { unit: undefined, moving: undefined };
-  const switchTo = (dataDir: string): Promise<StudioConfig> => {
-    if (state.moving !== undefined) {
-      return Promise.reject(
-        new AppError('CONFLICT', 'The studio is already changing its data folder', {
-          details: { reason: 'busy' },
-        }),
-      );
-    }
-    const run = leave(deps, state, switchTo, dataDir).finally(() => {
-      state.moving = undefined;
-    });
-    state.moving = run;
-    return run;
-  };
+  let unit: FolderUnit | undefined;
   return {
-    current: () => state.unit,
+    current: () => unit,
     start: async () => {
-      const opened = await openUnit(deps, switchTo, deps.config);
-      state.unit = opened;
+      const opened = await openUnit(deps, deps.config);
+      unit = opened;
       deps.serve(opened.handler);
       return opened;
     },
-    switchTo,
-    settled: async () => {
-      await state.moving?.catch(() => undefined); // a failed switch has told its caller; the folder in force is what closes
-    },
     endStreams: () => {
-      state.unit?.streams.abort();
+      unit?.streams.abort();
     },
     close: async (why) => {
-      const closing = state.unit;
-      state.unit = undefined;
+      const closing = unit;
+      unit = undefined;
       if (closing !== undefined) {
         await closeUnit(closing, why);
       }

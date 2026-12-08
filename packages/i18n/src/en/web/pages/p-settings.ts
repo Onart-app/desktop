@@ -1,5 +1,5 @@
-import { common } from '../../common.ts';
-import { memory } from '../entities/memory.ts';
+import { installer } from '../../installer.ts';
+import { downloads } from '../entities/downloads.ts';
 import { storage } from '../entities/storage.ts';
 
 import type { pSettings as ukSibling } from '../../../uk/web/pages/p-settings.ts';
@@ -17,15 +17,15 @@ export const pSettings = {
   },
   firstRun: {
     steps: {
-      engine: {
-        name: memory.engine.title,
-        title: "Let's get this PC ready",
-        line: 'Two engines run on your graphics card; they are installed once.',
+      local: {
+        name: 'On this PC',
+        title: 'Generation on this PC',
+        line: 'Two engines and two first models install once.',
       },
-      models: {
-        name: common.models,
-        title: 'First models',
-        line: 'One draws, the other helps with prompts; every part comes together.',
+      servers: {
+        name: 'Servers',
+        title: 'Generation on servers',
+        line: 'Each server connects on its own, by your key.',
       },
       agents: {
         name: 'Agents',
@@ -33,18 +33,42 @@ export const pSettings = {
         line: 'Claude Code or another agent can generate in Onart.',
       },
     },
+    engineNames: { comfy: 'ComfyUI', llama: downloads.llamaBuild },
+    parts: {
+      comfy: 'Engine for images',
+      llama: 'Engine for the assistant',
+      image: 'First model for images',
+      assistant: 'Assistant for prompts',
+    },
     starter: {
-      imageFacts: ['Images', 'with VAE and text encoder'],
-      assistantFacts: ['Assistant', 'helps with prompts'],
-      installed: common.installed,
-      replaced: 'The default model cannot run on this PC, so one that can is offered instead',
       downloading: (part: string | null): string =>
         part === null ? 'Downloading' : `Downloading: ${part}`,
     },
+    install: (size: string): string => `Install · ${size}`,
+    of: (done: string, all: string): string => `${done} of ${all}`,
+    noFit: (size: string): string =>
+      `Integrated graphics: needs an NVIDIA card with ${size} or more`,
+    folder: {
+      name: installer.folders.heavy,
+      noRoom: (need: string): string => `Not enough room: needs ${need}`,
+      readOnly: 'I cannot write to this folder',
+      tooLong: 'The path is too long for the engine: choose a shorter one',
+      busy: 'Installing into this folder',
+      holds: 'Already installed here: move it in Settings, «App»',
+    },
+    imagesLine: 'Draw the frames: a service, by your key',
+    assistantLine: 'The prompt assistant: a server with the OpenAI API',
+    checking: 'Checking the key',
+    agent: 'Agent',
     next: 'Next',
+    skip: 'Skip this step',
     done: 'Done',
     dismiss: 'Do not show again',
-    stepOf: (at: number, total: number, name: string): string =>
-      `step ${String(at)} of ${String(total)}: ${name}`,
+    name: 'First setup',
+    status: {
+      done: 'done',
+      skipped: 'skipped',
+      pending: 'not done yet',
+    },
   },
 } satisfies Words<typeof ukSibling>;

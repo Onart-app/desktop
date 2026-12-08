@@ -77,4 +77,11 @@ describe('the cells of a request under way', () => {
     expect(wrapper.emitted('pick')).toBeUndefined();
     expect(wrapper.findAll('[data-testid="ref-circle-remove"]')).toHaveLength(0);
   });
+
+  it('says a seed 41.7 % done as 41, the number the tile and the queue head say', () => {
+    const wrapper = mount(CRefCircles, {
+      props: { items: [item('d', { plain: true, fill: 0.417, removable: false })] },
+    });
+    expect(wrapper.find('[data-testid="ref-circle-percent"]').text()).toBe('41%');
+  });
 });

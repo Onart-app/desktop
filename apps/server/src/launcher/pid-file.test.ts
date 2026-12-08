@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { movingRunRecord, pidFileStore, updateRecordedPort } from './pid-file.ts';
+import { pidFileStore, updateRecordedPort } from './pid-file.ts';
 
 let dataDir: string;
 beforeEach(() => {
@@ -50,23 +50,6 @@ describe('updateRecordedPort', () => {
     exePath: 'E:\\MyStudio\\node_modules\\.bin\\node.exe',
     port: 9240,
   };
-
-  it('moves the record of this process to the folder the studio serves, and leaves another process’s alone', async () => {
-    const other = join(dataDir, 'other');
-    const old = pidFileStore(dataDir);
-    const next = pidFileStore(other);
-    await old.write(record);
-
-    const mine = movingRunRecord(4284);
-    await mine.release(dataDir);
-    expect(await old.read()).toBeUndefined();
-    await mine.claim(other, 9301);
-    expect(await next.read()).toEqual({ ...record, port: 9301 });
-
-    await old.write({ ...record, pid: 1 });
-    await movingRunRecord(4284).release(dataDir);
-    expect(await old.read()).toEqual({ ...record, pid: 1 });
-  });
 
   it('names the new port in the record of this process only', async () => {
     const store = pidFileStore(dataDir);

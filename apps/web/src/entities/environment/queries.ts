@@ -49,6 +49,14 @@ export function useCatalogBanner() {
  * Call it in `setup`.
  */
 export function useHardware() {
+  return useHardwareReport().summary;
+}
+
+/**
+ * What {@link useHardware} reads, with the facts the studio read (the drives' free room among them): `summary` as `useHardware` answers,
+ * `facts` the PC's facts, undefined until the read answers (or null when it failed). Call it in `setup`.
+ */
+export function useHardwareReport() {
   const { orpc } = useStudioApi();
   const environment = useEnvironment();
   const system = useQuery(orpc.system.status.queryOptions());
@@ -68,5 +76,5 @@ export function useHardware() {
     () => report.data.value ?? system.data.value?.hardware,
   );
   watch(() => summary.value?.tier, kept.keep, { immediate: true });
-  return summary;
+  return { summary, facts: computed(() => report.data.value?.facts) };
 }

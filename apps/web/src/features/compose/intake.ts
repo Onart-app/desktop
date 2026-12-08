@@ -2,7 +2,13 @@ import { maskModeOf } from '@onart/contracts';
 
 import { useProjectScope, useScopeAnonymous } from '../../entities/project/index.ts';
 import { useStudioApi } from '../../shared/api/index.ts';
-import { importRefusalReason, missText, prefilter, swapFlips } from '../../shared/lib/index.ts';
+import {
+  importRefusalReason,
+  missText,
+  prefilter,
+  refinedMiss,
+  swapFlips,
+} from '../../shared/lib/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import { restoreArea } from './area-acts.ts';
 import { frameRef, markSession, markSessionMask, uploadedRef } from './draft-logic.ts';
@@ -30,7 +36,7 @@ import type { StudioClient } from '../../shared/api/index.ts';
 import type { MaskRef } from '../../entities/frame/index.ts';
 import type { Composer } from './composer.ts';
 import type { DraftRef } from './draft-logic.ts';
-import type { ImportMiss } from '../../shared/lib/index.ts';
+import type { ImportMiss, MissedFile } from '../../shared/lib/index.ts';
 import type { FrameId, GeneratedFrame, LayoutBoxes, ProjectId } from '@onart/contracts';
 
 /**
@@ -183,14 +189,15 @@ export async function uploadFiles(
     return [];
   }
   const { send, refused } = prefilter(files);
-  const misses: ImportMiss[] = refused.map((one) => one.reason);
+  const misses: MissedFile[] = [...refused];
   const items: DraftRef[] = [];
   for (const file of send) {
     try {
       const asset = await client.assets.upload({ projectId, file });
       items.push(uploadedRef(asset, file));
     } catch (error) {
-      misses.push(importRefusalReason(error) ?? 'failed');
+      const reason: ImportMiss = importRefusalReason(error) ?? 'failed';
+      misses.push({ name: file.name, reason: await refinedMiss(file, reason) });
     }
   }
   if (misses.length > 0) {

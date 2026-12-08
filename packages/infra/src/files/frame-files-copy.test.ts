@@ -53,20 +53,20 @@ describe('makeFrameFiles.moveIn across drives', () => {
 
   it('copies through a checked temp, claims the name and removes the source and the temp', async () => {
     const source = join(dir, 'a.png');
-    const target = join(dir, 'trash', 'a.png');
+    const target = join(dir, '_trash', 'a.png');
     writeFileSync(source, 'the whole picture');
     state.crossDriveSource = source;
 
     await files.moveIn(source, target);
 
     expect(readFileSync(target, 'utf8')).toBe('the whole picture');
-    expect(readdirSync(join(dir, 'trash'))).toEqual(['a.png']);
-    expect(readdirSync(dir)).toEqual(['trash']);
+    expect(readdirSync(join(dir, '_trash'))).toEqual(['a.png']);
+    expect(readdirSync(dir)).toEqual(['_trash']);
   });
 
   it('keeps the source and puts nothing under the final name when the copy is short', async () => {
     const source = join(dir, 'a.png');
-    const target = join(dir, 'trash', 'a.png');
+    const target = join(dir, '_trash', 'a.png');
     writeFileSync(source, 'the whole picture');
     state.crossDriveSource = source;
     state.shortCopy = true;
@@ -74,12 +74,12 @@ describe('makeFrameFiles.moveIn across drives', () => {
     await expect(files.moveIn(source, target)).rejects.toMatchObject({ code: 'INTERNAL' });
 
     expect(readFileSync(source, 'utf8')).toBe('the whole picture');
-    expect(readdirSync(join(dir, 'trash'))).toEqual([]);
+    expect(readdirSync(join(dir, '_trash'))).toEqual([]);
   });
 
   it('refuses a name taken meanwhile as CONFLICT and leaves it and the source alone', async () => {
     const source = join(dir, 'a.png');
-    const target = join(dir, 'trash', 'a.png');
+    const target = join(dir, '_trash', 'a.png');
     writeFileSync(source, 'mine');
     state.crossDriveSource = source;
     // the name appears after the up-front check and before the copy claims it: a racing writer
@@ -91,6 +91,6 @@ describe('makeFrameFiles.moveIn across drives', () => {
 
     expect(readFileSync(target, 'utf8')).toBe('theirs');
     expect(readFileSync(source, 'utf8')).toBe('mine');
-    expect(readdirSync(join(dir, 'trash'))).toEqual(['a.png']);
+    expect(readdirSync(join(dir, '_trash'))).toEqual(['a.png']);
   });
 });

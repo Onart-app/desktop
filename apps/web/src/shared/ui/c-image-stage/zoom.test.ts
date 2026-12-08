@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  canShowActual,
   canStep,
   carryOver,
   clampPan,
@@ -343,12 +342,13 @@ describe('resized', () => {
   });
 });
 
-describe('canShowActual and doubleClickScale', () => {
+describe('zoomTo to 100 % and doubleClickScale', () => {
   const small = { width: 512, height: 512 };
-  it('has no 100 % when the fit is at or above it', () => {
-    expect(canShowActual(small, VIEW, 1)).toBe(false);
-    expect(canShowActual({ width: 920, height: 560 }, VIEW, 1)).toBe(false);
-    expect(canShowActual(LANDSCAPE, VIEW, 1)).toBe(true);
+  it('goes down to 100 % from the larger fit of a small frame only when the floor says so', () => {
+    const start = fitted(small, VIEW);
+    const centre = { x: VIEW.width / 2, y: VIEW.height / 2 };
+    expect(zoomTo(start, 1, centre, scene(small)).scale).toBeCloseTo(start.scale);
+    expect(zoomTo(start, 1, centre, { ...scene(small), floor: 1 }).scale).toBe(1);
   });
 
   it('goes to 100%, else 200%, else twice the fit', () => {

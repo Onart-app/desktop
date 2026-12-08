@@ -53,9 +53,7 @@ export function useDownloadsState() {
   });
   const stalled = computed(() => active.value && isStalled(run.movedAt ?? seenAt.value, now.value));
   // the running model's percent, as its row says it; the whole run (every queued model) stands in the tooltip
-  const percent = computed(
-    () => runningPercent(files.value, run.doneByOwner) ?? totals.value.percent,
-  );
+  const percent = computed(() => runningPercent(files.value) ?? totals.value.percent);
   const tip = computed(() => {
     const base = downloadsTip(totals.value, run.rate, stalled.value);
     return active.value && percent.value !== totals.value.percent

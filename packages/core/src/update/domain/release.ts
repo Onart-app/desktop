@@ -3,6 +3,8 @@ export interface FeedAsset {
   readonly name: string;
   readonly url: string;
   readonly bytes: number;
+  /** The SHA-256 the release states for the file (GitHub's asset `digest`), when it states one. */
+  readonly sha256?: string | undefined;
 }
 
 /** A release as the feed names it, before the studio judges whether it counts. */

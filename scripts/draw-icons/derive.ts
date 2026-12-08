@@ -138,23 +138,6 @@ export function deriveDevTray(master: string, color: string): string {
 /** The band NSIS shows on the welcome and finish pages: width and height in px (the stock bitmap's size). */
 export const SIDEBAR_SIZE = { width: 164, height: 314 } as const;
 
-/** Length of the wordmark along the band's height, in px. */
-const SIDEBAR_MARK_LENGTH = 240;
-
-/**
- * The installer's band as an SVG of {@link SIDEBAR_SIZE} user units: the whole white wordmark, the master's five paths verbatim,
- * turned 90 degrees counter-clockwise (read from bottom to top: the O at the bottom, "nart" above), {@link SIDEBAR_MARK_LENGTH} px
- * long, centred both ways on {@link TILE_COLOR}.
- */
-export function deriveSidebar(master: string): string {
-  const { width, height } = SIDEBAR_SIZE;
-  const scale = SIDEBAR_MARK_LENGTH / 112;
-  const x = (width - 36 * scale) / 2;
-  const y = (height + SIDEBAR_MARK_LENGTH) / 2;
-  const mark = `<g transform="translate(${String(x)} ${String(y)}) scale(${String(scale)}) rotate(-90)">\n${masterPathElements(master).join('\n')}\n</g>`;
-  return `<svg ${NS} viewBox="0 0 ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">\n<rect width="${String(width)}" height="${String(height)}" fill="${TILE_COLOR}"/>\n${mark}\n</svg>\n`;
-}
-
 /**
  * A 24-bit bitmap file (bottom-up, BGR, rows padded to four bytes) from `rgb`, `width` x `height` pixels of three bytes each,
  * top row first: the format NSIS reads its welcome band in.

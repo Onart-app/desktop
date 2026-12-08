@@ -1,4 +1,4 @@
-import { canBeAssistant } from '@onart/contracts';
+import { canBeAssistant, chosenQuantOf, llmModelKeyOf, quantsOfModel } from '@onart/contracts';
 
 import { w } from '../../shared/i18n/index.ts';
 import { byNameThenSize, installedRows } from './installed-view.ts';
@@ -7,13 +7,15 @@ import { modelChoices } from './model-choices.ts';
 import type { CheckLine } from './check-line.ts';
 import type { LlmInstalled, LlmServerStatus, LlmSource } from '@onart/contracts';
 
-/** One pickable row of the helper cell's list: an installed model (its quant tells two files of one model apart) or, with the switch on, a model the other server lists. */
+/** One pickable row of the helper cell's list: an installed model, once whatever quants of it are here, or, with the switch on, a model the other server lists. */
 export interface HelperChoice {
-  /** The installed id, or the other server's model id. */
+  /** The model (`llmModelKeyOf`: its repo, or the file's id for one placed by hand), or the other server's model id. */
   id: string;
   name: string;
-  /** The quant, '' for the other server's models and for a file without one. */
+  /** The quant the model runs (the row's meta), '' for the other server's models and for a file without one. */
   quant: string;
+  /** The installed id a press makes the assistant's: the model's chosen quant; absent for the other server's models. */
+  file?: string | undefined;
 }
 
 /** What the «Асистент» cell of the parameters panel says; a pure function of the data, so every state is one test. */
@@ -56,6 +58,23 @@ function startReasonOf(
         w().common.assistant,
         `${why.charAt(0).toLowerCase()}${why.slice(1)}`,
       );
+}
+
+/** The models on this PC that can be the assistant, once each, in the list's order: the name of the first of its quants, its chosen quant as the meta and the file a press picks. */
+function modelChoicesOf(
+  models: readonly LlmInstalled[],
+  active: string | undefined,
+  quants: Readonly<Record<string, string>>,
+): HelperChoice[] {
+  const usable = models.filter(canBeAssistant).toSorted(byNameThenSize);
+  const keys = [...new Set(usable.map(llmModelKeyOf))];
+  return keys.flatMap((key) => {
+    const own = quantsOfModel(usable, key);
+    const chosen = chosenQuantOf(own, quants[key], active);
+    return chosen === undefined
+      ? []
+      : [{ id: key, name: own[0]?.name ?? chosen.name, quant: chosen.quant, file: chosen.id }];
+  });
 }
 
 /** The one short state of the other server's empty list: not set up, no connection, still checking, or answered with no model. */
@@ -105,9 +124,9 @@ function externalCell({
 }
 
 /**
- * The helper cell: the one place the helper's model is chosen. The switch «Інший сервер» is the source. Off, the list is the models on this PC, from the same rows as
- * the section's status line (`installedRows`: the state word of the active one) in the same order (`byNameThenSize`), without sliding the active one to the top, so the menu does not move
- * under the pointer; a file that is broken, newer than the engine or no assistant cannot be picked; the value is the active model. On, the list is what the last connection check listed (the stored model first when the server no longer
+ * The helper cell: the one place the helper's model is chosen. The switch «Інший сервер» is the source. Off, the list is the models on this PC, each once whatever quants of it are here
+ * (its chosen quant, `chosenQuantOf` over `quants`, is the row's meta and what a press makes the assistant's), in the order of `byNameThenSize`, without sliding the active one to the top, so the menu does not move
+ * under the pointer; a file that is broken, newer than the engine or no assistant cannot be picked; the value is the active file's model. On, the list is what the last connection check listed (the stored model first when the server no longer
  * lists it: `modelChoices`) and the value is the server's model; with no connection (`check` is `off`) or no answer yet the place says so and nothing can be picked, and the reason is
  * «Немає зʼєднання з сервером» for the first.
  */
@@ -120,9 +139,12 @@ export function helperCell(
     check,
     listed,
     model,
+    quants = {},
   }: {
     source: LlmSource;
     active: string | undefined;
+    /** The quant each model runs when it departs from the studio's own pick (`llm.local.quants`). */
+    quants?: Readonly<Record<string, string>> | undefined;
     server: LlmServerStatus | undefined;
     /** The connection check of the other server. */
     check: CheckLine;
@@ -135,14 +157,12 @@ export function helperCell(
   if (source === 'external') {
     return externalCell({ check, listed, model });
   }
-  const choices = models
-    .filter(canBeAssistant)
-    .toSorted(byNameThenSize)
-    .map((one) => ({ id: one.id, name: one.name, quant: one.quant }));
+  const choices = modelChoicesOf(models, active, quants);
+  const running = models.find((one) => one.id === active);
   return {
     external: false,
     choices,
-    value: active ?? null,
+    value: running === undefined ? (active ?? null) : llmModelKeyOf(running),
     reason: startReasonOf(
       installedRows(models, { source, active, server }).find((row) => row.active),
       server,

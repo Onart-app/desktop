@@ -13,7 +13,7 @@ import type { StorageKind } from '@onart/contracts';
  * `<c-disk-row :state="'tick'" :kind label line :bytes :share :ticked @press />` — one row of «Що займає місце»: a lead cell (a tick circle where he can delete the row, else the kind's icon),
  * the name over its «kind · drive · folder» line, a bar against the largest row (not on the phone) and the size. A `tick` row is a button that toggles its tick (the lit row is the ticked one);
  * a `trash` row is a button whose press asks to empty the trash and whose tail is the emptying icon; a `locked` row is a plain line in the secondary tone (a build in use, a cache that cleans
- * itself). A long name is cut in the middle (the end stays) and stands whole in the tooltip. The page lists it.
+ * itself). A long name is cut in the middle (the end stays) and stands whole in the tooltip; the facts line is never cut, it takes a second line. The page lists it.
  */
 const props = defineProps<{
   state: RowState;
@@ -54,7 +54,10 @@ const emptyHint = computed(() => w().web.widgets.cSettingsDisk.emptyTrashHint);
     <span class="c-disk-row__main">
       <span class="c-disk-row__name">
         <span class="c-disk-row__text"
-          ><span class="c-disk-row__head">{{ name.head }}</span
+          ><span
+            class="c-disk-row__head"
+            data-cut-ok="a long name cuts its head and keeps its tail, the whole name in the tooltip"
+            >{{ name.head }}</span
           ><span v-if="name.tail !== ''" class="c-disk-row__tail">{{ name.tail }}</span></span
         >
         <c-shared-mark :holders="holders" />
@@ -124,21 +127,24 @@ const emptyHint = computed(() => w().web.widgets.cSettingsDisk.emptyTrashHint);
 .c-disk-row_locked .c-disk-row__name
   +text(value, 2)
 
+// the cut can fall on a space, at the end of the head or the start of the tail: it is kept, so the two never run together
 .c-disk-row__head
   min-width: 0
   +truncate
+  white-space: pre
 
 .c-disk-row__tail
   flex: none
+  white-space: pre
 
 // the name's text (the cut head and the kept tail) and the shared mark after it, a gap apart
 .c-disk-row__text
   display: flex
   min-width: 0
 
+// the facts read whole: a line too long for a phone's row takes two
 .c-disk-row__line
   +text(hint)
-  +truncate
 
 // the bar against the largest row: a fixed share of the row, never on the phone
 .c-disk-row__bar

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
 
 import { useStudioApi } from '../../shared/api/index.ts';
+import { useAssistantGap } from './assistant-gap.ts';
 import { useDraftStore } from './draft-store.ts';
 import { estimateSeconds, renderRate } from './estimate.ts';
 import { useFramePreview } from './frame-preview.ts';
@@ -76,7 +77,8 @@ export function useGenerate(composer: Composer) {
   const draft = useDraftStore();
   const sender = useSend(client, draft);
   const engine = useEngineMissing(composer);
-  const act = useAct(composer, draft, sender, engine);
+  const gap = useAssistantGap();
+  const act = useAct(composer, draft, sender, { engine, assistant: () => gap.value });
 
   return {
     ready: act.ready,

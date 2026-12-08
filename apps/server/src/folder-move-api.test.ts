@@ -37,6 +37,16 @@ afterEach(async () => {
   rmSync(base, { recursive: true, force: true, maxRetries: 5 });
 });
 
+/**
+ * Waits until the models folder `folder` lists the studio. A studio lists itself in the folder it uses in the background; a move that
+ * starts before that ends can see the record written after the studio left, which keeps the old folder.
+ */
+const listsTheStudio = (folder: string): Promise<void> =>
+  waitFor(
+    async () => (await listSharingConfigs(folder, MODELS_ROOT_RECORD_FILE)).length === 1,
+    'the folder to list the studio',
+  );
+
 describe('folders.move', () => {
   it('moves the models folder: copied, checked, switched live, the old copies deleted', async () => {
     const from = join(base, 'models-old');
@@ -49,6 +59,7 @@ describe('folders.move', () => {
     apps.push(app);
     const lead = clientFor((await app.start()).url);
     await lead.settings.set({ paths: { models: from } });
+    await listsTheStudio(from);
 
     const first = await lead.folders.move({ kind: 'models', to });
     expect(first).toMatchObject({ state: 'moving', kind: 'models' });
@@ -70,6 +81,7 @@ describe('folders.move', () => {
     apps.push(app);
     const lead = clientFor((await app.start()).url);
     await lead.settings.set({ paths: { models: from } });
+    await listsTheStudio(from);
 
     await lead.folders.move({ kind: 'models', to });
     await waitFor(
@@ -121,10 +133,7 @@ describe('folders.move', () => {
     const lead = clientFor((await app.start()).url);
     await lead.settings.set({ paths: { models: from } });
     // the studio lists itself in the folder it uses: its record is no model of the folder's
-    await waitFor(
-      async () => (await listSharingConfigs(from, MODELS_ROOT_RECORD_FILE)).length === 1,
-      'the folder to list the studio',
-    );
+    await listsTheStudio(from);
 
     expect(await refusalOf(lead.folders.move({ kind: 'models', to }))).toMatchObject({
       code: 'CONFLICT',
@@ -153,6 +162,7 @@ describe('folders.move', () => {
     apps.push(app);
     const lead = clientFor((await app.start()).url);
     await lead.settings.set({ paths: { models: from } });
+    await listsTheStudio(from);
 
     await lead.folders.move({ kind: 'models', to });
     const downloads = [
@@ -207,6 +217,7 @@ describe('folders.move', () => {
       await lead.settings.set({
         paths: { models: join(old, 'models'), engine: join(old, 'engines', 'comfy') },
       });
+      await listsTheStudio(join(old, 'models'));
       return lead;
     };
 

@@ -33,7 +33,7 @@ export function registerFolders(host: CommandHost): void {
       example: 'onart folders move models F:\\Models --move --yes',
       notes: [
         '`--move` holds what uses the folder (a job, a download or an install refuses it: `busy`), copies each file and checks it by sha256, switches the folder live and deletes each old file whose copy matched; a copy that does not match leaves its source. The engine is rebuilt at the new folder, its venv never copied. It answers `moving`; read `onart api folders.status`, stop it before the switch with `onart api folders.cancel`.',
-        '`--use` only changes the setting (`paths.<kind>`); which of the two he wants is the user’s word.',
+        '`--use` only changes the setting (`paths.<kind>`); which of the two is wanted is the user’s word.',
       ],
     },
   );

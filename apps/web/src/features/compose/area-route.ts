@@ -27,6 +27,7 @@ import type {
 } from '@onart/contracts';
 import type { MaskRef } from '../../entities/frame/index.ts';
 import type { StudioClient } from '../../shared/api/index.ts';
+import type { AssistantGap } from './assistant-gap.ts';
 import type { useDraftStore } from './draft-store.ts';
 import type { ErrorToast } from './error-text.ts';
 
@@ -77,6 +78,8 @@ interface AreaWriteOf {
   kind: PromptAreaKind;
   info: ModelInfo | undefined;
   projectId: ProjectId | null;
+  /** Why the assistant cannot answer now, when the panel already knows: nothing is sent then. */
+  gap: AssistantGap | null;
 }
 
 /** Tells that the press goes with the ready text, and why. */
@@ -94,8 +97,12 @@ function withoutAssistant(why: ErrorToast): AreaWriting {
 async function writeAreaPrompt(
   client: StudioClient,
   draft: ReturnType<typeof useDraftStore>,
-  { kind, info, projectId }: AreaWriteOf,
+  { kind, info, projectId, gap }: AreaWriteOf,
 ): Promise<AreaWriting> {
+  if (gap !== null) {
+    // the press goes on without what it asked for: the bell keeps the line, whatever the cause
+    return withoutAssistant({ text: gap.text, failed: true });
+  }
   if (draft.helperBusy) {
     showToast({ text: helperBusy() });
     return { kind: 'stopped' };
@@ -164,7 +171,12 @@ export async function withAreaTexts(
   act: readonly GenerationRequest[],
   client: StudioClient,
   draft: ReturnType<typeof useDraftStore>,
-  at: { routes: RoutesRead; info: ModelInfo | undefined; projectId: ProjectId | null },
+  at: {
+    routes: RoutesRead;
+    info: ModelInfo | undefined;
+    projectId: ProjectId | null;
+    gap: () => AssistantGap | null;
+  },
 ): Promise<readonly GenerationRequest[] | null> {
   const [first] = act;
   const { mask } = draft;
@@ -186,6 +198,7 @@ export async function withAreaTexts(
       kind,
       info: at.info,
       projectId: at.projectId,
+      gap: at.gap(),
     });
     if (written.kind === 'stopped') {
       return null;

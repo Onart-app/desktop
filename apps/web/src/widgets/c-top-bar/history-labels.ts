@@ -112,6 +112,8 @@ export interface HistoryRowView {
   lead?: { icon: IconName; danger?: boolean };
   /** The frame whose thumbnail hangs in the row's left padding (a finished job's frame, an act's first frame); absent or null on a row without one. */
   thumb?: FrameId | null;
+  /** The words run on over as many lines as they need (a notification says its whole message), not cut to one line. */
+  wrap?: true;
 }
 
 /** What the popover draws: the empty line or the rows, newest first. */

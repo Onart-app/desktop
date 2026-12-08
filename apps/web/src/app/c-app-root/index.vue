@@ -15,6 +15,7 @@ import { useEnvironmentWatch } from '../environment-watch.ts';
 import { useFollowStudioPort } from '../follow-port.ts';
 import { useGalleryWatch } from '../gallery-watch.ts';
 import { useLlmWatch } from '../llm-watch.ts';
+import { useStarterAssistantWatch } from '../starter-assistant-watch.ts';
 import { useDismissedWatch } from '../dismissed-watch.ts';
 import { useLorasWatch } from '../loras-watch.ts';
 import { useModelsWatch } from '../models-watch.ts';
@@ -49,7 +50,7 @@ watch(
     if (settings.isOpen.value) {
       settings.close();
     }
-    wizard.show('engine');
+    wizard.show('local');
   },
 );
 // the first-run wizard and the «Рушій встановлено» toast
@@ -64,6 +65,8 @@ useDismissedWatch();
 useLorasWatch();
 // the «Модель завантажено» toast
 useLlmWatch();
+// the first run's assistant becomes the chosen one when its file lands, the window open or not
+useStarterAssistantWatch();
 // the «Галерею перенесено» toast
 useGalleryWatch();
 // the «Claude залишив нотатку» toast

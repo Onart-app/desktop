@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  FAKE_PYTHON_FILE,
   makeFakeMachine,
   makeSandbox,
 } from '../../packages/infra/src/engine/install/fake-machine.ts';
 import { FAKE_PINS, fakeFetch } from '../../packages/infra/src/engine/install/fake-archive.ts';
+import { makeDirectActFiles } from '../../packages/infra/src/models/direct-act-files.ts';
 import { runCli } from './cli.ts';
 
 import type { Sandbox } from '../../packages/infra/src/engine/install/fake-machine.ts';
@@ -41,8 +43,9 @@ const cli = (
       userHome: box.userHome,
       systemDrive: 'C:',
       processAlive: () => false,
-      fetch: fakeFetch(),
+      files: makeDirectActFiles({ fetch: fakeFetch() }),
     },
+    fetch: fakeFetch(),
     ...overrides,
   };
   return { deps, out, err, calls: () => machine.calls.map((call) => call.key) };
@@ -72,15 +75,17 @@ describe('engine-install CLI', () => {
       '  requirements check: after the fetch',
       `  would fetch ${pack?.name ?? ''} ${pack?.commit.slice(0, 8) ?? ''} (0 MB)`,
       `- Python 3.12.13 -> ${join(home, 'python')}`,
-      `  would run uv python install 3.12.13 --install-dir ${join(home, 'python')} --no-registry --no-bin`,
+      `  would fetch ${FAKE_PYTHON_FILE} (0 MB)`,
+      `  would run uv python install 3.12.13 --offline --install-dir ${join(home, 'python')} --no-registry --no-bin`,
       `- venv -> ${join(home, '.venv')}`,
-      `  would run uv venv ${join(home, '.venv')} --python 3.12.13`,
+      `  would run uv venv ${join(home, '.venv')} --offline --python 3.12.13`,
       `- lock -> ${join(home, 'requirements.lock')}`,
-      '  present, skipped',
+      '  requirements.lock and its file list agree',
       '- packages -> venv (uv pip sync, hashes required)',
+      '  would fetch 3 files (0 MB)',
       `  would run uv pip sync requirements.lock --python ${python} --require-hashes --strict ` +
-        '--build-constraints build-constraints.txt --index-url https://download.pytorch.org/whl/cu130 ' +
-        '--extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match',
+        `--offline --no-index --find-links ${join(home, 'cache', 'tmp', 'wheels')} ` +
+        '--build-constraints build-constraints.txt',
       `- model paths -> ${join(home, 'extra_model_paths.yaml')}`,
       '  would write it from model-paths.template.yaml',
       '- check torch + CUDA (one tiny operation on the device)',
@@ -91,8 +96,8 @@ describe('engine-install CLI', () => {
       '  would write it',
       'dry run done: nothing was changed',
     ]);
-    // Only the two version probes ran: a dry run changes nothing.
-    expect(calls()).toEqual(['uv --version']);
+    // Only the read-only probes ran: a dry run changes nothing.
+    expect(calls()).toEqual(['uv --version', 'uv python list']);
   });
 
   it('installs and says so, echoing what a change command prints', async () => {
@@ -123,7 +128,7 @@ describe('engine-install CLI', () => {
     expect(err).toEqual([]);
     expect(out).toContain(`  home ${aside}`);
     expect(out).toContain(`- venv -> ${join(aside, '.venv')}`);
-    expect(calls()).toEqual(['uv --version']);
+    expect(calls()).toEqual(['uv --version', 'uv python list']);
   });
 
   it('exits 1 with the reason when a guard refuses, before running anything', async () => {

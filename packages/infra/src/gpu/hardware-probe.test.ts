@@ -126,6 +126,22 @@ describe('makeHardwareProbe', () => {
     await expect(probe.read()).resolves.toBeNull();
   });
 
+  it('reads the free space of the models folder’s drive beside the engine’s, and leaves it null when no folder is given', async () => {
+    const usage = (path: string) =>
+      Promise.resolve({
+        totalBytes: 2_000_000 * 1024 * 1024,
+        freeBytes: (path.startsWith('F:') ? 120_000 : 500_000) * 1024 * 1024,
+      });
+    const facts = await makeHardwareProbe(
+      options({ modelsHome: () => 'F:\\Models', disks: { usage } }),
+    ).read();
+    expect(facts).toMatchObject({
+      engineDisk: { drive: 'E:', freeMb: 500_000 },
+      modelsDisk: { drive: 'F:', freeMb: 120_000 },
+    });
+    expect((await makeHardwareProbe(options()).read())?.modelsDisk).toBeNull();
+  });
+
   it('reads a PC with no card that draws as an empty list, and leaves the disk null when the drive cannot be read', async () => {
     const failed: string[] = [];
     const facts = await makeHardwareProbe(

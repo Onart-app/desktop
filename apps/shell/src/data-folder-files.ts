@@ -34,6 +34,14 @@ export const nodeDataFolderLook = (): DataFolderLookPort => ({
       throw error;
     }
   },
+  isFile: (path) => {
+    try {
+      return statSync(path).isFile();
+    } catch (error) {
+      if (isMissing(error)) return false;
+      throw error;
+    }
+  },
   makeFolder: (path) => {
     mkdirSync(path, { recursive: true });
   },

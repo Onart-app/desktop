@@ -14,6 +14,7 @@ import { waitFor } from '@onart/contracts/testing';
 
 import { startEnvironmentStudio, stateOf } from './testing/environment-studio.ts';
 import { refusalOf } from './testing/refusal.ts';
+import { eventsOf } from './testing/studio-world.ts';
 
 import type { StudioApp } from './create-app.ts';
 import type { HardwareDoor } from './hardware.ts';
@@ -91,6 +92,32 @@ describe('environment: install without a restart', () => {
     expect(engineEvents.some((one) => one.message?.includes('installed or updated') === true)).toBe(
       true,
     );
+  });
+});
+
+describe('environment: the engine’s files on the download chain', () => {
+  it('fetches ComfyUI’s archive and each node pack as rows of the engine, and unpacks the files the chain delivered', async () => {
+    const { client, studio } = await startStudio();
+
+    await client.environment.install();
+    await waitFor(
+      async () => (await stateOf(client)) === 'installed',
+      'the environment to be installed',
+    );
+
+    const rows = eventsOf(studio, 'engine.download').flatMap((event) =>
+      event.type === 'engine.download' && event.data.state === 'downloaded'
+        ? [event.data.label]
+        : [],
+    );
+    expect(rows).toEqual(
+      expect.arrayContaining([{ what: 'comfy' }, { what: 'nodes', name: 'ComfyUI-GGUF' }]),
+    );
+    expect(readFileSync(join(box.home, 'ComfyUI', 'main.py'), 'utf8')).toBe('# comfy\n');
+    expect(readFileSync(join(box.home, 'custom_nodes', 'ComfyUI-GGUF', 'LICENSE'), 'utf8')).toBe(
+      'Apache-2.0\n',
+    );
+    expect((await client.models.downloads()).downloads).toEqual([]);
   });
 });
 
@@ -319,10 +346,8 @@ describe('environment: a changed lock', () => {
     const installed = lockOf(await client.environment.status());
     expect(installed).toMatch(/^[0-9a-f]{64}$/);
 
-    writeFileSync(
-      join(box.resources, 'requirements.lock'),
-      '# lock v2\ntorch==2.11.0 --hash=sha256:bb\n',
-    );
+    const lock = join(box.resources, 'requirements.lock');
+    writeFileSync(lock, `# lock v2\n${readFileSync(lock, 'utf8')}`);
     const stale = await client.environment.status();
     expect(stale).toMatchObject({ state: 'needs-sync', lock: installed });
     const shipped = 'shippedLock' in stale ? stale.shippedLock : undefined;

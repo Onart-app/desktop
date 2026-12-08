@@ -10,6 +10,7 @@ import {
   inForceOf,
   legsOf,
   prepare,
+  refusalOfRoot,
   refuseShared,
   switchAll,
   weightOf,
@@ -27,7 +28,7 @@ import type {
   OwnKind,
   Plan,
 } from './folder-legs.ts';
-import type { Ends, FolderDisk, MoveJournal } from './ports.ts';
+import type { Ends, FolderDisk, FolderFit, MoveJournal } from './ports.ts';
 import type {
   FolderMoveInput,
   FolderMoveKind,
@@ -47,6 +48,8 @@ export interface MoveFolderDeps {
   /** The Onart folder over the models and the engine rows; absent where no studio keeps them together. */
   readonly root?: FolderRootRow | undefined;
   readonly files: GalleryFiles;
+  /** Judges the Onart folder a window asks about beyond the rows' rules: a folder nothing can be written in, a path too long; absent: none. */
+  readonly fit?: FolderFit | undefined;
   readonly disk: FolderDisk;
   readonly journal: MoveJournal;
   readonly bus: EventBus;
@@ -205,6 +208,10 @@ const fill = async (machine: Machine, run: Run, plan: Plan): Promise<void> => {
   for (const step of plan.steps) {
     if (step.rebuild) {
       await step.leg.row.engine?.rebuild(step.leg.ends.to, signal);
+    }
+    if (step.leg.row.engine === undefined) {
+      // a folder of files (the models): made, and marked, before the first copy; the engine's root is marked by its own install
+      await machine.deps.files.makeTarget?.(step.leg.ends.to);
     }
     state = await copyAll(
       machine,
@@ -412,8 +419,12 @@ export const makeMoveFolder = (deps: MoveFolderDeps): MoveFolder => {
       if (kind === 'gallery') {
         return deps.gallery.room({ to });
       }
-      const [bytes, free] = await Promise.all([weightOf(deps, kind), deps.files.freeBytes(to)]);
-      return { bytes, free: free ?? null };
+      const [bytes, free, refusal] = await Promise.all([
+        weightOf(deps, kind),
+        deps.files.freeBytes(to),
+        kind === 'root' ? refusalOfRoot(deps, to) : undefined,
+      ]);
+      return { bytes, free: free ?? null, ...(refusal === undefined ? {} : { refusal }) };
     },
     resume: () => {
       machine.resumeRuns = true;

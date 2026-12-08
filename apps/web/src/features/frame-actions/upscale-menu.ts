@@ -1,6 +1,7 @@
 import { UPSCALE_MAX_SIDE } from '@onart/contracts';
 
 import {
+  longSideOf,
   UPSCALE_SCALES,
   upscaleBlock,
   upscaleLongSide,
@@ -67,7 +68,7 @@ export function readLongSide(
   return {
     refusal:
       rest.length === 0 && only !== undefined
-        ? longSideWords().notAbove(Math.max(only.width, only.height))
+        ? longSideWords().notAbove(longSideOf(only))
         : longSideWords().notAboveAny,
   };
 }
@@ -89,7 +90,7 @@ export function upscaleMenuEntries(
       value: `${SCALE_PREFIX}${String(size.scale)}`,
       label: upscaleWord(size),
       ...(frames.length === 1 && only !== undefined
-        ? { meta: `${String(upscaleLongSide(size, Math.max(only.width, only.height)))} px` }
+        ? { meta: `${String(upscaleLongSide(size, longSideOf(only)))} px` }
         : {}),
     })),
     ...(scales.length === 0 ? [] : (['sep'] as const)),

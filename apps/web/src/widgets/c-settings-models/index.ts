@@ -2,4 +2,4 @@
 // parameters and variants.
 
 export { default as CSettingsModels } from './index.vue';
-export { default as CRecommendedModel } from './c-recommended-model/index.vue';
+export { useModelActions } from './use-model-actions.ts';

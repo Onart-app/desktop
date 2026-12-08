@@ -83,6 +83,7 @@ export const makeStopWork =
       within(modelServices.loraHub.stop(), ABORT_WAIT_MS),
       within(modelServices.llmHub.stop(), ABORT_WAIT_MS),
       within(modelServices.helperHub.stop(), ABORT_WAIT_MS),
+      within(modelServices.actDownloads.stop(), ABORT_WAIT_MS),
       within(modelServices.diffusionHub.stop(), ABORT_WAIT_MS),
     ]);
     // The scheduler's leases are aborted above (`scheduler.stop()`): only now may the runtime's stop run, or it would wait

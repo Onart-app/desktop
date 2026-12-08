@@ -1,4 +1,4 @@
-import type { FolderMoveKind } from '@onart/contracts';
+import type { FolderMoveKind, FolderRoomRefusal } from '@onart/contracts';
 
 /** Reads the free room of a drive (infra: the drive's free-space probe, asked of the folder or its nearest parent that exists). */
 export interface FreeSpace {
@@ -14,6 +14,12 @@ export interface FolderMeter extends FreeSpace {
    */
   weigh(folder: string, signal: AbortSignal): Promise<number | undefined>;
 }
+
+/**
+ * What a folder's own place says against the engines and the models, beside the studio's folder rules (infra: a write probe and the
+ * engine's deepest path): why nothing of them can go in `folder`, or undefined when they can.
+ */
+export type FolderFit = (folder: string) => Promise<FolderRoomRefusal | undefined>;
 
 /** What the move's journal says: which folder moves where, and whether the folder in force switched yet. */
 export interface MoveJournalEntry {

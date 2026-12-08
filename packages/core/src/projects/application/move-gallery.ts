@@ -307,6 +307,7 @@ const fillAndSwitch = async (
   tally: { copied: number },
 ): Promise<GalleryRelocated> => {
   const { run, relocation, prepared, first } = job;
+  await deps.files.makeTarget?.(relocation.to);
   await copyAll(deps, job, tally);
   publish(deps, run, {
     ...first,

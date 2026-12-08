@@ -1,7 +1,5 @@
 import { join } from 'node:path';
 
-import { AppError } from '@onart/contracts';
-
 import { logConfigNotes, writeConfigFile } from './config.ts';
 import { engineFolderShownOf, engineHomeOf } from './engine-home.ts';
 import { buildInspectLlm } from './llm.ts';
@@ -23,6 +21,8 @@ import { helpersSettingsOf } from './settings-helpers.ts';
 import { previewsSettingsOf } from './settings-previews.ts';
 import { liveSections } from './settings-live.ts';
 import { llmFlagFactsOf, llmSettingsOf, testedLlm } from './settings-llm.ts';
+import { keyTakenOf, llmOnServer, restoredPatch } from './settings-llm-servers.ts';
+import type { TakenKey } from './settings-llm-servers.ts';
 import {
   announceAfterFlags,
   flagsActed,
@@ -41,7 +41,7 @@ import type { ChangeContext, ConfigPatch, PartTypesRef, PathsJudge } from './set
 import type { EngineFlagFacts } from './settings-engine.ts';
 import type { LlmHooksRef } from './settings-llm.ts';
 import type { ManifestOf } from './settings-models.ts';
-import type { ReplaceContext } from './settings-replace.ts';
+import type { ReplaceContext, SectionsPlan } from './settings-replace.ts';
 import type { EngineHooks, NetworkHooks } from './settings-moves.ts';
 import type { EventBus, LlmInspection } from '@onart/core';
 import type { Logger } from 'pino';
@@ -154,12 +154,11 @@ export interface SettingsStore {
    * Replaces whole sections of `config.json` with the values given, as they are stored (`undefined` removes one): a settings
    * import. In the same queue as `set`, the whole file validated and replaced atomically, the sections not named kept; the helper
    * and the engine follow a changed `llm` or `engine` as after `set`. It refuses a section of this PC (a folder, port, network, password).
+   * `sections` may be a function of the file as stored when the write takes its turn, so a plan that keeps what the file holds is made
+   * from the file as it stands then, never from one read before a write that waited ahead of it.
    * @throws AppError `INVALID_INPUT` for such a section or when the result would not be a valid config; nothing is written then
    */
-  replaceSections: (
-    sections: Readonly<Record<string, unknown>>,
-    author?: LlmTask['author'],
-  ) => Promise<Settings>;
+  replaceSections: (sections: SectionsPlan, author?: LlmTask['author']) => Promise<Settings>;
   /**
    * Writes `paths.engine` for the engine update's switch: judged and stored as `set` does, but neither refused for a busy slot nor
    * followed by the slot's swap, because the update holds the slot suspended and reloads it itself right after.
@@ -171,8 +170,8 @@ export interface SettingsStore {
   bindEngine: (hooks: EngineHooks) => void;
   /** Binds the check a source's new key passes before it is stored (`model-services.ts`, over the Hugging Face client's fetch). */
   bindKeyCheck: (check: SourceKeyCheck) => void;
-  /** Calls the configured server's `/models`; failures answer `ok: false`, they do not throw. */
-  testLlm: (signal?: AbortSignal) => Promise<LlmTestResult>;
+  /** Calls `/models` of the server in use, or of the connected one `server` names; failures answer `ok: false`, they do not throw. */
+  testLlm: (signal?: AbortSignal, server?: string) => Promise<LlmTestResult>;
 }
 
 const toSettings = (
@@ -221,23 +220,9 @@ const spentOf = ({
   assistant: assistantSpent?.() ?? 0,
 });
 
-/**
- * `restoreApiKey` becomes the plain `apiKey` write it stands for: the key the last change took away (`previousKey`, in memory only).
- * @throws AppError `INVALID_INPUT` when there is none, or the call also gives an `apiKey`
- */
-const resolveRestore = (patch: ConfigPatch, previousKey: string | undefined): ConfigPatch => {
-  if (patch.llm?.restoreApiKey !== true) {
-    return patch;
-  }
-  if (patch.llm.apiKey !== undefined || previousKey === undefined) {
-    throw new AppError('INVALID_INPUT', 'There is no earlier API key to restore.');
-  }
-  return { ...patch, llm: { ...patch.llm, restoreApiKey: undefined, apiKey: previousKey } };
-};
-
-/** The key `restoreApiKey` would put back after `patch`: the one it replaced, else the one kept so far. */
-const keyAfter = (patch: ConfigPatch, taken: string | undefined, kept: string | undefined) =>
-  patch.llm?.apiKey === undefined ? kept : taken;
+/** The key `restoreApiKey` would put back after a change: the one it took from a server, else the one kept so far. */
+const keyAfter = (before: StudioConfig, after: StudioConfig, kept: TakenKey | undefined) =>
+  keyTakenOf(before.llm.servers, after.llm.servers) ?? kept;
 
 /** The folders in use right now (`settings.get`'s `pathsInForce`): see {@link SettingsStore.pathsInForce}. */
 const pathsInForceOf = (
@@ -327,8 +312,8 @@ const makeWriteQueue = () => {
 /** What the store keeps between writes: the config in force, and the key the last change of `llm.apiKey` took away. */
 interface StoreState {
   current: StudioConfig;
-  /** In memory only: what «restoreApiKey» puts back. */
-  previousKey?: string | undefined;
+  /** In memory only: what «restoreApiKey» puts back, and on which server. */
+  previousKey?: TakenKey | undefined;
 }
 
 /** What one change is applied through: the store's deps, its file and state, and what announces the result. */
@@ -364,7 +349,7 @@ const applyChange = async (
     await moves.undoPort(movedFrom);
     throw error;
   }
-  state.previousKey = keyAfter(patch, state.current.llm.apiKey, state.previousKey);
+  state.previousKey = keyAfter(state.current, next, state.previousKey);
   const accessTurnedOn = patch.network?.lan === true && !state.current.network.lan;
   state.current = next;
   addresses.refresh();
@@ -437,14 +422,17 @@ const makeSettingsStore = (deps: SettingsDeps): SettingsStore => {
       }
       // a new key is asked of its source before the change takes its place in the queue: no other write waits on that call
       const run = refuseUncheckedKeys(input.sourceKeys, deps.keyCheck.current).then(() =>
-        enqueue(() => apply(resolveRestore(input, state.previousKey), author)),
+        enqueue(() =>
+          apply(restoredPatch(input, state.previousKey, state.current.llm.servers), author),
+        ),
       );
       return afterAccessOn(run, moves.accessOn);
     },
     bindNetwork: moves.bindNetwork,
     bindEngine: moves.bindEngine,
     bindKeyCheck: bindKeyCheckOf(deps.keyCheck),
-    testLlm: (signal) => testedLlm(() => deps.inspect(() => state.current.llm, signal)),
+    testLlm: (signal, server) =>
+      testedLlm(() => deps.inspect(() => llmOnServer(state.current.llm, server), signal)),
   };
 };
 

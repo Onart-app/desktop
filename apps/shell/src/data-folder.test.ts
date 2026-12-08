@@ -2,8 +2,11 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { INSTALL_FOLDERS_FILE } from '@onart/contracts/light';
+
 import {
   POINTER_FILE,
+  STUDIO_DATABASE,
   defaultRoot,
   earlierDataDir,
   pointerFile,
@@ -55,6 +58,66 @@ describe('resolveDataFolder: the order', () => {
     });
     expect(files.folders.has(DEFAULT)).toBe(true);
     expect(files.log).toEqual([`read:${POINTER}`, `make:${DEFAULT}`]);
+  });
+
+  it('a program in an Onart folder’s app folder takes that folder’s data, made beside it; no other install folder does', () => {
+    const onart = join('F:\\', 'My Onart');
+    const program = join(onart, 'App');
+    const files = fakeFiles();
+    expect(resolveDataFolder({ explicit: undefined, install: program, look: files.look })).toEqual({
+      kind: 'ready',
+      dataDir: join(onart, 'data'),
+      source: 'default',
+    });
+    expect(files.folders.has(join(onart, 'data'))).toBe(true);
+    expect(files.folders.has(DEFAULT)).toBe(false);
+
+    // an old layout's install folder, and an app folder on a drive's top, keep the home folder's root
+    for (const install of [INSTALL, join('F:\\', 'app')]) {
+      const other = fakeFiles();
+      expect(resolveDataFolder({ explicit: undefined, install, look: other.look })).toEqual({
+        kind: 'ready',
+        dataDir: DEFAULT,
+        source: 'default',
+      });
+    }
+  });
+
+  describe('a program in an app folder whose earlier build kept its data elsewhere', () => {
+    const onart = join('D:\\', 'Onart');
+    const program = join(onart, 'app');
+    const own = join(onart, 'data');
+    const resolveIn = (files: ReturnType<typeof fakeFiles>) =>
+      resolveDataFolder({ explicit: undefined, install: program, look: files.look });
+
+    it('an update opens the old default that holds the studio, and makes no empty folder beside the program', () => {
+      const files = fakeFiles();
+      files.folders.add(DEFAULT);
+      files.texts.set(join(DEFAULT, STUDIO_DATABASE), 'db');
+      expect(resolveIn(files)).toEqual({ kind: 'ready', dataDir: DEFAULT, source: 'default' });
+      expect(files.folders.has(own)).toBe(false);
+    });
+
+    it('an update opens the folder its old pointer names', () => {
+      const files = fakeFiles();
+      files.texts.set(pointerFile(program), pointerText(ELSEWHERE));
+      files.folders.add(ELSEWHERE);
+      files.texts.set(join(DEFAULT, STUDIO_DATABASE), 'db');
+      expect(resolveIn(files)).toEqual({ kind: 'ready', dataDir: ELSEWHERE, source: 'pointer' });
+    });
+
+    it('a fresh install takes the Onart folder’s data though the old default holds a studio, and keeps it at the next start', () => {
+      const files = fakeFiles();
+      files.texts.set(join(DEFAULT, STUDIO_DATABASE), 'db');
+      const handoff = join(program, 'resources', INSTALL_FOLDERS_FILE);
+      files.texts.set(handoff, '{}');
+      expect(resolveIn(files)).toEqual({ kind: 'ready', dataDir: own, source: 'default' });
+      expect(files.folders.has(own)).toBe(true);
+      // the first start read the handoff and deleted it, and its studio wrote its database
+      files.texts.delete(handoff);
+      files.texts.set(join(own, STUDIO_DATABASE), 'db');
+      expect(resolveIn(files)).toEqual({ kind: 'ready', dataDir: own, source: 'default' });
+    });
   });
 
   it('never reads a pointer in a dev run: without --data-dir there is nothing to find', () => {

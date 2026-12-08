@@ -7,7 +7,6 @@ import {
   DeviceSchema,
   DEFAULT_ENGINE_PORT,
   DEFAULT_HTTPS_PORT,
-  DEFAULT_LLM_BASE_URL,
   DEFAULT_LLM_TEMPERATURE,
   DEFAULT_LLM_TIMEOUT_MS,
   DEFAULT_MCP_PORT,
@@ -23,6 +22,7 @@ import {
   LlmBaseUrlSchema,
   LlmModelOverridesSchema,
   LlmSamplingSchema,
+  LlmServerFileSchema,
   LlmSourceSchema,
   LlmTemperatureSchema,
   MAINTENANCE_MESSAGE_MAX,
@@ -51,6 +51,14 @@ import {
   MemoryFileSchema,
   memorySettingsOf,
 } from './settings-memory.ts';
+import {
+  inUseServerOf,
+  LLM_SERVER_FILE_KEYS,
+  serverFacts,
+  serversMadeOf,
+  serversOf,
+  withoutKeys,
+} from './settings-llm-servers.ts';
 import { runtimeLayout } from './runtime-layout.ts';
 import { guardedDriveOf } from './system-drive.ts';
 
@@ -93,11 +101,18 @@ const StoredOverridesSchema = z.preprocess(
 
 /** The `llm` section as the file may hold it: every key optional, `baseUrl` unfilled so the derivation can tell it was absent. */
 const LlmFileSchema = z.strictObject({
+  /** The address of the one server of a file from before the list: read as the first of `servers` (`settings-llm-servers.ts`). */
   baseUrl: LlmBaseUrlSchema.optional(),
-  /** The model id sent in each request to an external server; unset until the user picks one. */
+  /** The model of the one server of a file from before the list. */
   model: z.string().min(1).optional(),
-  /** Sent as `Authorization: Bearer`; local servers need none. */
+  /** The key of the one server of a file from before the list. */
   apiKey: z.string().min(1).optional(),
+  /** The assistant's servers, in the order they were connected: each its address, its key (sent as `Authorization: Bearer`), its model and sampling. */
+  servers: z.array(LlmServerFileSchema).optional(),
+  /** The id of the server the assistant runs on: absent or gone, the first of the list. */
+  active: z.string().min(1).optional(),
+  /** The counter the servers' ids are made from: it only grows, so an id is never used twice. */
+  serversMade: z.int().nonnegative().optional(),
   temperature: LlmTemperatureSchema.default(DEFAULT_LLM_TEMPERATURE),
   /** The values set for an external server besides the temperature; absent: none, the server's own defaults apply. */
   sampling: LlmSamplingSchema.optional(),
@@ -114,11 +129,15 @@ const LlmFileSchema = z.strictObject({
    * 9223–9232: `NetworkPortSchema` refuses those). Only a smoke instance writes it, into its own file; the user's studio ignores it.
    */
   launch: z.strictObject({ port: NetworkPortSchema }).optional(),
-  /** The studio-run models: the active one (an installed id) and each model's own values, only where they depart. */
+  /**
+   * The studio-run models: the active one (an installed id), each model's own values, only where they depart, and the quant each model
+   * runs (a model → an installed id of it), only where it departs from the studio's own pick.
+   */
   local: z
     .strictObject({
       active: z.string().min(1).optional(),
       models: z.record(z.string().min(1), StoredOverridesSchema).default({}),
+      quants: z.record(z.string().min(1), z.string().min(1)).default({}),
     })
     .optional(),
 });
@@ -127,22 +146,29 @@ const LlmFileSchema = z.strictObject({
  * Reads the source of the helper from what the file says. Nothing is written at boot.
  *
  * - `source` present: as written.
- * - none, but a `baseUrl` (or a `model` / `apiKey`, which only an external server takes): `external`, a server the
- *   config names.
+ * - none, but a server (a `servers` entry, or the one server of a file from before the list: a `baseUrl`, `model` or `apiKey`,
+ *   which only an external server takes): `external`, a server the config names.
  * - none and nothing naming a server (a fresh config): `studio` with no active model, which spawns nothing; the cell reads
  *   «немає» and its menu offers «Знайти LLM». A test or an agent's world that must never spawn a helper states its source.
+ *
+ * The assistant runs on the server in use (`active`, else the first of the list): its address, key, model and sampling are the section's
+ * `baseUrl`, `apiKey`, `model` and `sampling`, the one place every caller of the assistant reads its server from.
  */
 const deriveLlm = (file: z.output<typeof LlmFileSchema>) => {
-  const { baseUrl, local, source, ...rest } = file;
-  const namesServer =
-    baseUrl !== undefined || file.model !== undefined || file.apiKey !== undefined;
+  const { active, serversMade, local, source } = file;
+  const servers = [...serversOf(file)];
+  const inUse = inUseServerOf(servers, active);
   return {
-    ...rest,
-    baseUrl: baseUrl ?? DEFAULT_LLM_BASE_URL,
-    source: source ?? (namesServer ? ('external' as const) : ('studio' as const)),
+    ...withoutKeys(file, [...LLM_SERVER_FILE_KEYS, 'local', 'source']),
+    servers,
+    ...(inUse === undefined ? {} : { active: inUse.id }),
+    serversMade: serversMadeOf(servers, serversMade),
+    ...serverFacts(inUse),
+    source: source ?? (servers.length > 0 ? ('external' as const) : ('studio' as const)),
     local: {
       ...(local?.active === undefined ? {} : { active: local.active }),
       models: local?.models ?? {},
+      quants: local?.quants ?? {},
     },
   };
 };
@@ -466,14 +492,22 @@ export const loadConfig = async (
       details: { file },
     });
   }
-  return {
-    ...parsed.data,
-    ...(parsed.ignored.length === 0 ? {} : { ignoredKeys: parsed.ignored }),
-    dataDir,
-    modelsHome: overrides.modelsHome ?? join(dataDir, 'models'),
-    guardedDrive: guardedDriveOf(layout),
-    listenPort: overrides.port ?? parsed.data.ports.server,
-    lanInForce: parsed.data.network.lan && overrides.port === undefined,
-    portPinned: overrides.port !== undefined,
-  };
+  return studioConfigOf(parsed, dataDir, overrides, layout);
 };
+
+/** The studio's configuration over the settings read (the file's, or the defaults, with the keys read past) and where the data lives. */
+export const studioConfigOf = (
+  { data, ignored }: { data: z.infer<typeof ConfigFileSchema>; ignored: readonly string[] },
+  dataDir: string,
+  overrides: ConfigOverrides,
+  layout: RuntimeLayout,
+): StudioConfig => ({
+  ...data,
+  ...(ignored.length === 0 ? {} : { ignoredKeys: ignored }),
+  dataDir,
+  modelsHome: overrides.modelsHome ?? join(dataDir, 'models'),
+  guardedDrive: guardedDriveOf(layout),
+  listenPort: overrides.port ?? data.ports.server,
+  lanInForce: data.network.lan && overrides.port === undefined,
+  portPinned: overrides.port !== undefined,
+});

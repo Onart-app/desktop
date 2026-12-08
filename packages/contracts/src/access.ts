@@ -39,10 +39,6 @@ const WINDOW_PROCEDURES = ['ui.command', 'ui.reply', 'ui.log'] as const;
  */
 export const PC_ONLY_PROCEDURES = [
   'system.shutdown',
-  // Makes the studio serve another folder of the PC: stops its work and closes its database.
-  'system.switchDataFolder',
-  // Reads a folder of the PC (its project counts) by a path the caller names.
-  'settings.dataFolderCheck',
   // Installs a newer version of the app: stops the studio and runs an installer, the PC's own business.
   'update.apply',
   'update.cancel',
@@ -135,6 +131,9 @@ export const RIGHT_PROCEDURES: Readonly<Record<ListedRemoteRight, readonly strin
     'environment.install',
     'environment.sync',
     'environment.cancel',
+    // The support report: its list and its file, which another device gets as a download, never written to a folder it names.
+    'report.preview',
+    'report.export',
   ],
   // Deletes for good; the purge of the active anonymous session's own frames stays open (the remote guard lets it pass).
   destroy: [
@@ -197,6 +196,8 @@ export const ANY_HOST_PROCEDURES = [
   // Whether a newer release stands and its notes, and a check of the release repository: facts of the app, nothing of the PC acted on.
   'update.status',
   'update.check',
+  // Where the support report stands: the state, the bytes and the file's path, shown, never acted on.
+  'report.status',
   'gallery.status',
   'projects.list',
   // Open on purpose: the phone adds projects too; it names no root, the studio makes it in the workspace's place.
@@ -403,8 +404,6 @@ export const USER_ONLY_PROCEDURES: Readonly<Record<string, string>> = {
     'a stream of the studio events; `onart wait` and `onart wait-picks` follow what an agent needs',
   'frames.dragFile':
     "writes a session frame's plain picture to disk for the shell's OS drag; the only way out for an agent is copying or saving through the studio",
-  'system.switchDataFolder':
-    "the data folder is a setting of the user's app, changed from the app's settings only; no agent opens another studio under the user",
   'anonymous.start':
     "the anonymous session is the user's private window; an agent works in its own projects",
   'anonymous.status':

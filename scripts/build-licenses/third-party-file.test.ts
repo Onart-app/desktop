@@ -52,7 +52,7 @@ describe('the generated third-party.json', () => {
   it('credits what the installer ships as it is: the agent tools’ logos, uv, the Visual C++ runtime and the ported cut-out model code, each with its licence', () => {
     const bundled = list?.packages.filter((entry) => entry.source === 'bundled');
     expect(bundled?.map((entry) => [entry.name, entry.license])).toEqual([
-      ['Lobe Icons (logos Simple Icons lacks: agent tools, the fal mark)', 'MIT'],
+      ['Lobe Icons (logos Simple Icons lacks: agent tools, the image services’ marks)', 'MIT'],
       [
         'Microsoft Visual C++ runtime (msvcp140, vcruntime140)',
         'Microsoft Visual C++ Redistributable terms',

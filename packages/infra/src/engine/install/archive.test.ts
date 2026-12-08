@@ -1,46 +1,21 @@
-import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { archiveCeiling, downloadArchive, unpackCommand } from './archive.ts';
+import { unpackCommand } from './archive.ts';
 import { FAKE_COMFY, padded, paxRecord, tarHeader } from './fake-archive.ts';
 import { asideHomeOf } from './layout.ts';
 
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-
 let folder: string;
-let server: Server | undefined;
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'engine-archive-'));
 });
-afterEach(async () => {
-  await new Promise<void>((resolve) => {
-    if (server === undefined) resolve();
-    else
-      server.close(() => {
-        resolve();
-      });
-  });
-  server = undefined;
+afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
-
-/** A fake archive server on port 0 answering `status` with the fake ComfyUI archive; its URL. */
-const serve = async (status: number): Promise<string> => {
-  const created = createServer((_request, response) => {
-    response.statusCode = status;
-    response.end(status === 200 ? FAKE_COMFY.archive : 'no');
-  });
-  server = created;
-  await new Promise<void>((resolve) => created.listen(0, '127.0.0.1', resolve));
-  return `http://127.0.0.1:${String((created.address() as AddressInfo).port)}/archive.tar.gz`;
-};
 
 const source = (url: string) => ({
   repo: 'a/b',
@@ -50,66 +25,37 @@ const source = (url: string) => ({
   size: 1,
 });
 
-describe('downloadArchive', () => {
-  it('saves the archive and reports its size and sha256', async () => {
-    const url = await serve(200);
-    const file = join(folder, 'archive.tar.gz');
-
-    const got = await downloadArchive(fetch, source(url), file);
-
-    expect(got).toEqual({
-      sha256: createHash('sha256').update(FAKE_COMFY.archive).digest('hex'),
-      size: FAKE_COMFY.archive.length,
-    });
-    expect(readFileSync(file).equals(FAKE_COMFY.archive)).toBe(true);
-  });
-
-  it('reads a server that says no as refused, and one that is gone as offline', async () => {
-    const refused = await serve(404);
-    await expect(
-      downloadArchive(fetch, source(refused), join(folder, 'a.tar.gz')),
-    ).rejects.toMatchObject({ code: 'ENGINE_SUPPLY', details: { supply: 'refused' } });
-
-    await new Promise<void>((resolve) =>
-      server?.close(() => {
-        resolve();
-      }),
-    );
-    await expect(
-      downloadArchive(fetch, source(refused), join(folder, 'b.tar.gz')),
-    ).rejects.toMatchObject({ code: 'ENGINE_SUPPLY', details: { supply: 'offline' } });
-  });
-});
-
 describe('the folder an update builds in', () => {
-  it('is named by the tag and the lock, beside the home in use, and never is that home', () => {
-    const lock = 'abcdef0123456789'.repeat(4);
+  it('is named by the tag and the lock, in the engines folder, and never is the home in use', () => {
+    const pin = { tag: 'v0.44.2', lock: 'abcdef0123456789'.repeat(4) };
     const inUse = 'E:\\engines\\comfy-v0.44.2';
 
     const none = (): boolean => false;
 
-    expect(asideHomeOf(inUse, 'v0.44.2', lock, none)).toBe('E:\\engines\\comfy-v0.44.2-abcdef01');
+    expect(asideHomeOf('E:\\engines', inUse, pin, none)).toBe(
+      'E:\\engines\\comfy-v0.44.2-abcdef01',
+    );
     // a pack moved and nothing else: the name is the home in use, so the next number is taken
-    expect(asideHomeOf('E:\\engines\\comfy-v0.44.2-abcdef01', 'v0.44.2', lock, none)).toBe(
+    const moved = 'E:\\engines\\comfy-v0.44.2-abcdef01';
+    expect(asideHomeOf('E:\\engines', moved, pin, none)).toBe(
       'E:\\engines\\comfy-v0.44.2-abcdef01-2',
     );
   });
 
   it('takes the next free number when the name is a folder of the disk', () => {
-    const lock = 'abcdef0123456789'.repeat(4);
+    const pin = { tag: 'v0.44.2', lock: 'abcdef0123456789'.repeat(4) };
     const there = new Set(
       ['comfy-v0.44.2-abcdef01', 'comfy-v0.44.2-abcdef01-2'].map((n) => join(folder, n)),
     );
 
-    expect(asideHomeOf(join(folder, 'comfy'), 'v0.44.2', lock, (path) => there.has(path))).toBe(
+    const home = join(folder, 'comfy');
+    expect(asideHomeOf(folder, home, pin, (path) => there.has(path))).toBe(
       join(folder, 'comfy-v0.44.2-abcdef01-3'),
     );
 
     // by default the disk answers
     mkdirSync(join(folder, 'comfy-v0.44.2-abcdef01'));
-    expect(asideHomeOf(join(folder, 'comfy'), 'v0.44.2', lock)).toBe(
-      join(folder, 'comfy-v0.44.2-abcdef01-2'),
-    );
+    expect(asideHomeOf(folder, home, pin)).toBe(join(folder, 'comfy-v0.44.2-abcdef01-2'));
   });
 });
 
@@ -216,14 +162,5 @@ describe('the unpack reads every entry as tar.exe will, or refuses the archive',
     await expect(unpackCommand(fits, into(), source('x'), list)).resolves.toMatchObject({
       args: expect.not.arrayContaining(['-P']) as unknown,
     });
-  });
-
-  it('stops a download that runs past the ceiling of its pinned size', async () => {
-    const url = await serve(200);
-    const small = { ...source(url), size: 1 };
-    await expect(
-      downloadArchive(fetch, small, join(folder, 'c.tar.gz'), { maxBytes: 10 }),
-    ).rejects.toMatchObject({ code: 'ENGINE_SUPPLY', details: { supply: 'refused' } });
-    expect(archiveCeiling(small)).toBeGreaterThan(FAKE_COMFY.archive.length);
   });
 });

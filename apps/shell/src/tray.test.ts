@@ -1,8 +1,10 @@
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { DOWN_TIMEOUT_MS, installQuit } from './quit.ts';
 import { leadDownArgs } from './server-lifecycle.ts';
-import { fakeShell, healthOf } from './testing/fakes.ts';
+import { failedStdout, fakeShell, healthOf } from './testing/fakes.ts';
 import { FAKE_ORIGIN, fakeOwner } from './testing/fakes-owner.ts';
 import { memoryOf, partOf, settle, statusOf } from './testing/fakes-tray.ts';
 import { TRAY_CONFIG as CONFIG, trayWorld as world } from './testing/fakes-tray-world.ts';
@@ -258,6 +260,36 @@ describe('the actions', () => {
     await settle();
     expect(w.launcher.runs).toEqual([]);
     expect(w.app.exits).toEqual([]);
+  });
+
+  it('«Звіт для підтримки» with no studio writes the report over the shell’s data folder and shows it in Explorer', async () => {
+    const w = world();
+    w.api.memoryAnswer = undefined;
+    const file = join(CONFIG.dataDir, 'Onart-report-2026-12-08-1432.zip');
+    w.launcher.answer = {
+      exitCode: 0,
+      stdout: `${JSON.stringify({ file: { win: file, wsl: '/mnt/e/x' }, bytes: 10 })}\n`,
+      stderr: '',
+      timedOut: false,
+    };
+    await w.choose('support-report');
+    expect(w.launcher.runs.map(({ command, args }) => [command, args])).toEqual([
+      ['report', ['--data-dir', CONFIG.dataDir]],
+    ]);
+    expect(w.app.revealed).toEqual([file]);
+
+    w.launcher.answer = {
+      exitCode: 1,
+      stdout: failedStdout('CONFLICT', 'no room', { reason: 'low-disk' }),
+      stderr: '',
+      timedOut: false,
+    };
+    await w.choose('support-report');
+    expect(w.page()).toContain(words().tray.reportFailed.room);
+    expect(w.app.revealed).toHaveLength(1);
+    w.press('yes');
+    await settle();
+    expect(w.launcher.runs.map(({ command }) => command)).toEqual(['report', 'report', 'report']);
   });
 });
 

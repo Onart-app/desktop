@@ -1,6 +1,13 @@
-import { AppError, isRecord, LlmModelOverridesSchema } from '@onart/contracts';
+import {
+  AppError,
+  connectionHostOf,
+  isRecord,
+  llmModelKeyOf,
+  LlmModelOverridesSchema,
+} from '@onart/contracts';
 import { LLAMA_FLAG_RULES, refuseEngineFlags, usableEngineFlags } from '@onart/infra';
 
+import { llmFailureReason } from './llm-server-check.ts';
 import { flagRefusalError } from './settings-engine.ts';
 
 import type { LlmConfig } from './config.ts';
@@ -8,6 +15,7 @@ import type { EngineFlagFacts } from './settings-engine.ts';
 import type { LlmInspection } from '@onart/core';
 import type { EngineFlagNames } from '@onart/infra';
 import type {
+  LlmInstalled,
   LlmSettings,
   LlmParams,
   LlmSettingsPatchSchema,
@@ -20,13 +28,13 @@ import type { z } from 'zod';
 export type LlmPatch = z.output<typeof LlmSettingsPatchSchema>;
 
 /**
- * What the settings ask of the studio's LLM runtime: the installed models, to judge `llm.local.active` and to
+ * What the settings ask of the studio's LLM runtime: the installed models, to judge `llm.local.active` and `llm.local.quants` and to
  * drop an override equal to the recommended value, and the news that the source or the models changed. The runtime is
  * built after the settings (it needs the scheduler), so `wire` binds this once it exists.
  */
 export interface LlmSettingsHooks {
-  /** The installed models with their family profile's recommended parameters. */
-  installed: () => Promise<readonly { readonly id: string; readonly recommended: LlmParams }[]>;
+  /** The installed models with their family profile's recommended parameters and where each came from (a model's quants share it). */
+  installed: () => Promise<readonly Pick<LlmInstalled, 'id' | 'recommended' | 'origin'>[]>;
   /** Tells the runtime that `llm.source` or `llm.local` changed; it queues a `load` lease when the server must move. */
   changed: (author: LlmTask['author']) => void;
   /** The helper's start flags (`llm.flags`): what the installed llama-server takes and what the running one was started with. */
@@ -71,7 +79,7 @@ const llmFlagSettings = (
   };
 };
 
-/** The `llm` section in force as `settings.get` shows it: no key, the values set for an external server, its limit and this month's spend of the assistant. */
+/** The `llm` section in force as `settings.get` shows it: no key, the assistant's servers (each saying only whether its key is stored), the values set for the server in use, its limit and this month's spend of the assistant. */
 export const llmSettingsOf = (
   llm: LlmConfig,
   flags: EngineFlagFacts,
@@ -80,6 +88,14 @@ export const llmSettingsOf = (
   baseUrl: llm.baseUrl,
   ...(llm.model === undefined ? {} : { model: llm.model }),
   apiKeySet: llm.apiKey !== undefined,
+  servers: llm.servers.map(({ id, address, key, model }) => ({
+    id,
+    address,
+    host: connectionHostOf(address),
+    keySet: key !== undefined,
+    ...(model === undefined ? {} : { model }),
+  })),
+  ...(llm.active === undefined ? {} : { active: llm.active }),
   temperature: llm.temperature,
   ...(llm.sampling === undefined ? {} : { sampling: { ...llm.sampling } }),
   ...(llm.monthlyLimit === undefined ? {} : { monthlyLimit: llm.monthlyLimit }),
@@ -88,6 +104,7 @@ export const llmSettingsOf = (
   local: {
     ...(llm.local.active === undefined ? {} : { active: llm.local.active }),
     models: structuredClone(llm.local.models),
+    ...(Object.keys(llm.local.quants).length === 0 ? {} : { quants: { ...llm.local.quants } }),
   },
   ...llmFlagSettings(llm.flags, flags),
 });
@@ -174,15 +191,34 @@ const modelsTable = (
   return table;
 };
 
-/** The `llm.local` object after a patch: `active` set (an empty one forgets it) and `models` merged. */
+/** The `llm.local.quants` table after a patch: a model set to an id picks it, `null` forgets the pick. */
+const quantsTable = (
+  stored: unknown,
+  patch: Readonly<Record<string, string | null>>,
+): Record<string, unknown> => {
+  const table: Record<string, unknown> = { ...(isRecord(stored) ? stored : {}) };
+  for (const [model, id] of Object.entries(patch)) {
+    if (id === null) {
+      Reflect.deleteProperty(table, model);
+    } else {
+      table[model] = id;
+    }
+  }
+  return table;
+};
+
+/** The `llm.local` object after a patch: `active` set (an empty one forgets it), `models` and `quants` merged. */
 export const localSection = (
   stored: unknown,
   patch: NonNullable<LlmPatch['local']>,
   recommended: Recommended,
 ): Record<string, unknown> => {
   const kept = isRecord(stored) ? stored : {};
-  const others = Object.fromEntries(Object.entries(kept).filter(([key]) => key !== 'active'));
+  const others = Object.fromEntries(
+    Object.entries(kept).filter(([key]) => key !== 'active' && key !== 'quants'),
+  );
   const active = patch.active ?? kept.active;
+  const quants = patch.quants === undefined ? kept.quants : quantsTable(kept.quants, patch.quants);
   return {
     ...others,
     ...(active === undefined || active === '' ? {} : { active }),
@@ -190,14 +226,32 @@ export const localSection = (
       patch.models === undefined
         ? (kept.models ?? {})
         : modelsTable(kept.models, patch.models, recommended),
+    ...(isRecord(quants) && Object.keys(quants).length > 0 ? { quants } : {}),
   };
 };
 
+/** The refusal of a value of `llm.local` that names no installed file (`key` the setting, `id` the value). */
+const notInstalled = (key: string, id: string): AppError =>
+  new AppError('INVALID_INPUT', `${id} is not an installed model`, {
+    details: { key, reason: 'not-installed' },
+  });
+
+/** The first pick of `quants` that is no installed quant of the model it is set for. */
+const strayQuant = (
+  quants: Readonly<Record<string, string | null>> | undefined,
+  installed: readonly Pick<LlmInstalled, 'id' | 'origin'>[],
+): string | undefined =>
+  Object.entries(quants ?? {}).find(
+    ([model, id]) =>
+      id !== null && !installed.some((one) => one.id === id && llmModelKeyOf(one) === model),
+  )?.[1] ?? undefined;
+
 /**
  * The recommended parameters of the installed models, when a change names `llm.local`: `active` must be an installed id
- * (`INVALID_INPUT`, `details.key` `llm.local.active`, `reason` `not-installed`), and an override equal to the recommended
- * value is not stored. Without a runtime to ask (a settings store used alone) nothing is checked.
- * @throws AppError `INVALID_INPUT` for an `active` that is not installed
+ * (`INVALID_INPUT`, `details.key` `llm.local.active`, `reason` `not-installed`), each pick of `quants` an installed quant of the
+ * model it is set for (`details.key` `llm.local.quants`), and an override equal to the recommended value is not stored. Without a
+ * runtime to ask (a settings store used alone) nothing is checked.
+ * @throws AppError `INVALID_INPUT` for an `active` or a quant pick that is not installed
  */
 export const llmRecommended = async (
   hooks: LlmSettingsHooks | undefined,
@@ -207,11 +261,13 @@ export const llmRecommended = async (
     return new Map();
   }
   const installed = await hooks.installed();
-  const { active } = patch.local;
+  const { active, quants } = patch.local;
   if (active !== undefined && active !== '' && !installed.some((model) => model.id === active)) {
-    throw new AppError('INVALID_INPUT', `${active} is not an installed model`, {
-      details: { key: 'llm.local.active', reason: 'not-installed' },
-    });
+    throw notInstalled('llm.local.active', active);
+  }
+  const stray = strayQuant(quants, installed);
+  if (stray !== undefined) {
+    throw notInstalled('llm.local.quants', stray);
   }
   return new Map(installed.map((model) => [model.id, model.recommended]));
 };
@@ -228,6 +284,7 @@ export const testedLlm = async (inspect: () => Promise<LlmInspection>): Promise<
     return {
       ok: false,
       error: error instanceof Error ? error.message : String(error),
+      reason: llmFailureReason(error),
       knobs: [],
       priced: false,
     };

@@ -1,7 +1,7 @@
 import { open, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { resolvePathArg } from '@onart/contracts';
+import { mayCarryPrompt, resolvePathArg, WITHHELD_LINE } from '@onart/contracts';
 
 import { invalidInput } from './failure.ts';
 import { succeed } from './studio-call.ts';
@@ -117,20 +117,11 @@ const pinoEntry = (line: string): Entry | undefined => {
   };
 };
 
-/**
- * What marks a line of the helper's log that may carry text a user wrote: llama-server echoes a request (or the template and the
- * model's output it failed on) in an exception, a parse error or a verbose dump. Its ordinary lines (timings, slots, loading) hold none.
- */
-const PROMPT_BEARING =
-  /got exception|"(?:content|messages|prompt)"\s*:|\bprompt\s*=\s*['"]|failed to parse|parse error/i;
-/** What stands where a helper line that may carry prompt text was. */
-const WITHHELD = '[line withheld: it may carry prompt text]';
-
 /** A line of any log: pino's made compact, any other stripped of colour codes; the helper's prompt-bearing lines withheld. */
 const entryOf = (raw: string, source: string): Entry => {
   const line = raw.replace(ANSI, '').trim();
   const entry = pinoEntry(line) ?? { text: line, at: undefined, error: ERROR_WORDS.test(line) };
-  return source === 'llm' && PROMPT_BEARING.test(line) ? { ...entry, text: WITHHELD } : entry;
+  return source === 'llm' && mayCarryPrompt(line) ? { ...entry, text: WITHHELD_LINE } : entry;
 };
 
 /** The line ComfyUI prints above and below an error it wraps in a banner. */
@@ -248,7 +239,7 @@ const chosen = (
  * The data folder to read: `--data-dir` in any path form, else the CLI's own. The CLI's own is surely the studio's only when
  * `ONART_URL` does not name another studio, whose folder is unknown here: then undefined.
  */
-const dataDirOf = (io: CliEnvironment, typed: string | undefined): string | undefined => {
+export const dataDirOf = (io: CliEnvironment, typed: string | undefined): string | undefined => {
   if (typed !== undefined) {
     return resolvePathArg(typed, { cwd: io.cwd, distro: io.env.WSL_DISTRO_NAME }).win;
   }
@@ -325,7 +316,7 @@ export async function logsCommand(
     read.mtimeMs,
   );
   const wanted = entries.slice(-(query.tail ?? DEFAULT_TAIL)).map((entry) => entry.text);
-  const withheld = wanted.filter((text) => text === WITHHELD).length;
+  const withheld = wanted.filter((text) => text === WITHHELD_LINE).length;
   const full = query.full === true;
   const { kept, omitted } = fitting(
     wanted.map((text) => cut(text, full ? FULL_LINE_CHARS : LINE_CHARS)),

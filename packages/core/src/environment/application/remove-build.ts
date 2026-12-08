@@ -26,7 +26,7 @@ export interface RemoveBuildDeps {
   readonly count: Pick<StorageCount, 'places' | 'recount'>;
 }
 
-/** Removes an engine build by the key of its row (`storage.removeBuild`). */
+/** Removes an engine build, or the install's cache folder that states itself like one, by the key of its row (`storage.removeBuild`). */
 export type RemoveBuild = (key: string) => Promise<StorageBuildRemoved>;
 
 /** Why a build in each state is not removed. */
@@ -52,7 +52,7 @@ export const makeRemoveBuild =
   (deps: RemoveBuildDeps): RemoveBuild =>
   async (key) => {
     const spec = (await deps.places()).find(
-      (one) => one.kind === 'engine' && placeKey(one.kind, one.path) === key,
+      (one) => one.build !== undefined && placeKey(one.kind, one.path) === key,
     );
     if (spec === undefined) {
       throw new AppError('NOT_FOUND', 'no engine build has this key');
@@ -67,6 +67,6 @@ export const makeRemoveBuild =
     if (left === undefined) {
       throw conflictRefusal('not-ours', REFUSAL_TEXT['not-ours']);
     }
-    void deps.count.recount(['engine']); // never rejects; the answer does not wait for the walk
+    void deps.count.recount([spec.kind]); // never rejects; the answer does not wait for the walk
     return { freedBytes: Math.max(0, before - left.bytes), kept: left };
   };

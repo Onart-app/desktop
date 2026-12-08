@@ -53,6 +53,7 @@ export const environment = {
     comfy: 'Generates images',
     llama: 'Runs the assistant',
   },
+  waiting: 'waiting',
   localTitle: 'Local generation',
   localNote: 'The ComfyUI engine on this PC',
   localOff: 'Local generation is off',
@@ -95,6 +96,11 @@ export const environment = {
     toolOld: (tool: string, minimum: string): string => `${tool} is too old, needs ${minimum}`,
     space: (drive: string, size: string): string => `${drive} is ${size} short`,
     place: 'This location cannot be used for the engine',
+    folder: (path: string, why: string): string => `Engine folder ${path}: ${why}`,
+    folderAt: (path: string, why: string, at: string): string =>
+      `Engine folder ${path}: ${why} ${at}`,
+    long: (path: string, max: number): string =>
+      `The path to the engine folder ${path} is too long for Windows: at most ${String(max)} characters. Choose a shorter one.`,
     resources: (product: string): string => `${product} files are missing`,
     failed: frame.job.failed,
   },

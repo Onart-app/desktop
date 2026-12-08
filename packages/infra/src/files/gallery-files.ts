@@ -9,6 +9,7 @@ import { AppError } from '@onart/contracts';
 
 import { makeDiskProbe } from '../disk/disk-probe.ts';
 import { makeFreeSpace } from '../disk/free-bytes.ts';
+import { OWNED_FOLDER_FILE, ownedFolder } from './owned-folder.ts';
 import { renameRetrying } from './rename-retrying.ts';
 
 import type { CheckOptions, CopyOptions, FileMatch, GalleryEntry, GalleryFiles } from '@onart/core';
@@ -94,6 +95,9 @@ const walk = async (
     if (entry.isDirectory()) {
       await walk(root, path, into, signal);
     } else if (entry.isFile()) {
+      if (entry.name === OWNED_FOLDER_FILE) {
+        continue; // the mark of a folder Onart made: a move never carries it, it marks the folder it makes itself
+      }
       const info = await stat(path);
       into.push({
         path: path.slice(root.length + 1),
@@ -228,5 +232,10 @@ export const makeGalleryFiles = (): GalleryFiles => {
     ...makeFreeSpace(disk),
     check: checkFile,
     copy: copyOne,
+    makeTarget: async (folder) => {
+      await ownedFolder(folder).catch((error: unknown) => {
+        throw ioError(error, folder);
+      });
+    },
   };
 };

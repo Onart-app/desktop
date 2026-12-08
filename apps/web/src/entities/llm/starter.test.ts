@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { formatPercent } from '../../shared/lib/index.ts';
 import { llmFile, llmModel, llmRepo, QWEN_ID, QWEN_REPO } from '../../testing/llm-catalog.ts';
-import { starterRepo, starterToChoose } from './starter.ts';
+import { llmStarterProgress, starterRepo, starterToChoose } from './starter.ts';
 
 const curated = (repo: string, order: number, over = {}) =>
   llmRepo(repo, { curated: { order }, ...over });
@@ -42,5 +43,20 @@ describe('starterToChoose', () => {
     expect(starterToChoose(withQuant, [here], own)).toBeNull();
     expect(starterToChoose(withQuant, [here], { source: 'external', model: 'gpt' })).toBeNull();
     expect(starterToChoose(withQuant, [], { source: 'studio' })).toBeNull();
+  });
+});
+
+describe('llmStarterProgress', () => {
+  it('says the repo’s run as the studio gives it, whatever bytes it holds', () => {
+    const progress = llmStarterProgress(
+      llmRepo('unsloth/y', { download: { received: 300, total: 1000, percent: 42 } }),
+    );
+
+    expect(progress?.percent).toBe(formatPercent(42));
+    expect(progress?.fraction).toBe(0.42);
+  });
+
+  it('says nothing while no file of the repo is in flight', () => {
+    expect(llmStarterProgress(llmRepo('unsloth/y'))).toBeNull();
   });
 });

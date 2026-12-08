@@ -2,19 +2,20 @@ import { templateThumb } from '@onart/comfy-template';
 import { COMFY_TEMPLATES_VERSION } from '@onart/contracts';
 import { holdsAnyFile, makeThumbIndex } from '@onart/core';
 import {
-  sourceAuthorization,
   makeHuggingFaceTokenCheck,
   makeHelperPictures,
   makeHfClient,
   modelRootAnswers,
 } from '@onart/infra';
 
+import { makeActDownloads } from './act-downloads.ts';
 import { buildDiffusionHub } from './diffusion-hub.ts';
 import { deletionContext, inventoryContext } from './deletion-context.ts';
-import { buildDownloadChain } from './download-space.ts';
+import { buildKeyedChain } from './download-space.ts';
 import { familyContextOf } from './local-models.ts';
 import { keySetOf, sourceKeyOf } from './settings-source-keys.ts';
 import { buildEndedDownloads } from './ended-downloads.ts';
+import { endFailedInstallsOf } from './failed-installs.ts';
 import { buildEnvironment, engineFolderHooks, engineWorks } from './environment.ts';
 import { keepModelsRootListed } from './shared-engines.ts';
 import { makeOldBuilds } from './old-builds.ts';
@@ -32,7 +33,10 @@ import { modelRootsKey } from './model-roots.ts';
 import { keepWholeVariantsFresh } from './model-presence.ts';
 import { makeInstalledHeader } from './weights-header.ts';
 
+import type { ActDownloads } from './act-downloads.ts';
+import type { DownloadChain } from './download-space.ts';
 import type { StudioConfig } from './config.ts';
+import type { ActFiles } from '@onart/core';
 import type { EngineSetup } from './engines.ts';
 import type { EnvironmentContext, EnvironmentProcedures } from './environment.ts';
 import type { OldBuilds } from './old-builds.ts';
@@ -76,6 +80,8 @@ import type { Logger } from 'pino';
 
 /** What the model services are built from. */
 export interface ServicesContext {
+  /** The acts' file source over the chain; set by {@link buildModelServices} once the chain is built. */
+  actFiles?: ActFiles | undefined;
   config: StudioConfig;
   layout: RuntimeLayout;
   settings: SettingsStore;
@@ -124,6 +130,8 @@ export interface ServicesContext {
 
 /** The long-running jobs of the model, hub and storage services that the router calls and shutdown stops. */
 export interface ModelServices {
+  /** The acts' files on the download chain: their rows, and the file source of the update and the engines' installs. */
+  actDownloads: ActDownloads;
   /** `environment.*`. */
   environment: EnvironmentProcedures;
   /** `models.files | download | cancelDownload`. */
@@ -293,7 +301,7 @@ const keyCheckOf = (hub: NonNullable<ServicesContext['overrides']>['hub']): Sour
 
 /** What the two Hugging Face hubs share: the download chain, the client and the picture index. */
 interface HubShare {
-  chain: ReturnType<typeof buildDownloadChain>;
+  chain: DownloadChain;
   client: ReturnType<typeof makeHfClient>;
   thumbs: ThumbIndex;
   entryThumb: EntryThumb;
@@ -374,13 +382,10 @@ const environmentContextOf = (context: ServicesContext): EnvironmentContext => (
   log: context.log,
   hardware: context.hardware,
   llama: context.llm,
+  files: context.actFiles,
   overrides: context.overrides?.installer,
   followPin: context.overrides?.followEnginePin,
 });
-
-/** The engine environment, with llama-server's reading for its status. */
-const environmentOf = (context: ServicesContext, oldBuilds: OldBuilds): EnvironmentProcedures =>
-  buildEnvironment({ ...environmentContextOf(context), oldBuilds });
 
 /** What the disk count reads beside the places, and where an engine update hands the build it replaced. */
 const diskOf = (
@@ -407,13 +412,9 @@ export const buildModelServices = (context: ServicesContext): ModelServices => {
   const { overrides = {} } = context;
   // the token and the key the user stored are read at each request: a change of one is in force at the next
   const hfToken = (): string | undefined => sourceKeyOf(settings.config(), 'huggingface');
-  const chain = buildDownloadChain({
-    authorize: sourceAuthorization({
-      huggingface: hfToken,
-      civitai: () => sourceKeyOf(settings.config(), 'civitai'),
-    }),
-    ...overrides.models?.downloader,
-  });
+  const chain = buildKeyedChain(settings, overrides.models?.downloader);
+  const actDownloads = makeActDownloads({ chain, bus, log });
+  const acting: ServicesContext = { ...context, actFiles: actDownloads.files };
   const client = clientOf(overrides.hub, hfToken);
   settings.bindKeyCheck(keyCheckOf(overrides.hub));
   const thumbs = makeThumbIndex();
@@ -446,15 +447,17 @@ export const buildModelServices = (context: ServicesContext): ModelServices => {
   learnLoraMatches(context.templates, () => modelFiles.roots(), bus);
   const { loraHub, llmHub, bind } = buildHubs(context, { chain, client, thumbs, entryThumb });
   const oldBuilds = makeOldBuilds(bus, log);
-  const environment = environmentOf(context, oldBuilds);
+  // the engine environment, with llama-server's reading for its status; its installs get their files through the chain
+  const environment = buildEnvironment({ ...environmentContextOf(acting), oldBuilds });
   // `paths.engine` is live: the settings ask the slot to swap to the new folder's install once the queue is idle
-  settings.bindEngine(engineFolderHooks(environment, context));
+  settings.bindEngine(engineFolderHooks(environment, acting));
   // the records of the folders this studio uses follow a live change of the models folder (a move, a typed folder), not the next start
   keepModelsRootListed(context);
   const helperHub = helperHubOf(context, { chain, client, thumbs });
-  const downloads = (): ActiveDownload[] =>
-    chainDownloads({ modelFiles, loraHub, llmHub, helperHub });
+  const downloads = () => chainDownloads({ modelFiles, loraHub, llmHub, helperHub, actDownloads });
+  endFailedInstallsOf(context, modelFiles);
   return {
+    actDownloads,
     environment,
     modelFiles,
     loraHub,
@@ -466,11 +469,11 @@ export const buildModelServices = (context: ServicesContext): ModelServices => {
     endedDownloads: endedDownloadsOf(bus, { modelFiles, loraHub, helperHub }, downloads),
     deletion: bind(buildModelDeletion(deletionContext(context, modelFiles, helperHub, downloads))),
     folders: buildFolderFacts({ settings, bus, log }, overrides.folderMeter),
-    disk: diskOf(context, { modelFiles, helperHub, downloads }, oldBuilds),
+    disk: diskOf(acting, { modelFiles, helperHub, downloads }, oldBuilds),
     ...buildMoves({
-      ...context,
+      ...acting,
       downloads,
-      environment: environmentContextOf(context),
+      environment: environmentContextOf(acting),
       meter: overrides.folderMeter,
       files: overrides.moveFiles,
     }),

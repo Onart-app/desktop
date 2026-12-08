@@ -62,7 +62,7 @@ command that helps: run it. Exit codes:
 - 7 the model is not in memory: `onart load <model>` (or `--if-not-loaded wait`). A `--wait` no load serves ends 7 too: load, or `onart cancel`.
 - 8 the user put Onart on maintenance (`details.message` is their words): tell them, never loop.
 
-`onart logs <part> --errors --tail 30` reads a log, Onart closed too. `onart restart [part]` restarts one when no job runs.
+`onart logs <part>` reads one, `onart report` zips all; Onart closed too. `onart restart [part]` restarts one if no job runs.
 
 ## Rules
 

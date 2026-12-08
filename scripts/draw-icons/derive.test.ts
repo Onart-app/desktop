@@ -14,7 +14,6 @@ import {
   deriveDevTray,
   deriveFavicon,
   deriveO,
-  deriveSidebar,
   deriveTile,
   MASTER_SHA256,
   masterPathData,
@@ -22,7 +21,6 @@ import {
   packBmp,
   packIco,
   renderMasterPaths,
-  SIDEBAR_SIZE,
   squircleData,
 } from './derive.ts';
 
@@ -68,15 +66,6 @@ ${oElement(master)}
 });
 
 describe('the installer band', () => {
-  it('holds the whole wordmark verbatim, turned 90 degrees counter-clockwise, centred in the band', () => {
-    const svg = deriveSidebar(master);
-    for (const d of masterPathData(master)) expect(svg).toContain(`d="${d}"`);
-    expect(svg).toContain('translate(43.42857142857143 277) scale(2.142857142857143) rotate(-90)');
-    expect(svg).toContain(
-      `viewBox="0 0 ${String(SIDEBAR_SIZE.width)} ${String(SIDEBAR_SIZE.height)}"`,
-    );
-  });
-
   it('packs pixels as a 24-bit bottom-up bitmap, blue first', () => {
     const bmp = packBmp(Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 2, 2);
     expect(bmp.toString('latin1', 0, 2)).toBe('BM');
@@ -84,16 +73,6 @@ describe('the installer band', () => {
     expect(bmp.readInt32LE(22)).toBe(2);
     expect([...bmp.subarray(54, 60)]).toEqual([9, 8, 7, 12, 11, 10]);
     expect(() => packBmp(new Uint8Array(5), 2, 2)).toThrow(/do not fill/);
-  });
-
-  it('is committed as a 24-bit 164 x 314 bitmap, the size NSIS draws it at', () => {
-    const bmp = readFileSync(join(ROOT, 'apps', 'web', 'public', 'icons', 'installer-sidebar.bmp'));
-    expect(bmp.toString('latin1', 0, 2)).toBe('BM');
-    expect(bmp.readInt32LE(18)).toBe(164);
-    expect(bmp.readInt32LE(22)).toBe(314);
-    expect(bmp.readUInt16LE(28)).toBe(24);
-    expect(bmp.readUInt32LE(30)).toBe(0);
-    expect(bmp.length).toBe(54 + 164 * 3 * 314);
   });
 });
 

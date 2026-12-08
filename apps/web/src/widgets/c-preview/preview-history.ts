@@ -1,10 +1,11 @@
-import { framesOf, progressFraction } from '@onart/contracts';
+import { progressFraction } from '@onart/contracts';
 
 import {
   countLabel,
   inQueueOrder,
   jobCount,
   liveVersions,
+  requestTotal,
   VERSION_WORDS,
   versionKindWord,
 } from '../../entities/frame/index.ts';
@@ -126,7 +127,7 @@ export function batchCells(
 ): HistoryCell[] {
   const queue = inQueueOrder(jobs);
   const before = turn === undefined ? made : turn.done + turn.failed;
-  const total = Math.max(turn === undefined ? 0 : framesOf(turn), before + queue.length);
+  const total = requestTotal(turn, before + queue.length);
   return queue.map((job, index): HistoryCell => {
     const drawing = isDrawing(job);
     const count = jobCount(job);

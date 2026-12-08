@@ -3,13 +3,16 @@ import { invalidInput } from './failure.ts';
 import { showsGlobal } from './help-render.ts';
 import { runOnStudio, wholeNumber, yesOption } from './host.ts';
 import { logsCommand, logSourcesCommand, LOG_SOURCES } from './logs-command.ts';
+import { runLauncher } from './launcher-process.ts';
 import { llmRestartCommand } from './manage-commands.ts';
+import { reportCommand } from './report-command.ts';
 import { targetOptions } from './register-studio.ts';
 import { restartBackCommand, restartEngineCommand, RESTART_TARGETS } from './restart-command.ts';
 import { resolveStatusTarget } from './studio-target.ts';
 import { restartFrontCommand } from './window-commands.ts';
 
 import type { CommandHost } from './host.ts';
+import type { ReportOptions } from './report-command.ts';
 import type { CliOutcome, StudioContext } from './studio-call.ts';
 import type { TargetOptions } from './studio-target.ts';
 
@@ -35,7 +38,7 @@ interface LogsOptions {
 
 /**
  * Registers what runs the app itself: the global `--yes` (the user's word for an act with no way back), `restart` of the backend,
- * the engine or the helper, and `logs`.
+ * the engine or the helper, `logs` and `report`.
  */
 export function registerApp(host: CommandHost): void {
   const { program, io } = host;
@@ -87,4 +90,13 @@ export function registerApp(host: CommandHost): void {
       host.done(invalidInput(error instanceof Error ? error.message : String(error)));
     }
   });
+
+  program
+    .command('report')
+    .description('write the support report: logs, versions, hardware, recent jobs. Works closed')
+    .option('--out <folder>', 'the folder the file goes to (default: Downloads)')
+    .option('--data-dir <dir>', 'the data folder of the studio to read')
+    .action(async (options: ReportOptions) => {
+      host.done(await reportCommand(io, options, io.launcher ?? runLauncher));
+    });
 }

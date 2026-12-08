@@ -330,6 +330,12 @@ const RESET_FROM = 2;
       flex: 1 0 100%
       justify-content: space-between
 
+// the catalog's own control is a text control and the source button an icon one: a step apart (12 between a line's items), the icon group keeps its 8
+.c-catalog-head__row_tools :slotted(.c-cell-select)
+  margin-inline-end: space(1)
+  +phone
+    margin-inline-end: 0
+
 // the search (`c-search-field`) takes the row's room; the row's height is the buttons'
 .c-catalog-head__search
   flex: 1 1 auto

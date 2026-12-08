@@ -26,6 +26,8 @@ import { useEngineView } from './use-engine-view.ts';
 const engine = useEngineView();
 const { env, view, llama, readOnly, local, refusals } = engine;
 const { shown: localShown, on: localOn, pick: pickLocal } = local;
+/** The hardware banner stands right over the engine block (the local switch is the one row that may part them). */
+const underBanner = computed(() => view.value?.hardware != null && !localShown.value);
 const page = ref<{ $el: HTMLElement } | null>(null);
 const root = computed(() => page.value?.$el ?? null);
 
@@ -68,7 +70,10 @@ watch(
       test-id="engine-local"
       @update:model-value="(next) => void pickLocal(next)"
     />
-    <c-top-block class="c-settings-environment__block">
+    <c-top-block
+      class="c-settings-environment__block"
+      :class="{ 'c-settings-environment__block_under': underBanner }"
+    >
       <c-engine-rows v-if="view !== null" :engine="engine" @folder="changeFolder" />
       <c-settings-gate v-else :pending="env.isPending.value" :failed="env.isError.value" />
       <template v-if="$slots.paths" #foot><slot name="paths" /></template>
@@ -78,11 +83,7 @@ watch(
 </template>
 
 <style lang="sass" scoped>
-// the block ends with the page's own 12 px: the helper row under it stands that far from it (no hairline parts them)
-.c-settings-environment
-  +page-padding-bottom
-
-// on the phone the blocks have no inset above them: the banner and the engine block stand 12 px apart
-.c-settings-environment__banner + .c-settings-environment__block
-  +phone(margin-top, space(3))
+// the banner's own gap under it is the one between the two blocks: the engine block right under it takes none above
+.c-settings-environment__block_under
+  margin-top: 0
 </style>

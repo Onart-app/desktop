@@ -7,6 +7,7 @@ import type { SettingsStudio } from './settings-studio.ts';
 import type {
   EngineStatus,
   EnvironmentStatus,
+  HardwareFacts,
   HardwareSummary,
   InstallBytes,
 } from '@onart/contracts';
@@ -59,6 +60,8 @@ export interface EnvironmentStudio extends SettingsStudio {
   hardware: HardwareSummary;
   /** Sets the hardware summary the studio reads next. */
   setHardware: (summary: HardwareSummary) => void;
+  /** What `system.hardware` answers as the PC's facts (the drives' free room among them); none until a test gives them. */
+  facts: HardwareFacts | null;
   /** How many times `system.hardware` was called with `refresh`. */
   hardwareReads: number;
   /** The value of every `settings.set` that names `engine.local`, in order; each one is stored and sent as `settings.changed`. */
@@ -156,7 +159,11 @@ function graftClient(
       ...client.system,
       hardware: (input?: { refresh?: boolean }) => {
         studio.hardwareReads += input?.refresh === true ? 1 : 0;
-        return Promise.resolve({ ...structuredClone(studio.hardware), facts: null, models: [] });
+        return Promise.resolve({
+          ...structuredClone(studio.hardware),
+          facts: structuredClone(studio.facts),
+          models: [],
+        });
       },
       stopEngine: () => {
         studio.calls.push('stopEngine');
@@ -191,8 +198,15 @@ export function fakeEnvironmentStudio(
     environment: initial,
     calls: [],
     setEnvironment: (status) => {
-      studio.environment = status;
-      send('environment.status', status);
+      // the studio adds what it read of llama.cpp and the downloads' weights to every status it sends: a status that names none keeps them
+      const { llama, download } = studio.environment;
+      const next: EnvironmentStatus = {
+        ...(llama === undefined ? {} : { llama }),
+        ...(download === undefined ? {} : { download }),
+        ...status,
+      };
+      studio.environment = next;
+      send('environment.status', next);
     },
     step: (index, extra) => {
       studio.setEnvironment(installing(index, extra));
@@ -224,6 +238,7 @@ export function fakeEnvironmentStudio(
       studio.hardware = summary;
       feed.status = { ...feed.status, hardware: summary };
     },
+    facts: null,
     hardwareReads: 0,
     localSets: [],
   };

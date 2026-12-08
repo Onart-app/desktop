@@ -23,7 +23,9 @@ useSectionHarness({
   },
 });
 
-const NOTES = '- a new thing';
+/** One item of the release's notes, as the block draws it from the notes' list. */
+const NOTE = 'a new thing';
+const NOTES = `- ${NOTE}`;
 const NOTHING_NEWER: UpdateStatus = { ...statusWith('0.2.0', ''), available: null };
 const line = () => onPage('[data-testid="update-line"]').textContent.trim();
 
@@ -50,7 +52,7 @@ describe('the Onart block of «Застосунок»', () => {
   it('names a newer version and shows its notes with «Оновити», which starts the update once', async () => {
     const { studio } = await openBlock(statusWith('0.2.0', NOTES));
     expect(line()).toBe(w().web.widgets.cSettingsUpdate.available('0.2.0'));
-    expect(onPage('[data-testid="update-notes"]').textContent).toContain(NOTES);
+    expect(onPage('[data-testid="update-notes"]').textContent).toContain(NOTE);
     expect(find('[data-testid="update-check"]')).toBeNull();
     click(onPage('[data-testid="update-install"]'));
     await until(() => {
@@ -84,7 +86,6 @@ describe('the rows of «Застосунок»', () => {
       expect(find('[data-testid="settings-single-letter"]')).not.toBeNull();
     });
     expect(find('[data-testid="settings-source-keys"]')).toBeNull();
-    expect(find('[data-testid="app-data"]')).toBeNull();
     expect(find('[data-testid="app-autostart"]')).toBeNull();
     // the cell's row holds the one-letter keys alone
     expect(
@@ -92,17 +93,14 @@ describe('the rows of «Застосунок»', () => {
     ).toHaveLength(1);
   });
 
-  it('puts the shell’s data folder and login item beside the gallery folder and the one-letter keys', async () => {
+  it('holds the gallery folder alone across its row in the window as in a tab, and puts the shell’s login item beside the one-letter keys', async () => {
     installShell();
     await openApp('/settings/app', fakeSettingsStudio());
     await settingsReady();
     await until(() => {
-      expect(find('[data-testid="app-data"]')).not.toBeNull();
       expect(find('[data-testid="app-autostart"]')).not.toBeNull();
     });
-    expect(onPage('[data-testid="app-data"]').parentElement).toBe(
-      onPage('[data-testid="settings-folders"]').parentElement,
-    );
+    expect(onPage('[data-testid="settings-folders"]').parentElement?.children).toHaveLength(1);
     expect(onPage('[data-testid="app-autostart"]').parentElement?.parentElement).toBe(
       onPage('[data-testid="settings-single-letter"]').parentElement?.parentElement,
     );

@@ -86,6 +86,8 @@ export function useCropMode(source: CropSource) {
     on.value = true;
   }
 
+  const panel = usePanelShut();
+
   /** Esc, «Скасувати»: the tool ends and the state goes. */
   function leave(): void {
     on.value = false;
@@ -117,15 +119,34 @@ export function useCropMode(source: CropSource) {
     },
     /** The viewer's own door: the tool on the open frame. */
     enter: begin,
-    /** What each key of the area mode's table does here: Enter applies, Esc leaves (the question of the redraw first), the tool keys rest. */
+    /** What each key of the area mode's table does here: Enter applies, Esc leaves (the question of the redraw first, then the open sizes), the tool keys rest. */
     runKey: (key: MaskKey): void => {
       if (key === 'done') {
         void applying.apply();
       } else if (key === 'leave' && applying.asking.value) {
         applying.asking.value = false;
+      } else if (key === 'leave' && panel.open.value) {
+        panel.shut.value += 1;
       } else if (key === 'leave') {
         leave();
       }
+    },
+    /** The bar says whether its open part is up (Esc shuts it before it leaves the tool). */
+    setPanelOpen: panel.setOpen,
+    /** Changes each time Esc asked the bar to shut its open part. */
+    panelShut: panel.shut,
+  };
+}
+
+/** The bar's open part (the sizes): whether it is up, and a counter of the Esc presses that ask it to shut, the typed sizes kept. */
+function usePanelShut() {
+  const open = ref(false);
+  const shut = ref(0);
+  return {
+    open,
+    shut,
+    setOpen: (up: boolean): void => {
+      open.value = up;
     },
   };
 }

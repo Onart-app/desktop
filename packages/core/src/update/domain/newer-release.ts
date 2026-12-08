@@ -24,7 +24,12 @@ export const releaseOf = (release: FeedRelease): UpdateRelease | undefined => {
     version: release.tag.trim().replace(/^v/, ''),
     notes: release.notes,
     publishedAt: release.publishedAt,
-    installer: { name: installer.name, url: installer.url, bytes: installer.bytes },
+    installer: {
+      name: installer.name,
+      url: installer.url,
+      bytes: installer.bytes,
+      ...(installer.sha256 === undefined ? {} : { sha256: installer.sha256 }),
+    },
     hash: { name: hash.name, url: hash.url, bytes: hash.bytes },
   };
 };

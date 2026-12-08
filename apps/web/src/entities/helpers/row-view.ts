@@ -18,7 +18,10 @@ import type { CatalogFact, CatalogRow, HeadMark } from '../../shared/ui/index.ts
 import type { HelperRow } from '@onart/contracts';
 
 /** What a row's words depend on besides the row: the device and the session's failed downloads. */
-export type HelperContext = SlotContext;
+export type HelperContext = SlotContext & {
+  /** The sources are out of reach: a picture the studio has not kept cannot come, so a card asks for none (its icon stands) rather than fail a request. */
+  offline?: boolean | undefined;
+};
 
 /** The licence of a row as every catalog says it: the word of its class, its code in the hover; an unnamed licence reads as unverified. */
 const licenseOf = (row: HelperRow) =>
@@ -135,7 +138,9 @@ const VIEWS = new WeakMap<HelperRow, { key: string; card: CatalogRow }>();
 
 /** What a remembered card depends on besides its row: the device, its door and the failure of its file. */
 const cardKey = (ctx: HelperContext, failure: string | undefined): string =>
-  [language.value, ctx.phone, ctx.door?.open, ctx.door?.reason, failure].map(String).join('/');
+  [language.value, ctx.phone, ctx.door?.open, ctx.door?.reason, ctx.offline, failure]
+    .map(String)
+    .join('/');
 
 /**
  * The card of one row: its marks (the crown, why it cannot be installed), ×scale, what pictures it is for, the licence word, the date and what it fixes, the size and the slot (the download
@@ -179,7 +184,10 @@ export function helperCard(row: HelperRow, ctx: HelperContext): CatalogRow {
           )
         : slot.label,
     // the first example's result at `?w=256`; a model with none keeps its kind's icon on the square
-    thumb: row.thumb === undefined ? undefined : hubImageUrl(row.thumb, { w: 256 }),
+    thumb:
+      row.thumb === undefined || ctx.offline === true
+        ? undefined
+        : hubImageUrl(row.thumb, { w: 256 }),
     thumbIcon: KIND_ICONS[row.kind],
     provider: row.provider,
   };

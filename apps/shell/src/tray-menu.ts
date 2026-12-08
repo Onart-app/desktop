@@ -21,6 +21,7 @@ export type TrayActionId =
   | 'open-memory'
   | 'restart-backend'
   | 'stop-backend'
+  | 'support-report'
   | 'toggle-autostart'
   | 'quit';
 
@@ -119,10 +120,14 @@ const memoryRows = (memory: ModelMemory | undefined): TrayMenuItem[] => {
   ];
 };
 
-/** The backend group: restart, stop (stop only when there is a server to stop). */
+/**
+ * The backend group: restart, stop (stop only when there is a server to stop), and the support report, which stands whether the
+ * studio runs or not: it is most wanted when the studio does not start.
+ */
 const backendRows = (hasServer: boolean, working: boolean): TrayMenuItem[] => [
   row('restart-backend', words().tray.restartBackend, !working),
   ...(hasServer ? [row('stop-backend', words().tray.stopBackend, !working)] : []),
+  row('support-report', words().tray.supportReport),
 ];
 
 /** The autostart toggle, when the shell can set it. */
@@ -141,7 +146,7 @@ const autostartRows = (autostart: boolean | undefined): TrayMenuItem[] =>
 
 /**
  * The tray menu for `input`, in this order: open the studio / in the browser; the memory group (its info row, «Усе в памʼять»
- * and «Усе з памʼяті» when they apply, «Відкрити памʼять»; hidden with no server); restart and stop the backend;
+ * and «Усе з памʼяті» when they apply, «Відкрити памʼять»; hidden with no server); restart and stop the backend, the support report;
  * the autostart toggle (hidden when unknown); quit. Groups are split by separators, and an empty group leaves no
  * separator behind.
  */

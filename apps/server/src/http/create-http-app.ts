@@ -4,6 +4,7 @@ import {
   hiddenFromAgents,
   isUserClient,
   MAX_CALL_BYTES,
+  REPORT_DOWNLOAD_PATH,
   RPC_PREFIX,
   SPA_CLIENT_NAME,
 } from '@onart/contracts';
@@ -26,11 +27,13 @@ import { materialGlyphHandler } from './material-glyph.ts';
 import { hubOwnerPictureHandler } from './hub-owner-picture.ts';
 import { mountHttps } from './https-routes.ts';
 import { jobPreviewHandler } from './job-preview.ts';
+import { reportFileHandler } from './report-file.ts';
 import { callerOf, peerOf, remoteGuard } from './remote-guard.ts';
 import { scopeGuard } from './scope-guard.ts';
 import { mountSpa, pinSpa, SPA_CLIENT_COOKIE } from './spa.ts';
 
 import type { AnonymousScope } from '../anonymous-scope.ts';
+import type { ReportRoutes } from '../report.ts';
 import type { StudioRouter } from '../rpc/router.ts';
 import type { SessionLogs } from '../session-logs.ts';
 import type { AccessGateDeps } from './access-gate.ts';
@@ -152,6 +155,8 @@ export interface HttpAppDeps {
   livePreviews: Pick<LivePreviews, 'get'>;
   /** `GET /hub/images/<key>`: a Hugging Face LoRA picture, the original or a `?w=` WebP preview; `null` for an unregistered key. */
   hubImage: HubImageUseCase;
+  /** `GET /report/<id>`: the support report another device asked for, handed over once. Absent: the route is not served (a test of the bare HTTP layer). */
+  findReport?: ReportRoutes['reportDownload'] | undefined;
   /** `GET /looks/material/<name>.svg`: a Material Symbols drawing, fetched once from Google and kept. Absent: the route is not served (a test of the bare HTTP layer). */
   material?: Pick<MaterialIcons, 'glyph'> | undefined;
   /** What an agent may not reach: its calls naming the anonymous session run on stand-ins and answer as unknown values. Absent: nothing is hidden (a test of the bare HTTP layer). */
@@ -284,6 +289,7 @@ export const createHttpApp = ({
   livePreviews,
   hubImage,
   material,
+  findReport,
   scope,
   sessionLogs,
   recordAgentCall,
@@ -329,6 +335,9 @@ export const createHttpApp = ({
   app.get('/hub/owners/:name/picture', hubOwnerPictureHandler(hubImage, log));
   if (material !== undefined) {
     app.get('/looks/material/:file', materialGlyphHandler(material, log));
+  }
+  if (findReport !== undefined) {
+    app.get(`${REPORT_DOWNLOAD_PATH}/:id`, reportFileHandler({ find: findReport, rights }));
   }
   app.get('/', (c) => c.redirect('/app/'));
   mountSpa(app, spa);

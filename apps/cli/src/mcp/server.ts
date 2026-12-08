@@ -1,6 +1,7 @@
 import { authorOfName } from '@onart/contracts';
 import { McpServer, CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
 
+import cliPackage from '../../package.json' with { type: 'json' };
 import { callIdentity } from '../call-identity.ts';
 import { CliAbort } from '../failure.ts';
 import { INSTRUCTIONS } from './instructions.ts';
@@ -31,8 +32,11 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 
 /** The server's name as clients show it (`mcp__onart__<tool>` in Claude Code). */
 export const SERVER_NAME = 'onart';
-/** The server's version, in `serverInfo`. */
-const SERVER_VERSION = '0.1.0';
+/**
+ * The server's version, in `serverInfo`: the app's own, which every package of the repo carries and the build stamps on the
+ * studio; the bundler inlines this file, so an installed `cli.mjs` reports it with no package.json beside it.
+ */
+const SERVER_VERSION: string = cliPackage.version;
 
 /**
  * Every tool the server offers, in the order `tools/list` shows them. A new tool is one line here

@@ -227,7 +227,7 @@ describe('on the phone', () => {
     await until(() => {
       expect(document.body.querySelector('.c-popover_sheet')).not.toBeNull();
     });
-    click(need(popoverOf() ?? document.body, 'button[aria-label="Пауза черги"]'));
+    click(need(popoverOf() ?? document.body, '[data-testid=queue-pause]'));
     await until(() => {
       expect(scene.queue.calls.pause).toBe(1);
     });

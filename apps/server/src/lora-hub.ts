@@ -214,11 +214,13 @@ const makeLoraQueue = (
       log.error({ err: error, repo, path }, 'cannot store the origin of a downloaded LoRA');
     }
   };
-  return new DownloadQueue<LoraMeta>({
+  const queue: DownloadQueue<LoraMeta> = new DownloadQueue<LoraMeta>({
     run: chain.run,
     nextOrder: chain.next,
     log,
     what: 'LoRA',
+    // a repo's files are one download: its row, «Завантаження» and the top bar say one figure for it
+    ownerOf: (meta) => meta.repo,
     onDownloaded: (entry) => {
       remember(entry.meta);
     },
@@ -238,10 +240,12 @@ const makeLoraQueue = (
         total: entry.total,
         percent: entry.percent,
         ...(error === undefined ? {} : { error }),
+        run: queue.runOf(entry),
       };
       bus.publish({ type: 'loras.download', data });
     },
   });
+  return queue;
 };
 
 /**

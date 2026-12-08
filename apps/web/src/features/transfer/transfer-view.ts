@@ -1,5 +1,11 @@
+import { sumBytes } from '../../entities/storage/index.ts';
 import { f, w } from '../../shared/i18n/index.ts';
-import { errorCode, errorReason, refusalLineToast } from '../../shared/lib/index.ts';
+import {
+  errorCode,
+  errorReason,
+  percentOfBytes,
+  refusalLineToast,
+} from '../../shared/lib/index.ts';
 
 import type {
   TransferGalleryContents,
@@ -19,7 +25,7 @@ export type TransferLine =
       readonly figures: string;
       readonly percent: string;
     }
-  | { readonly kind: 'done'; readonly text: string }
+  | { readonly kind: 'done'; readonly text: string; readonly file?: string }
   | { readonly kind: 'failed'; readonly text: string };
 
 const words = () => w().web.features.transfer;
@@ -30,13 +36,16 @@ export function galleryFacts(contents: TransferGalleryContents | undefined): str
     return [];
   }
   const frames = contents.workspaces.reduce((sum, one) => sum + one.frames, 0);
-  const bytes = contents.workspaces.reduce((sum, one) => sum + one.bytes, 0);
   return [
     words().gallery.workspaces(contents.workspaces.length),
     words().gallery.frames(frames),
-    f().gb(bytes),
+    f().gb(sumBytes(contents.workspaces)),
   ];
 }
+
+/** How far a running act is, as every progress says it: whole percents that reach 100 only when all has come; empty while the total is not known. */
+const percentLine = (done: number, total: number): string =>
+  total === 0 ? '' : f().percent(percentOfBytes(done, total));
 
 /** The gallery row's line from where the studio's export or import stands. */
 export function galleryLine(status: TransferStatus | undefined): TransferLine {
@@ -50,7 +59,7 @@ export function galleryLine(status: TransferStatus | undefined): TransferLine {
       value,
       step: words().progress[status.act],
       figures: words().progress.bytes(f().gb(status.bytesDone), f().gb(status.bytes)),
-      percent: value === null ? '' : f().percent(Math.round(value * 100)),
+      percent: percentLine(status.bytesDone, status.bytes),
     };
   }
   if (status.state === 'failed') {
@@ -64,6 +73,56 @@ export function galleryLine(status: TransferStatus | undefined): TransferLine {
     kind: 'done',
     text: status.skipped > 0 ? `${text}. ${words().done.skipped(status.skipped)}` : text,
   };
+}
+
+/** One of the two kinds that move, as its cell draws it: what it holds, how its last or running act stands and why its acts wait. */
+export interface TransferCell {
+  readonly key: 'settings' | 'gallery';
+  readonly testId: string;
+  readonly title: string;
+  /** What it holds at rest, as short facts. */
+  readonly facts: readonly string[];
+  readonly line: TransferLine;
+  /** An act of this kind runs: «Зупинити» stands in place of its two acts. */
+  readonly running: boolean;
+  /** Why its acts cannot start now, or null. */
+  readonly blocked: string | null;
+}
+
+/** What the two kinds are now, from the studio's answers. */
+export interface TransferState {
+  readonly settingsLine: TransferLine;
+  readonly galleryFacts: readonly string[];
+  readonly galleryLine: TransferLine;
+  /** The gallery's act runs. */
+  readonly running: boolean;
+  /** Why the gallery's acts cannot start (a folder move), or null. */
+  readonly blocked: string | null;
+}
+
+/** The two cells «Налаштування» and «Галерея»: while one act runs the other cell's acts wait, and say why (one job at a time). */
+export function cellsOf(state: TransferState): [TransferCell, TransferCell] {
+  const table = words();
+  return [
+    {
+      key: 'settings',
+      testId: 'transfer-settings',
+      title: table.settings.title,
+      facts: [table.settings.sub],
+      line: state.settingsLine,
+      running: false,
+      blocked: state.running ? table.refused.running : null,
+    },
+    {
+      key: 'gallery',
+      testId: 'transfer-gallery',
+      title: table.gallery.title,
+      facts: state.galleryFacts.length > 0 ? state.galleryFacts : [table.ask.galleryHint],
+      line: state.galleryLine,
+      running: state.running,
+      blocked: state.blocked,
+    },
+  ];
 }
 
 /** The settings export's line: how big the file is and where it went. */
@@ -131,7 +190,7 @@ export function exportFoot(
   return [
     words().ask.chosen(chosen.length, all.length),
     words().gallery.frames(chosen.reduce((sum, one) => sum + one.frames, 0)),
-    f().gb(chosen.reduce((sum, one) => sum + one.bytes, 0)),
+    f().gb(sumBytes(chosen)),
   ];
 }
 
@@ -144,7 +203,7 @@ export function importFoot(
   if (chosen.length === 0) {
     return null;
   }
-  const need = chosen.reduce((sum, one) => sum + one.bytes, 0);
+  const need = sumBytes(chosen);
   const short = preview.freeBytes !== null && preview.freeBytes < need;
   return {
     short,

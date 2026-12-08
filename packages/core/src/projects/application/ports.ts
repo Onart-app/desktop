@@ -258,6 +258,11 @@ export interface GalleryFiles extends FreeSpace {
    * `CANCELLED` after an abort; `INTERNAL` for an I/O failure.
    */
   copy(source: string, target: string, options: CopyOptions): Promise<'copied' | 'present'>;
+  /**
+   * Makes the folder a move copies into, marked as made by Onart, before the first copy; a folder that is there already is left as
+   * it is, with no mark. Absent: the copies make their folders as they go.
+   */
+  makeTarget?(folder: string): Promise<void>;
 }
 
 /** What a gallery move rewrites: every project whose output root lies in `from`. */

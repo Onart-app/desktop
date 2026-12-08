@@ -2,7 +2,9 @@
  * Where the shell finds the app's data folder, first match wins:
  * `--data-dir` (dev runs, tests, agents) → the pointer file `<install>\onart-data.json`, `{ "root": "D:\\Studio" }`
  * (the data folder is `<root>\data`) or an earlier build's `{ "dataDir": "E:\\..." }` → an earlier build's
- * `<install>\data` when it exists → `<home>\Onart\data`, made. The pointer is read only in a packaged build
+ * `<install>\data` when it exists → for a program in `<Onart folder>\app`, `<Onart folder>\data` (the installer writes no
+ * pointer: the layout says where), unless that folder is new while `<home>\Onart\data` holds the studio of an earlier build
+ * (an update never opens an empty folder over the user's data) → `<home>\Onart\data`; made when missing. The pointer is read only in a packaged build
  * (`install` set: the exe's folder), so a dev run still needs `--data-dir`. The installer never
  * installs the pointer, so an uninstall or an upgrade keeps it (`scripts/build-installer`).
 
@@ -12,9 +14,9 @@
  * synchronous ({@link DataFolderLookPort}): `main.ts` runs it in the main script's first tick, so
  * Electron's folders are set before Chromium fixes them. Nothing here imports Electron.
  */
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
-import { PRODUCT_NAME } from '@onart/contracts/light';
+import { INSTALL_FOLDERS_FILE, PRODUCT_NAME, PROGRAM_FOLDER } from '@onart/contracts/light';
 
 import { checkDataDir } from './args.ts';
 
@@ -51,16 +53,6 @@ const rootOfDataDir = (dataDir: string): string | undefined => {
     ? parent
     : undefined;
 };
-
-/**
- * The root «Тека Onart» names for the folder `dataDir` in force, with the app installed in `install`: its `rootOfDataDir`, except for the install folder's
- * own `<install>\data` (an earlier build's folder, in use through a pointer too, hand-written or from a switch), which has none: the install folder is
- * where the app lives, no root of the user's.
- */
-export const shownRootOf = (install: string, dataDir: string): string | undefined =>
-  resolve(dataDir).toLowerCase() === resolve(earlierDataDir(install)).toLowerCase()
-    ? undefined
-    : rootOfDataDir(dataDir);
 
 /**
  * Why a pointer cannot start the studio. `missing`: it names `folder`, which is not there (an
@@ -116,7 +108,42 @@ export const pointerText = (dataDir: string): string => {
   return `${JSON.stringify(root === undefined ? { dataDir } : { root }, null, 2)}\n`;
 };
 
-/** With no pointer: an earlier build's `<install>\data` as it is, else `<home>\Onart\data`, made. */
+/**
+ * The Onart folder of the install folder `install`: its parent when the program lies in the Onart folder's program folder
+ * (`<Onart folder>\app`, any case, not on a drive's top); undefined for any other install folder (an older layout's, which keeps
+ * its root at `<home>\Onart`).
+ */
+const onartFolderOf = (install: string): string | undefined => {
+  const parent = dirname(install);
+  return basename(install).toLowerCase() === PROGRAM_FOLDER && dirname(parent) !== parent
+    ? parent
+    : undefined;
+};
+
+/** The studio's database, the file that says a data folder holds the user's studio. */
+export const STUDIO_DATABASE = 'studio.db';
+
+/** Electron's resources folder in the install folder, where a fresh install leaves its handoff of the folders. */
+const RESOURCES_FOLDER = 'resources';
+
+/**
+ * The data folder of a program in `<Onart folder>\app` with no pointer: the Onart folder's `data` when it holds the studio, or when
+ * the installer's handoff is still there (a fresh install's first start); else `<home>\Onart\data` when it holds the studio (an
+ * update of an earlier build whose program a person put in a folder named `app` while its data stayed at the old default), so an
+ * update never opens a new empty folder over the user's data; else the Onart folder's `data`. Throws when a file cannot be checked.
+ */
+const programDataDir = (install: string, onart: string, look: DataFolderLookPort): string => {
+  const own = rootDataDir(onart);
+  if (look.isFile(join(own, STUDIO_DATABASE))) return own;
+  if (look.isFile(join(install, RESOURCES_FOLDER, INSTALL_FOLDERS_FILE))) return own;
+  const old = rootDataDir(defaultRoot(look.home));
+  return look.isFile(join(old, STUDIO_DATABASE)) ? old : own;
+};
+
+/**
+ * With no pointer: an earlier build's `<install>\data` as it is, else for a program in `<Onart folder>\app` its
+ * {@link programDataDir}, else `<home>\Onart\data`; made when missing.
+ */
 const defaultFolder = (install: string, look: DataFolderLookPort): DataFolderResolution => {
   const earlier = earlierDataDir(install);
   let there: boolean;
@@ -127,14 +154,23 @@ const defaultFolder = (install: string, look: DataFolderLookPort): DataFolderRes
     return { kind: 'problem', problem: { kind: 'missing', folder: earlier } };
   }
   if (there) return { kind: 'ready', dataDir: earlier, source: 'default' };
-  const dataDir = rootDataDir(defaultRoot(look.home));
+  const onart = onartFolderOf(install);
+  let dataDir = rootDataDir(onart ?? defaultRoot(look.home));
+  if (onart !== undefined) {
+    try {
+      dataDir = programDataDir(install, onart, look);
+    } catch {
+      // A disk that cannot be checked may hold the user's studio: a new empty folder would look like lost projects.
+      return { kind: 'problem', problem: { kind: 'missing', folder: dataDir } };
+    }
+  }
   look.makeFolder(dataDir);
   return { kind: 'ready', dataDir, source: 'default' };
 };
 
 /**
  * Finds the data folder: `explicit`, else the pointer in `install`, else an earlier build's `<install>\data` when it is
- * there, else `<home>\Onart\data` (created when missing). With neither a flag nor an install folder there is nothing to find:
+ * there, else the layout's default (`defaultFolder`, created when missing). With neither a flag nor an install folder there is nothing to find:
  * `unset`, a plain message for stderr. Synchronous, on purpose (see the module comment).
  */
 export const resolveDataFolder = (input: ResolveInput): DataFolderResolution => {

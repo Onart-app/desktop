@@ -8,8 +8,9 @@
  * the tracked engine files. The uv cache is the environment's UV_CACHE_DIR when it is set and
  * off C: (the user's own `UV_CACHE_DIR`), else <home>\.uv-cache. Steps: guards (never C:, never
  * Comfy Desktop or model folders; git and uv at their minimum versions) -> free space ->
- * clone ComfyUI at the pinned commit -> uv python install -> uv venv -> uv pip compile (only
- * when the lock is missing) -> uv pip sync -> render extra_model_paths.yaml -> check torch +
+ * fetch ComfyUI at the pinned commit -> fetch the Python archive and install it with uv -> uv venv -> check the lock against
+ * its file list -> fetch the lock's wheels and uv pip sync them (uv runs offline: every file is fetched and
+ * checked first) -> render extra_model_paths.yaml -> check torch +
  * CUDA (one tiny operation on the device) -><home>\install.json (with the list of files it
  * put there). A re-run skips what is in place. The script installs the cu130 build (an NVIDIA
  * card of today); the studio picks the build of the PC it runs on.

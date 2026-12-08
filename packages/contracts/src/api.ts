@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { anonymousProcedures } from './api-anonymous.ts';
 import { base } from './api-base.ts';
 import { frameHistoryProcedures } from './api-frame-history.ts';
-import { dataFolderProcedures } from './api-data-folder.ts';
 import {
   helpersProcedures,
   llmProcedures,
@@ -16,6 +15,7 @@ import { collectionsProcedures } from './api-collections.ts';
 import { cloudProcedures } from './api-cloud.ts';
 import { storageProcedures, transferProcedures } from './api-storage.ts';
 import { updateProcedures } from './api-update.ts';
+import { reportProcedures } from './api-report.ts';
 import { draftProcedures } from './api-draft.ts';
 import { uiProcedures } from './api-ui.ts';
 import { httpsProcedures } from './api-https.ts';
@@ -84,7 +84,6 @@ import {
   ProfileUpdateInputSchema,
   SavedProfileSchema,
 } from './library.ts';
-import { DataFolderCheckInputSchema, DataFolderVerdictSchema } from './data-folder.ts';
 import { OpenedSchema, OpenFolderInputSchema } from './model-delete.ts';
 import {
   MemoryActResultSchema,
@@ -134,7 +133,7 @@ import {
 import { PromptTextsInputSchema, PromptTextsSchema } from './prompt-settings.ts';
 import {
   FoldersStatusSchema,
-  LlmTestResultSchema,
+  LLM_TEST_SHAPES,
   SettingsGetResultSchema,
   SettingsSetInputSchema,
   SettingsSetResultSchema,
@@ -311,7 +310,6 @@ export const apiContract = {
      * session with no frame is ended by the stop.
      */
     shutdown: base.input(ShutdownInputSchema).output(ShutdownResultSchema),
-    ...dataFolderProcedures,
     /**
      * Unloads every engine part out of memory (`onart free`), the alias of `memory.unload` with every engine part as target
      * The LLM is not touched, a pause frees nothing. A part a job or the LLM holds is refused with
@@ -762,6 +760,7 @@ export const apiContract = {
   collections: collectionsProcedures,
   storage: storageProcedures,
   transfer: transferProcedures,
+  report: reportProcedures,
   cloud: cloudProcedures,
   update: updateProcedures,
   board: boardProcedures,
@@ -829,16 +828,8 @@ export const apiContract = {
      * `EngineFlagRefusalDetailsSchema` (`key` `engine.flags`, `reason`, `flag`).
      */
     set: base.input(SettingsSetInputSchema).output(SettingsSetResultSchema),
-    /** Asks the configured LLM server for `/models`; a dead server is `ok: false`, not an error. */
-    testLlm: base.output(LlmTestResultSchema),
-    /**
-     * Judges a folder as the app's data folder without touching it (PC-only): drive, not on the
-     * system drive, not in or holding a model / engine / gallery folder or the data folder in force, writable, not
-     * open by a live studio; then its contents: missing or empty, an Onart folder (project and frame counts read
-     * from `studio.db`, read-only; a newer schema is refused) or a foreign non-empty folder (refused). A refusal
-     * is an answer (`ok: false`, typed `reason`), not an error. The shell asks this again before it moves the pointer.
-     */
-    dataFolderCheck: base.input(DataFolderCheckInputSchema).output(DataFolderVerdictSchema),
+    /** Asks the assistant's server in use, or the connected one named, for `/models`; a dead server is `ok: false`, not an error. */
+    testLlm: base.input(LLM_TEST_SHAPES.input).output(LLM_TEST_SHAPES.output),
     /**
      * Opens a folder of this PC in Explorer, on the user's screen: the «open» of every path row (the gallery, models and engine
      * folders, a project's and a workspace's). `NOT_FOUND` when the path is not an existing folder (nothing is created). PC-only.

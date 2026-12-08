@@ -8,11 +8,13 @@ import { PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
 import { POINTER_FILE as SHELL_POINTER_FILE } from '../../apps/shell/src/data-folder.ts';
 
 import { code, macro } from './guards-macro.ts';
-import { INSTALLER_STRINGS, REQUIREMENTS_PAGE } from './plan.ts';
+import { INSTALLER_DEFINES, REQUIREMENTS_PAGE } from './plan.ts';
 import {
   INSTALLED_FOLDERS,
   INSTALLER_WRITTEN_FILES,
   KEPT_FILES,
+  ONART_FOLDER_ENTRIES,
+  ONART_FOLDER_MARKS,
   POINTER_FILE,
   NSIS_INCLUDE,
   installedFiles,
@@ -36,6 +38,8 @@ describe('guards.nsh: the uninstaller (rule 1 and 2)', () => {
       if (line === 'RMDir "$LOCALAPPDATA\\Programs"') continue;
       // And the default folder the stock init made, taken away again when the install is refused (rule 11).
       if (line === 'RMDir "$LOCALAPPDATA\\Programs\\${PRODUCT_NAME}"') continue;
+      // And a folder a fresh install made, read from its registry key (rule 14), plain.
+      if (line === 'RMDir "$R0"') continue;
       expect(line).toMatch(/^RMDir (\/r )?"\$INSTDIR(\\[a-z]+)?"$/);
     }
   });
@@ -69,7 +73,12 @@ describe('guards.nsh: the uninstaller (rule 1 and 2)', () => {
 
   it('ends with a plain RMDir of the install folder, which only succeeds on an empty one', () => {
     const plain = remove.filter((line) => /^RMDir\b/i.test(line) && !line.includes('/r'));
-    expect(plain).toEqual(['RMDir "$INSTDIR"', 'RMDir "$LOCALAPPDATA\\Programs"']);
+    expect(plain).toEqual([
+      'RMDir "$INSTDIR"',
+      'RMDir "$LOCALAPPDATA\\Programs"',
+      'RMDir "$R0"',
+      'RMDir "$R0"',
+    ]);
   });
 
   it('does nothing to files unless the folder holds the installed executable and app.asar', () => {
@@ -98,69 +107,86 @@ describe('guards.nsh: the uninstaller (rule 1 and 2)', () => {
   });
 });
 
-describe('guards.nsh: the installer (rules 3 and 4)', () => {
+describe('guards.nsh: the installer (rules 3, 4 and 7)', () => {
   const init = macro('customInit');
+  const body = (name: string): string[] => {
+    const start = code.indexOf(`Function ${name}`);
+    expect(start, `Function ${name}`).toBeGreaterThanOrEqual(0);
+    return code.slice(start, code.indexOf('FunctionEnd', start));
+  };
 
-  it('guesses no drive: it sets no folder of its own, so a stick or a card reader at E: is never the default', () => {
-    expect(text).not.toContain('StrCpy $INSTDIR ');
+  it('guesses no drive: a fresh install starts in the user folder, an update stays in its registered folder', () => {
+    expect(code.filter((line) => line.startsWith('StrCpy $INSTDIR '))).toEqual([
+      'StrCpy $INSTDIR $0',
+    ]);
+    expect(init[init.indexOf('StrCpy $INSTDIR $0') + 1]).toBe('${ElseIf} ${Silent}');
+    expect(init).toContain('StrCpy $1 "$PROFILE\\${PRODUCT_NAME}"');
     expect(text).not.toMatch(/"[A-Za-z]:\\/);
   });
 
-  it('refuses a registered install folder without the app sub-folder name, so it is never appended to (rule 7)', () => {
+  it('refuses a registered install folder that is neither an old layout’s nor an Onart folder’s program folder (rule 7)', () => {
     const guard = init.findIndex((line) => line === '${StrContains} $1 "${APP_FILENAME}" $0');
     expect(guard).toBeGreaterThan(init.findIndex((line) => line.startsWith('ReadRegStr $0 HKLM')));
     expect(init[guard - 1]).toBe('${If} $0 != ""');
-    const refusal = init.slice(guard, init.indexOf('${If} ${Silent}')).join('\n');
+    const refusal = init.slice(guard, init.indexOf('${ElseIf} ${Silent}'));
     expect(refusal).toContain('${If} $1 == ""');
-    expect(refusal).toMatch(/SetErrorLevel 2\s+Quit/);
-    expect(guard).toBeLessThan(init.indexOf('${If} ${Silent}'));
+    expect(refusal).toContain('${AndIf} $2 != "\\${ONART_PROGRAM_FOLDER}"');
+    expect(refusal.join('\n')).toMatch(/SetErrorLevel 2\s+Quit/);
   });
 
-  it('refuses a silent install into a foreign folder with exit code 2, before anything is written', () => {
-    const silent = init.slice(init.indexOf('${If} ${Silent}'));
-    expect(silent.join('\n')).toMatch(/Call OnartFolderProblem[\s\S]*SetErrorLevel 2\s+Quit/);
-  });
-
-  it('checks the folder the stock script installs into, and turns the Install button off', () => {
-    const verify = code.slice(
-      code.indexOf('Function .onVerifyInstDir'),
-      code.indexOf('FunctionEnd', code.indexOf('Function .onVerifyInstDir')),
+  it('takes a silent fresh install’s Onart folder from /D=, judges it as the page does and refuses it with exit code 2', () => {
+    const silent = init.slice(init.indexOf('${ElseIf} ${Silent}'));
+    expect(silent[1]).toBe('!insertmacro GetDParameter $1');
+    expect(silent.join('\n')).toMatch(
+      /Push "onart"\s+Call OnartJudge\s+Pop \$2\s+\$\{If\} \$2 != ""\s+Call OnartDropInitFolder\s+SetErrorLevel 2\s+Quit/,
     );
-    const joined = verify.join('\n');
-    expect(joined).toContain('${StrContains} $1 "${APP_FILENAME}" $0');
-    expect(joined).toContain('StrCpy $0 "$0\\${APP_FILENAME}"');
-    expect(joined).toContain('Call OnartFolderProblem');
-    expect(joined).toContain('Abort');
+    expect(silent).toContain('StrCpy $onartHeavy "$1\\${ONART_HEAVY_FOLDER}"');
+    expect(silent).toContain('Call OnartTakeFolders');
   });
 
-  it('accepts an empty folder or an earlier Onart install: registry, or the executable and its uninstaller', () => {
-    const start = code.indexOf('Function OnartFolderProblem');
-    const body = code.slice(start, code.indexOf('FunctionEnd', start)).join('\n');
-    expect(body).toContain('${IfNot} ${FileExists} "$0\\*.*"');
-    expect(body).toContain('ReadRegStr $2 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation');
-    expect(body).toContain('ReadRegStr $2 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation');
-    expect(body).toContain(`\${FileExists} "$0\\${EXE}"`);
-    expect(body).toContain('${AndIf} ${FileExists} "$0\\${UNINSTALL_FILENAME}"');
-    expect(body).toContain('FindFirst $2 $3 "$0\\*.*"');
-    expect(body).toContain('StrCpy $1 "full"');
+  it('has no stock directory page to check: no .onVerifyInstDir and none of its words', () => {
+    expect(text).not.toContain('.onVerifyInstDir');
+    expect(text).not.toContain('MUI_DIRECTORYPAGE');
   });
 
-  it('accepts a folder whose entries are all leftovers of an uninstall (the pointer alone: the root is outside), so a reinstall works', () => {
-    const start = code.indexOf('Function OnartFolderProblem');
-    const body = code.slice(start, code.indexOf('FunctionEnd', start));
-    const kept = body
+  it('accepts an empty Onart folder, or one that holds only an earlier Onart’s folders with a file only Onart writes', () => {
+    const folder = body('OnartFolderProblem');
+    const allowed = folder
       .map((line) => /^StrCmp \$3 "([^"]+)" onartFolderNext$/.exec(line)?.[1])
       .filter((name) => name !== undefined && name !== '.' && name !== '..');
-    expect(kept.sort()).toEqual([...KEPT_FILES].sort());
+    expect(allowed).toEqual([...ONART_FOLDER_ENTRIES]);
+    // folders of Onart's names alone (another program's data and projects) are no earlier Onart: the folder is "full"
+    const judged = folder.indexOf('Call OnartFolderMarked');
+    expect(folder.slice(judged - 1, judged + 5)).toEqual([
+      'Push $0',
+      'Call OnartFolderMarked',
+      'Pop $2',
+      '${If} $2 != 1',
+      'StrCpy $1 "full"',
+      'Goto onartFolderDone',
+    ]);
+    const marks = body('OnartFolderMarked')
+      .map((line) => /^\$\{(?:If|OrIf)\} \$\{FileExists\} "\$0\\(.+)"$/.exec(line)?.[1])
+      .filter((path): path is string => path !== undefined && !path.endsWith('*.*'))
+      .map((path) =>
+        path.replace(EXE, `${PRODUCT_NAME}.exe`).replace('projects\\$3\\', 'projects\\*\\'),
+      );
+    expect(marks).toEqual([...ONART_FOLDER_MARKS]);
+    expect(folder).toContain('Push "$0\\${ONART_PROGRAM_FOLDER}"');
+    expect(folder).toContain('Call OnartProgramProblem');
+    expect(INSTALLER_DEFINES.ONART_PROGRAM_FOLDER).toBe(ONART_FOLDER_ENTRIES[0]);
   });
 
-  it('lets a reinstall into a folder that holds the shell’s data folder pointer through', () => {
-    const start = code.indexOf('Function OnartFolderProblem');
-    const body = code.slice(start, code.indexOf('FunctionEnd', start));
-    expect(body).toContain(`StrCmp $3 "${POINTER_FILE}" onartFolderNext`);
-    // ... in the leftovers loop, before it reports a foreign entry.
-    expect(body.findIndex((line) => line.includes(`"${POINTER_FILE}"`))).toBeLessThan(
-      body.findIndex((line) => line === 'StrCpy $1 "full"'),
+  it('accepts a program folder that is empty, an earlier install, or holds only the leftovers of an uninstall', () => {
+    const program = body('OnartProgramProblem');
+    expect(program).toContain(`\${If} \${FileExists} "$0\\${EXE}"`);
+    expect(program).toContain('${AndIf} ${FileExists} "$0\\${UNINSTALL_FILENAME}"');
+    const kept = program
+      .map((line) => /^StrCmp \$3 "([^"]+)" onartProgramNext$/.exec(line)?.[1])
+      .filter((name) => name !== undefined && name !== '.' && name !== '..');
+    expect(kept).toEqual([...KEPT_FILES]);
+    expect(program.findIndex((line) => line.includes(`"${POINTER_FILE}"`))).toBeLessThan(
+      program.findIndex((line) => line === 'StrCpy $1 "full"'),
     );
   });
 
@@ -176,8 +202,10 @@ describe('guards.nsh: the installer (rules 3 and 4)', () => {
       const pushed = lines.filter((line) => /^Push\b/.test(line)).length;
       // a plugin call (nsExec) leaves its result on the stack: the Pop that takes it pairs with that, not with a Push
       const results = lines.filter((line) => line.startsWith('nsExec::')).length;
+      // the judge takes two (the folder, the field) and leaves one (its answer)
+      const judged = lines.filter((line) => line === 'Call OnartJudge').length;
       const popped = lines.filter((line) => /^Pop\b/.test(line)).length;
-      expect(popped - results, name).toBe(pushed);
+      expect(popped - results + judged, name).toBe(pushed);
     }
   });
 });
@@ -330,11 +358,8 @@ describe('the data folder pointer', () => {
       uninstallerName(PRODUCT_NAME),
     ];
     expect(everything).not.toContain(POINTER_FILE);
-    // The uninstaller only reads it (rule 9): the one line that names it is the step that says where the root stays.
-    const named = macro('customRemoveFiles').filter((one) => one.includes(POINTER_FILE));
-    expect(
-      named.every((one) => one.startsWith('nsExec::') && one.includes('ONART_INSTALL_DIR')),
-    ).toBe(true);
+    // The uninstaller never names it: the uninstall page's script takes it with the data folder when that row is ticked.
+    expect(macro('customRemoveFiles').filter((one) => one.includes(POINTER_FILE))).toEqual([]);
     expect(macro('customInstall').join('\n')).not.toContain(POINTER_FILE);
     // A build whose win-unpacked held it would be refused as an unlisted name, never silently shipped.
     expect(unlistedEntries([POINTER_FILE], PRODUCT_NAME)).toEqual([POINTER_FILE]);
@@ -349,15 +374,9 @@ describe('the installed names', () => {
   });
 });
 
-describe('guards.nsh: the install asks only the folder, in the words of the trees', () => {
+describe('guards.nsh: the install asks no install mode', () => {
   it('fixes the install to the current user, so the stock install-mode page never shows', () => {
     expect(macro('customInstallMode')).toEqual(['StrCpy $isForceCurrentInstall "1"']);
-  });
-
-  it('reads the folder page paragraph, its field’s label and every other word from a LangString of the generated include', () => {
-    expect(code).toContain('!define MUI_DIRECTORYPAGE_TEXT_TOP "$(onartFolderText)"');
-    expect(code.join('\n')).toMatch(/TEXT_DESTINATION "\$\(onartFolderDestination\)"/);
-    expect(INSTALLER_STRINGS.map(({ name }) => name)).toContain('onartFolderText');
   });
 });
 

@@ -9,6 +9,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { MAIN_WORKSPACE_ID } from '@onart/contracts';
+import { OWNED_FOLDER_FILE } from '@onart/infra';
 import { flatPng } from '@onart/infra/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -70,7 +71,8 @@ describe('workspaces.delete over real files', () => {
       [],
     );
     expect(there(w.asset.path.win)).toBe(false);
-    expect(readdirSync(w.fern.outputRoot.win)).toEqual(['notes.txt']);
+    // his note stays, and so does the mark of the folder Onart made
+    expect(readdirSync(w.fern.outputRoot.win).sort()).toEqual([OWNED_FOLDER_FILE, 'notes.txt']);
     expect(there(w.notes)).toBe(true);
     expect(there(w.inside.outputRoot.win)).toBe(false);
     expect(there(w.blank.outputRoot.win)).toBe(false);
@@ -149,7 +151,7 @@ describe('workspaces.delete over real files', () => {
         ),
       ),
     ).toBe(true);
-    expect(readdirSync(fern.outputRoot.win)).toEqual(['notes.txt']);
+    expect(readdirSync(fern.outputRoot.win).sort()).toEqual([OWNED_FOLDER_FILE, 'notes.txt']);
     expect(there(notes)).toBe(true);
     // the trashed frame waits in the other workspace's trash, restorable into any project there
     const trashed = (await client.frames.list({ workspaceId: MAIN_WORKSPACE_ID, trashed: true }))

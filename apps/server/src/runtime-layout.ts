@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
 import { AppError, PRODUCT_NAME } from '@onart/contracts';
-import { STUDIO_MIGRATIONS_DIR } from '@onart/infra';
+import { devUvExe, STUDIO_MIGRATIONS_DIR } from '@onart/infra';
 import { z } from 'zod';
 
 import { mainTreeOf } from './main-tree.ts';
@@ -90,7 +90,11 @@ export interface RuntimeLayout {
   readonly commandDir?: string | undefined;
   /** The built `onart.exe` (apps/cli/launcher): the studio copies it into {@link RuntimeLayout.commandDir}; packaged, the one beside `cli.mjs`. */
   readonly launcherExe?: string | undefined;
-  /** The `uv.exe` the engine install runs: `<resources>/uv/uv.exe` when packaged; absent in dev, where uv is the one on PATH. */
+  /**
+   * The `uv.exe` the engine install runs: `<resources>/uv/uv.exe` when packaged. In dev, the pinned uv the repo's tool fetched
+   * (`.cache/tools/uv/<version>/uv.exe`, this tree's or the main tree's) when it is there; absent otherwise, and the uv on PATH
+   * is the fallback. Read at each use, so a tool run while the studio is up takes effect at once.
+   */
   readonly uvExe?: string | undefined;
   /** The folder of the bundled Visual C++ runtime DLLs: `<resources>/vc` when packaged; absent in dev, which bundles none. */
   readonly vcDir?: string | undefined;
@@ -155,6 +159,9 @@ const devLayout = (moduleDir: string): RuntimeLayout => {
   const cache = join(root, '.cache');
   return {
     mode: 'dev',
+    get uvExe() {
+      return [root, main].map((tree) => devUvExe(tree)).find((file) => existsSync(file));
+    },
     version,
     build: DEV_BUILD_ID,
     root,
@@ -267,9 +274,6 @@ export const withOwnEngineHome = (layout: RuntimeLayout): RuntimeLayout => ({
 
 /** The data folder's name inside a root: `<root>\data`, with `engine`, `models` and `projects` beside it. */
 const DATA_FOLDER_NAME = 'data';
-
-/** The data folder of the root `root`: `<root>\data`. */
-export const dataDirInRoot = (root: string): string => join(root, DATA_FOLDER_NAME);
 
 /**
  * The root whose data folder `dataDir` is (`<root>\data`); undefined when it is named otherwise or lies on a drive's top

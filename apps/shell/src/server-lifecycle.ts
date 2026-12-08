@@ -39,10 +39,9 @@ export interface LifecyclePorts {
 /** What the lifecycle is told. */
 export interface LifecycleConfig {
   /**
-   * Absolute data dir; the launcher is started with it and the server's log lives below it. It is the folder in force: a switch of
-   * the data folder (`data-folder-switch.ts`) moves it, and every start, stop and log of the shell reads it after that.
+   * Absolute data dir; the launcher is started with it and the server's log lives below it.
    */
-  dataDir: string;
+  readonly dataDir: string;
   /** The studio's port: the shell's `--port`, else `ports.server` of the config. */
   readonly port: number;
   /**

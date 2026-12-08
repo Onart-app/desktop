@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { BytesSchema } from './download.ts';
+import { PATH_REFUSAL_REASONS, PATH_REFUSAL_WHATS } from './path-refusal.ts';
 import { FolderPathSchema } from './settings.ts';
 
 /**
@@ -96,8 +97,33 @@ export const GalleryRoomSchema = z.object({
 /** What the move ask shows: the weight to move and the room it moves into. */
 export type GalleryRoom = z.infer<typeof GalleryRoomSchema>;
 
-/** What the ask shows for a folder move of any kind: the weight to move (the engine's is an estimate) and the room on the target's drive. */
-export type FolderRoom = GalleryRoom;
+/**
+ * Why a folder cannot hold the engines and the models, beside its room: `rule` is a folder the studio's rules refuse (`reason` and
+ * `what` as the folder judge gave them), `not-writable` a folder nothing can be written in, `too-long` one longer than `max`
+ * characters, the most the engine's deepest path allows below it.
+ */
+export const FolderRoomRefusalSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('rule'),
+    reason: z.enum(PATH_REFUSAL_REASONS),
+    what: z.enum(PATH_REFUSAL_WHATS).optional(),
+  }),
+  z.object({ kind: z.literal('not-writable') }),
+  z.object({ kind: z.literal('too-long'), max: z.number().int().positive() }),
+]);
+/** Why a folder cannot hold the engines and the models. */
+export type FolderRoomRefusal = z.infer<typeof FolderRoomRefusalSchema>;
+
+/**
+ * What the ask shows for a folder move of any kind: the weight to move (the engine's is an estimate) and the room on the target's
+ * drive. For the Onart folder (`root`) it also says why the folder could not take the models and the engines (`refusal`), the room
+ * aside, which the caller judges against what it means to put there; absent when it can, and for the other kinds.
+ */
+export const FolderRoomSchema = GalleryRoomSchema.extend({
+  refusal: FolderRoomRefusalSchema.optional(),
+});
+/** What the ask shows for a folder move of any kind. */
+export type FolderRoom = z.infer<typeof FolderRoomSchema>;
 
 /**
  * The folders one move covers, as the table of kinds names them: the gallery, the models folder, the engine's, and the Onart folder

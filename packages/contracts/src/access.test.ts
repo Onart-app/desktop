@@ -34,8 +34,6 @@ describe('procedure access', () => {
   it('keeps what stops the studio, names a path or opens Explorer on the PC, whatever the rights say', () => {
     for (const name of [
       'system.shutdown',
-      'system.switchDataFolder',
-      'settings.dataFolderCheck',
       'gallery.move',
       'gallery.room',
       'frames.reveal',
@@ -166,7 +164,6 @@ describe("the agents' table", () => {
         'frames.dragFile',
         'storage.emptyTrash',
         'storage.removeBuild',
-        'system.switchDataFolder',
         'ui.log',
         'ui.reply',
       ].sort(),

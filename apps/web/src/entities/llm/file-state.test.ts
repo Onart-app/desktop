@@ -51,9 +51,10 @@ describe('repoSlot', () => {
     expect(repoSlot(queued, PC)).toMatchObject({ word: QUEUED(), running: true });
     const moving = llmRepo(REPO, { download: { received: 5, total: 10, percent: 50 } });
     expect(repoSlot(moving, PC)).toMatchObject({ word: '50%', running: true });
-    // the live feed of the session is the fresher one
+    // the studio's figure is the row's; the session's downloads word a repo whose figure the list has not carried yet
     const afloat = new Map([[REPO, '61%']]);
-    expect(repoSlot(moving, { ...PC, afloat }).word).toBe('61%');
+    expect(repoSlot(moving, { ...PC, afloat }).word).toBe('50%');
+    expect(repoSlot(llmRepo(REPO), { ...PC, afloat }).word).toBe('61%');
   });
 
   it('shows the check when the recommended quant is not here but another is, with no button on a phone', () => {

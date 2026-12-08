@@ -3,6 +3,8 @@
 export { STORAGE_WALK_BUDGET_MS } from './application/count-run.ts';
 export { makeStorageCount, STORAGE_SETTLE_MS } from './application/storage-count.ts';
 export type { StorageCount, StorageCountDeps } from './application/storage-count.ts';
+export { makeDailyCheck } from './application/daily-check.ts';
+export type { DailyCheck } from './application/daily-check.ts';
 export { makeTrashActs } from './application/trash-acts.ts';
 export type { SweepReport, TrashActs, TrashActsDeps } from './application/trash-acts.ts';
 export { makeTrashSweep } from './application/trash-sweep.ts';

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { DEFAULT_TORCH_BUILD } from '@onart/contracts';
 
 import { PINS_FILE } from './engine-pins.ts';
+import { PYTHON_ARCHIVE_FILE, wheelListFile } from './wheel-list.ts';
 
 import type { TorchBuild } from '@onart/contracts';
 
@@ -16,22 +17,22 @@ export const PYTHON_VERSION = '3.12.13';
 
 /**
  * A lock compile sees only uploads up to the day after the ComfyUI tag (v0.44.2, 2026-11-06). A plain compile at that date still
- * floats the names `requirements.in` leaves loose, so a re-lock also holds the other pins of the lock before it
- * ({@link constraintsOf}); only the names `requirements.in` changes then move.
+ * floats the names `requirements.in` leaves loose, so a re-lock also holds the other pins of the lock before it; only the
+ * names `requirements.in` changes then move.
  */
-export const LOCK_AS_OF = '2026-11-07T00:00:00Z';
+const LOCK_AS_OF = '2026-11-07T00:00:00Z';
 
-/**
- * The lock does not record its indexes, so compile and sync pass the same ones: the build's torch index, then PyPI for the
- * rest.
- */
+/** The indexes a lock is compiled with: the build's torch index, then PyPI for the rest (a lock does not record them). */
 const torchIndexArgs = (torchIndex: string): readonly string[] => [
   ...['--index-url', torchIndex],
   ...['--extra-index-url', 'https://pypi.org/simple', '--index-strategy', 'unsafe-best-match'],
 ];
 
-/** wget ships only an sdist: its build backend (setuptools) is pinned with a hash. */
-export const BUILD_ARGS = ['--build-constraints', 'build-constraints.txt'];
+/** The file that pins, with hashes, the build backend of a package that ships only a source archive (wget's setuptools). */
+export const BUILD_CONSTRAINTS = 'build-constraints.txt';
+
+/** How a lock is compiled and synced with {@link BUILD_CONSTRAINTS}. */
+export const BUILD_ARGS = ['--build-constraints', BUILD_CONSTRAINTS];
 
 /** ComfyUI requirements the headless engine leaves out; requirements.in says why. */
 export const SKIPPED_REQUIREMENTS = [
@@ -41,7 +42,7 @@ export const SKIPPED_REQUIREMENTS = [
 ];
 
 /** What a lock is compiled for: Python 3.12 on Windows, whatever machine compiles it. */
-export const LOCK_TARGET: readonly string[] = [
+const LOCK_TARGET: readonly string[] = [
   '--python-version',
   '3.12',
   '--python-platform',
@@ -52,56 +53,75 @@ export const LOCK_TARGET: readonly string[] = [
 const PREVIOUS_LOCK_PINS = '<the non-torch pins of the lock before it, setuptools aside>';
 
 /**
- * The command a lock header names, for whoever compiles it again by hand. The `cu130` lock keeps the header it has (the install
- * script compiles it); another build's is the `uv pip compile` line itself, run in the engine folder: its torch lines swapped
- * by the build's overrides file, its own index. A dated build's line holds the pins of the lock it replaces (`relock`); the
- * install's compile of a missing lock has no lock before it, so its header names `--exclude-newer` alone, as it ran.
+ * The command a lock header names, for whoever compiles it again by hand. The `cu130` lock keeps the header it has; another
+ * build's is the `uv pip compile` line itself, run in the engine folder: its torch lines swapped by the build's overrides file,
+ * its own index. A dated build's line holds the pins of the lock it replaces.
  */
-export const compileCommand = (build: TorchBuild, relock = true): string => {
-  const { lock, overrides, indexArgs, pins } = TORCH_BUILDS[build];
+export const compileCommand = (build: TorchBuild): string => {
+  const { lock, overrides, torchIndex, pins } = TORCH_BUILDS[build];
   if (build === DEFAULT_TORCH_BUILD || overrides === null) return 'node scripts/engine-install.ts';
   const pinned =
     pins === null
-      ? ['--exclude-newer', LOCK_AS_OF, ...(relock ? ['--constraint', PREVIOUS_LOCK_PINS] : [])]
+      ? ['--exclude-newer', LOCK_AS_OF, '--constraint', PREVIOUS_LOCK_PINS]
       : ['--constraint', `<the non-torch pins of ${pins.from}, setuptools aside>`];
   const line = [
     ...['uv pip compile requirements.in -o', lock, '--generate-hashes'],
     ...[...LOCK_TARGET, ...pinned, '--override', overrides.replaceAll('\\', '/')],
-    ...[...BUILD_ARGS, ...indexArgs],
+    ...[...BUILD_ARGS, ...torchIndexArgs(torchIndex)],
   ].join(' ');
   return pins === null ? line : `${line} (no --exclude-newer: ${pins.why})`;
 };
-
-/** The constraints file a compile of a build with `pins` reads, in the engine folder for the compile's length. */
-export const CONSTRAINTS_FILE = 'constraints.txt';
-
-/** A package pin of a lock: `name==version` at the start of a line. */
-const PIN = /^([A-Za-z0-9][A-Za-z0-9._-]*)==(\S+)/;
-
-/** The pins a constraint file never carries: the torch lines the build swaps, and the build backend (build constraints). */
-const NOT_CONSTRAINED = new Set(['torch', 'torchvision', 'setuptools']);
-
-/**
- * The constraints file of a build whose index has no upload dates: the `name==version` lines of a dated lock, without
- * torch, torchvision and setuptools, so the compile lands on the same versions `--exclude-newer` would give.
- */
-export const constraintsOf = (lockText: string): string =>
-  lockText
-    .split(/\r?\n/)
-    .flatMap((line) => {
-      const [, name, version] = PIN.exec(line) ?? [];
-      return name === undefined || NOT_CONSTRAINED.has(name.toLowerCase())
-        ? []
-        : [`${name}==${version ?? ''}`];
-    })
-    .join('\n')
-    .concat('\n');
 
 /**
  * The oldest uv the installer accepts from PATH (the repo's own studio; an installed app runs the uv it ships). Tested with uv
  * 0.11.23; the flags we pass need the uv 0.11 line. ComfyUI and its packs come as archives: no git is used.
  */
 export const MIN_VERSIONS = { uv: '0.11.0' } as const;
+
+/** A file fetched from `url` and kept only when its bytes hash to `sha256`. */
+export interface PinnedFile {
+  readonly url: string;
+  readonly sha256: string;
+}
+
+/** uv's release the engine install runs: the Windows x64 zip (with its size) and the two licence texts of its tag, each by sha256. */
+export interface UvPin {
+  readonly version: string;
+  readonly zip: PinnedFile & { readonly size: number };
+  /** The licence files, kept beside `uv.exe` (redistribution keeps the notice), by their file name. */
+  readonly licences: Readonly<Record<string, PinnedFile>>;
+}
+
+const UV_VERSION = '0.13.7';
+
+/**
+ * uv 0.13.7 as Astral publishes it (the release's own `.sha256` agrees with the zip's digest here): the one uv that installs the
+ * engine. The app ships this copy in `resources/uv`; the repo's own studio fetches it once into `.cache/tools/uv`
+ * (`scripts/dev-uv.ts`). Which release of a Python build a uv takes is part of the uv, so the Python archive pinned beside the
+ * locks is the one this uv asks for. A new version is a new pin and a new line in the notice; the build's plan reads it from here.
+ */
+export const UV_PIN: UvPin = {
+  version: UV_VERSION,
+  zip: {
+    url: `https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-pc-windows-msvc.zip`,
+    sha256: '0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021',
+    size: 15236317,
+  },
+  licences: {
+    'LICENSE-MIT': {
+      url: `https://raw.githubusercontent.com/astral-sh/uv/${UV_VERSION}/LICENSE-MIT`,
+      sha256: '860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c',
+    },
+    'LICENSE-APACHE': {
+      url: `https://raw.githubusercontent.com/astral-sh/uv/${UV_VERSION}/LICENSE-APACHE`,
+      sha256: 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',
+    },
+  },
+};
+
+/** Where the repo's own studio keeps the pinned uv, under a repo's root: `<root>/.cache/tools/uv/<version>/uv.exe`. */
+export const devUvExe = (root: string, version: string = UV_PIN.version): string =>
+  join(root, '.cache', 'tools', 'uv', version, 'uv.exe');
 
 /** Bytes in one GiB. */
 export const GIB = 1024 ** 3;
@@ -132,8 +152,8 @@ export interface TorchBuildSpec {
    * constrained instead by the non-torch pins of the dated lock `from`, and `why` closes the header.
    */
   readonly pins: { readonly from: string; readonly why: string } | null;
-  /** The indexes the lock was compiled with and `uv pip sync` runs with. */
-  readonly indexArgs: readonly string[];
+  /** The build's own index of torch (and of the packages built for its device); the lock's other files come from PyPI. */
+  readonly torchIndex: string;
   /** What the install's torch check looks for. */
   readonly verify: VerifyKind;
   /** The heading of the torch check. */
@@ -144,9 +164,6 @@ export interface TorchBuildSpec {
    */
   readonly disk: { readonly packages: number; readonly download: number };
 }
-
-/** The indexes of the `cu130` build, the engine's first. */
-const UV_INDEX_ARGS = torchIndexArgs('https://download.pytorch.org/whl/cu130');
 
 const DEVICE_CHECK = 'check torch + ';
 const ONE_OPERATION = '(one tiny operation on the device)';
@@ -162,7 +179,7 @@ export const TORCH_BUILDS: Readonly<Record<TorchBuild, TorchBuildSpec>> = {
     keyLock: 'lock.26236627',
     overrides: null,
     pins: null,
-    indexArgs: UV_INDEX_ARGS,
+    torchIndex: 'https://download.pytorch.org/whl/cu130',
     verify: 'cuda',
     verifyLabel: `${DEVICE_CHECK}CUDA ${ONE_OPERATION}`,
     disk: { packages: 4.5, download: 2.5 },
@@ -172,7 +189,7 @@ export const TORCH_BUILDS: Readonly<Record<TorchBuild, TorchBuildSpec>> = {
     keyLock: 'lock.36575bbb',
     overrides: join('torch-overrides', 'cu126.txt'),
     pins: null,
-    indexArgs: torchIndexArgs('https://download.pytorch.org/whl/cu126'),
+    torchIndex: 'https://download.pytorch.org/whl/cu126',
     verify: 'cuda',
     verifyLabel: `${DEVICE_CHECK}CUDA ${ONE_OPERATION}`,
     disk: { packages: 4.5, download: 2.5 },
@@ -182,7 +199,7 @@ export const TORCH_BUILDS: Readonly<Record<TorchBuild, TorchBuildSpec>> = {
     keyLock: 'lock.35c2ea27',
     overrides: join('torch-overrides', 'rocm.txt'),
     pins: { from: 'requirements.xpu.lock', why: "AMD's index carries no upload dates" },
-    indexArgs: torchIndexArgs('https://stable.repo.amd.com/rocm/whl-next/'),
+    torchIndex: 'https://stable.repo.amd.com/rocm/whl-next/',
     verify: 'hip',
     verifyLabel: `${DEVICE_CHECK}ROCm ${ONE_OPERATION}`,
     disk: { packages: 14, download: 12 },
@@ -192,7 +209,7 @@ export const TORCH_BUILDS: Readonly<Record<TorchBuild, TorchBuildSpec>> = {
     keyLock: 'lock.5285822f',
     overrides: join('torch-overrides', 'xpu.txt'),
     pins: null,
-    indexArgs: torchIndexArgs('https://download.pytorch.org/whl/xpu'),
+    torchIndex: 'https://download.pytorch.org/whl/xpu',
     verify: 'xpu',
     verifyLabel: `${DEVICE_CHECK}XPU ${ONE_OPERATION}`,
     disk: { packages: 5, download: 3 },
@@ -202,7 +219,7 @@ export const TORCH_BUILDS: Readonly<Record<TorchBuild, TorchBuildSpec>> = {
     keyLock: 'lock.0c2524df',
     overrides: join('torch-overrides', 'cpu.txt'),
     pins: null,
-    indexArgs: torchIndexArgs('https://download.pytorch.org/whl/cpu'),
+    torchIndex: 'https://download.pytorch.org/whl/cpu',
     verify: 'none',
     verifyLabel: 'check torch (processor build)',
     disk: { packages: 2, download: 1 },
@@ -247,6 +264,8 @@ export const RESOURCE_FILES = [
   ...Object.values(TORCH_BUILDS).flatMap((build) =>
     build.overrides === null ? [] : [build.lock, build.overrides],
   ),
+  ...Object.values(TORCH_BUILDS).map((build) => wheelListFile(build.lock)),
+  PYTHON_ARCHIVE_FILE,
   'build-constraints.txt',
   'launch.py',
   'model-paths.template.yaml',
@@ -255,9 +274,10 @@ export const RESOURCE_FILES = [
 /** The tracked folder copied recursively; `__pycache__` and `tests` stay behind. */
 export const RESOURCE_DIR = join('custom_nodes', 'onart_ops');
 
-/** Files that must exist in the resources (the lock may be missing: it is then compiled). */
+/** Files that must exist in the resources (a build's own lock and file list are checked by the lock step). */
 export const REQUIRED_RESOURCES = [
   PINS_FILE,
+  PYTHON_ARCHIVE_FILE,
   'requirements.in',
   'build-constraints.txt',
   'launch.py',

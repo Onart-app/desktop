@@ -29,6 +29,7 @@ describe('folders.move', () => {
     expect(t.files.read(`${NEW}\\checkpoints\\a.safetensors`)).toBe('weights-a');
     expect(t.files.disk.size).toBe(5); // the three copies and the two llama files beside the engine; no old model file is left
     expect(t.files.read(`${OLD}\\readme.txt`)).toBeUndefined();
+    expect(t.files.made).toEqual([NEW]); // the new models folder is made, and marked, before the first copy
     expect(t.state.models).toBe(NEW);
     // the copies exist before the switch, the switch before the deletes
     expect(t.calls).toEqual(['hold', 'switch', 'release']);

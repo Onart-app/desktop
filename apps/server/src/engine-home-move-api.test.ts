@@ -120,8 +120,9 @@ const startStudio = async (
       freeSpace: () => 500 * GIB,
       processAlive: () => false,
       env: { Path: 'C:\\Windows' },
-      fetch: fakeFetch(),
     },
+    // the engine's archives come through the studio's download chain
+    models: { downloader: { fetch: fakeFetch(), maxAttempts: 1, retryBaseMs: 1 } },
   });
   apps.push(app);
   const studio = await app.start();
@@ -287,15 +288,10 @@ describe('moving the engine home (paths.engine)', () => {
     expect(await refusalOf(client.settings.set({ paths: { models: insideOld } }))).toMatchObject({
       data: { key: 'paths.models' },
     });
-    expect(await client.settings.dataFolderCheck({ path: newHome() })).toMatchObject({ ok: true });
 
     await client.settings.set({ paths: { engine: newHome() } });
 
     // the old home is a folder like any other now; the new one is the engine's
-    expect(await client.settings.dataFolderCheck({ path: newHome() })).toMatchObject({
-      ok: false,
-      kind: 'refused',
-    });
     expect(await refusalOf(client.settings.set({ paths: { models: insideNew } }))).toMatchObject({
       data: { key: 'paths.models' },
     });

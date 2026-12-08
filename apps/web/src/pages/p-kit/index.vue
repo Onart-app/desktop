@@ -14,6 +14,7 @@ import {
   CChip,
   CColorTile,
   CConfirm,
+  CConnRow,
   CDivider,
   CDragBadge,
   CDropZone,
@@ -42,6 +43,7 @@ import {
   CEngineLogo,
   CEngineRow,
   CPathButtons,
+  CFolderCell,
   CTopBlock,
   CProviderStack,
   CIcon,
@@ -62,7 +64,6 @@ import {
   CPageRow,
   CPopover,
   CProgress,
-  CStarterRow,
   CRefCircles,
   CRemoveBadge,
   CQr,
@@ -77,6 +78,7 @@ import {
   CSettingRow,
   CShareRing,
   CSlider,
+  CSoftBackdrop,
   CStepper,
   CSwitch,
   CSwitchRow,
@@ -118,7 +120,6 @@ import {
 import { DEMO_CARDS, DEMO_DIFFUSION, DEMO_FIT, DEMO_OWN, DEMO_STATUS_MARKS } from './card-demo.ts';
 import { DEMO_FILES, DEMO_GROUPS, DEMO_PICKS } from './file-demo.ts';
 import MaskDemo from './mask-demo.vue';
-import { STARTER_DEMOS } from './starter-demo.ts';
 
 import type { Facet, Filters, WorkspaceColor, WorkspaceIcon } from '@onart/contracts';
 
@@ -778,7 +779,7 @@ const restoreWaitOpen = ref(false);
 const restoreWaitTarget = ref('');
 const keepOpen = ref(false);
 /** The modal shell's sizes, each opened by a button; one stands at a time. */
-const MODAL_SIZES = ['sheet', 'column', 'wide', 'full'] as const;
+const MODAL_SIZES = ['sheet', 'book', 'wide', 'full'] as const;
 const modalSize = ref<(typeof MODAL_SIZES)[number] | null>(null);
 const keepPlace = ref('qwen');
 const renamed = ref('Банер');
@@ -1516,6 +1517,35 @@ onBeforeUnmount(() => {
         <c-facts :parts="['Стара тека', 'E:\\Gallery\\old\\projects']" />
       </div>
       <div class="p-kit__dividers p-kit__demo">
+        <p class="p-kit__note">
+          рядок підключення: логотип, назва над фактами, позначка стану, шлях; без натиску —
+          «Підключено»
+        </p>
+        <c-conn-row
+          name="fal.ai"
+          mark="fal"
+          :facts="['14 моделей', 'від $0.003 за кадр']"
+          state="in-use"
+          state-tip="Його моделі стоять у меню «Модель» панелі"
+          test-id="kit-in-use"
+        />
+        <c-conn-row
+          name="192.168.1.40:8080"
+          mark="openai-compatible"
+          :facts="['Сервіс не відповідає']"
+          state="offline"
+          state-tip="Сервіс не відповідає"
+          test-id="kit-offline"
+        />
+        <c-conn-row
+          name="OpenAI"
+          mark="openai"
+          :facts="['3 моделі']"
+          end="Підключено"
+          test-id="kit-end"
+        />
+      </div>
+      <div class="p-kit__dividers p-kit__demo">
         <p class="p-kit__note">QR-код адреси: 4 px модуль, поле 4, темний на світлому</p>
         <c-qr text="http://192.168.1.20:9240" />
       </div>
@@ -1557,25 +1587,6 @@ onBeforeUnmount(() => {
             { kind: 'empty', share: 3 },
           ]"
         />
-      </div>
-      <div class="p-kit__dividers p-kit__demo">
-        <template v-for="demo in STARTER_DEMOS" :key="demo.note">
-          <p class="p-kit__note">рядок першої моделі: {{ demo.note }}</p>
-          <c-starter-row
-            :tile="demo.tile"
-            :icon="demo.icon"
-            :title="demo.title"
-            :facts="demo.facts"
-            license="Ліцензія: Дозволяє комерційне використання (apache-2.0)"
-            :hint="demo.hint"
-            :state="demo.state"
-            :caption="demo.caption"
-            :progress="demo.progress"
-            note="Завантаження: кодувальник тексту"
-            :refusal="demo.refusal"
-            test-prefix="kit-starter"
-          />
-        </template>
       </div>
       <div class="p-kit__row p-kit__demo">
         <p class="p-kit__note">кільце часток: наше, інших програм, вільне; підказка в 2 рядки</p>
@@ -2305,6 +2316,33 @@ onBeforeUnmount(() => {
       </c-top-block>
     </section>
     <section class="p-kit__section">
+      <h2 class="p-kit__heading">
+        Тека, що читається цілою (c-folder-cell): у спокої, з відмовою, довгий шлях і кнопка, що
+        дихає
+      </h2>
+      <div class="p-kit__stack p-kit__demo">
+        <c-folder-cell label="Моделі й рушії" path="D:\Studio\local" facts="Вільно 186,4GB">
+          <template #trailing
+            ><c-path-buttons :path="null" change test-id="kit-folder-cell"
+          /></template>
+        </c-folder-cell>
+        <c-folder-cell
+          label="Моделі й рушії"
+          path="/run/media/olena/Samsung T7 Shield 2TB/Архів/Генерація зображень на цьому ПК/Моделі та рушії для Onart, версія з робочого ноутбука"
+          facts="Вільно 12,0GB"
+        >
+          <template #trailing
+            ><c-path-buttons :path="null" change change-busy test-id="kit-folder-cell-busy"
+          /></template>
+          <template #note
+            ><c-note-line strong role="alert"
+              >Не вистачає місця: потрібно 24,2GB</c-note-line
+            ></template
+          >
+        </c-folder-cell>
+      </div>
+    </section>
+    <section class="p-kit__section">
       <h2 class="p-kit__heading">Джерело моделі</h2>
       <div class="p-kit__row p-kit__demo" data-row-free="one logo of each provider, side by side">
         <c-provider-logo provider="huggingface" />
@@ -2448,6 +2486,12 @@ onBeforeUnmount(() => {
         <c-onart-mark :key="introRun" size="splash" intro />
         <c-icon-button icon="retry" label="Показати ще раз" @click="introRun += 1" />
       </div>
+      <div class="p-kit__row p-kit__demo" data-testid="kit-soft-backdrop">
+        <c-soft-backdrop class="p-kit__backdrop">
+          <template #picture><div class="p-kit__backdrop-picture" /></template>
+          <template #mark><c-onart-mark variant="o" class="p-kit__backdrop-mark" /></template>
+        </c-soft-backdrop>
+      </div>
     </section>
 
     <section class="p-kit__section">
@@ -2522,6 +2566,26 @@ onBeforeUnmount(() => {
 
 .p-kit__mark-quiet
   +tone(3)
+
+// the soft backdrop over a picture of two workspace tones, the O in the middle
+.p-kit__backdrop
+  --soft-mark: #{size(onart-splash)}
+  width: size(about-w)
+  height: size(preview-side)
+  display: flex
+  align-items: center
+  justify-content: center
+
+.p-kit__backdrop-picture
+  position: absolute
+  inset: 0
+  background: workspace-tone(ws-violet)
+
+.p-kit__backdrop-mark
+  position: relative
+  width: size(onart-splash)
+  height: size(onart-splash)
+  color: text-ink(1)
 
 // chips sit 4-6 px apart (ui-controls), not at the 12 px of a row of buttons
 .p-kit__row_chips

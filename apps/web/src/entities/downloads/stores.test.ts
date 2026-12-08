@@ -19,6 +19,7 @@ const feed = (
     received,
     total: 1000,
     percent: Math.floor(received / 10),
+    run: { received, total: 1000, percent: Math.floor(received / 10) },
   };
   return catalog === 'llm' ? { catalog, event: { ...event, role: 'model' } } : { catalog, event };
 };
@@ -50,20 +51,6 @@ describe('the download run', () => {
 
     run.note(feed('queued', 0, 'llm', 'm.gguf'), 5000);
     expect(run.doneBytes).toBe(0);
-  });
-
-  it('keeps the finished bytes of each owner apart, until the next run begins', () => {
-    const run = useDownloadsRun();
-
-    run.note(feed('queued', 0), 0);
-    run.note(feed('downloaded', 1000), 100);
-    run.note(feed('downloaded', 1000, 'loras', 'c.safetensors'), 150);
-    run.note(feed('downloaded', 1000, 'llm', 'm.gguf'), 160);
-    // two files of one repo add up under it; another catalog's repo stands apart
-    expect(Object.values(run.doneByOwner).sort()).toEqual([1000, 2000]);
-
-    run.note(feed('queued', 0, 'llm', 'm.gguf'), 5000);
-    expect(run.doneByOwner).toEqual({});
   });
 
   it('remembers when the bytes last grew, and forgets it once the queue is empty', () => {
@@ -112,6 +99,14 @@ describe('the download run after the stream lost events', () => {
     run.note(feed('failed', 300), 100);
     run.note(feed('queued', 0, 'llm', 'm.gguf'), 200);
     run.note(feed('cancelled', 0, 'llm', 'm.gguf'), 300);
-    expect(run.failures).toEqual({ models: 0, loras: 1, llm: 0, helpers: 0 });
+    expect(run.failures).toEqual({
+      models: 0,
+      loras: 1,
+      llm: 0,
+      helpers: 0,
+      update: 0,
+      engine: 0,
+      llama: 0,
+    });
   });
 });

@@ -33,7 +33,11 @@ defineExpose({
     :aria-expanded="open"
   >
     <slot name="lead" />
-    <span class="c-workspace-trigger__name"><slot /></span>
+    <span
+      class="c-workspace-trigger__name"
+      data-cut-ok="the workspace name is the first to end in an ellipsis in a short bar"
+      ><slot
+    /></span>
     <c-icon class="c-workspace-trigger__chevron" name="chevron-down" />
   </button>
 </template>

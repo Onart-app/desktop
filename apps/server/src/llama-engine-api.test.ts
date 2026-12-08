@@ -55,9 +55,9 @@ const startLlamaStudio = async (build: number | undefined, mode: FakeReleaseMode
       enginesDir: box.root,
       build: () => buildIn(exe),
       pin: () => Promise.resolve(release.pin),
-      fetch: release.fetch,
       probeBuilt: async (file) => ({ build: await buildIn(file), options: true }),
     },
+    fetch: release.fetch,
   });
   const llama = async () => (await studio.client.environment.status()).llama;
   const settled = () =>
@@ -98,6 +98,33 @@ describe('environment: llama.cpp’s download and update', () => {
     await settled();
 
     expect(await buildIn(exe)).toBe(12327);
+  });
+
+  it('shows its zip as a row of the download chain, and a stop of the install ends it, takes the rows away and keeps the old build', async () => {
+    const { client, exe, llama } = await startLlamaStudio(11620, 'hold');
+
+    await client.environment.sync({ engine: 'llama' });
+    await waitFor(
+      async () =>
+        (await client.models.downloads()).downloads.some(
+          (row) => row.catalog === 'llama' && row.state === 'downloading',
+        ),
+      'the zip row',
+    );
+    expect((await client.models.downloads()).downloads[0]).toMatchObject({
+      catalog: 'llama',
+      label: { what: 'llama' },
+    });
+
+    await client.environment.cancel({ engine: 'llama' });
+
+    await waitFor(async () => (await llama())?.state === 'supplied', 'the stop');
+    await waitFor(
+      async () => (await client.models.downloads()).downloads.length === 0,
+      'the rows are gone',
+    );
+    expect(await buildIn(exe)).toBe(11620);
+    expect(readdirSync(box.root)).not.toContain('llama-b12327');
   });
 
   it('leaves the old build in use and says why when what arrives is not the pinned file', async () => {

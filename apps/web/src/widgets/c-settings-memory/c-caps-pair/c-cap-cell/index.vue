@@ -22,6 +22,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ pick: [gb: number] }>();
 
+/** The slider's step: the cap's step in GB. */
+const STEP_GB = MEMORY_CAP_STEP_MB / 1024;
+
 const draft = ref(props.gb);
 const { schedule, pending } = useDelayedCommit<'cap'>(() => {
   if (draft.value !== props.gb) {
@@ -50,7 +53,7 @@ watch(draft, () => {
     unit="GB"
     :min="minGb"
     :max="maxGb"
-    :step="MEMORY_CAP_STEP_MB / 1024"
+    :step="STEP_GB"
     :default-value="maxGb"
   />
 </template>

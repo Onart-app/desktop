@@ -404,6 +404,10 @@ $-levels: gallery, panel, raised, nested
 @function blur-share($name, $of)
   @return math.div(blur-radius($name), $of) * 100 * 1cqmax
 
+// one number of the soft backdrop: backdrop(glow-reach)
+@function backdrop($name)
+  @return lookup($backdrop, $name, 'backdrop token')
+
 @function dur($name)
   @return lookup($durations, $name, 'duration')
 

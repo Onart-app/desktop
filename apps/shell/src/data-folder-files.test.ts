@@ -29,6 +29,9 @@ describe('nodeDataFolderLook (synchronous: the main script’s first tick)', () 
     expect(look.isFolder(dir)).toBe(true);
     expect(look.isFolder(join(dir, 'a.json'))).toBe(false);
     expect(look.isFolder(join(dir, 'nothing'))).toBe(false);
+    expect(look.isFile(join(dir, 'a.json'))).toBe(true);
+    expect(look.isFile(dir)).toBe(false);
+    expect(look.isFile(join(dir, 'nothing'))).toBe(false);
   });
 
   it('makes a folder and its parents, and leaves an existing one alone', () => {

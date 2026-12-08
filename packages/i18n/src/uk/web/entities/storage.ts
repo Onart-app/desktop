@@ -47,8 +47,15 @@ export const storage = {
   freeable: 'Можна звільнити',
   /** What the group says when there is nothing to free. */
   nothing: 'нічого',
-  /** The button that ticks the engine builds that are not in force. */
-  oldBuilds: (size: string): string => `Старі збірки · ${size}`,
+  /** The button that ticks the engine builds that are not in force and what a stopped engine install keeps. */
+  oldBuilds: (size: string): string => `Старі збірки та кеш · ${size}`,
+  /** The names of the studio's own folders a cache row stands for (the row's name and the folder of its second line). */
+  places: {
+    wheels: 'Завантажене для рушія',
+    cache: 'Кеш студії',
+    logs: 'Журнали',
+    backups: 'Копії бази',
+  },
   /** The button that empties the trashes (the gallery's trash of deleted frames). */
   trashButton: (size: string): string => `Кошик · ${size}`,
   /** The question before the trashes are emptied: their frames are deleted for good. */

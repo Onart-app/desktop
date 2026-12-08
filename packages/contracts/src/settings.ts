@@ -37,10 +37,18 @@ import { RemoteSettingsPatchSchema, RemoteSettingsSchema } from './remote-rights
 import { PromptsSettingsPatchSchema, PromptsSettingsSchema } from './prompt-settings.ts';
 import { StorageSettingsPatchSchema, StorageSettingsSchema } from './storage.ts';
 
-// The «Промти» and the helper models' shapes live in their own files; `index.ts` exports this one whole.
+import {
+  LlmModelOverridesPatchSchema,
+  LlmModelOverridesSchema,
+  LlmSamplingSchema,
+} from './llm-model-settings.ts';
+import { LlmTestResultSchema } from './llm-knobs.ts';
+
+// The «Промти», the helper models' and the studio-run models' shapes live in their own files; `index.ts` exports this one whole.
 export * from './prompt-settings.ts';
 export * from './helper-hub.ts';
 export * from './llm-knobs.ts';
+export * from './llm-model-settings.ts';
 
 /** The address a server's OpenAI-compatible API lives at, up to and including `/v1`. */
 export const DEFAULT_LLM_BASE_URL = 'http://127.0.0.1:8080/v1';
@@ -72,147 +80,75 @@ export const LlmBaseUrlSchema = z
 /** The sampling temperature of the LLM calls. */
 export const LlmTemperatureSchema = z.number().min(0).max(2);
 
-/** The smallest context the studio starts its own llama-server with, in tokens: the first step of the ladder. */
-export const LLM_CONTEXT_FLOOR = 4096;
-/** The most the studio offers for a model whose header does not say its own context length: the range that has run. */
-export const LLM_CONTEXT_UNKNOWN_CEILING = 32_768;
-/**
- * The largest step the ladder ever reaches, and the most a stored context may be: llama-server parses `--ctx-size` as a signed
- * 32-bit integer, so a longer one could never start.
- */
-export const LLM_CONTEXT_CEILING = 2 ** 31 - 1;
-
-/**
- * The context sizes to offer a model, ascending: 4k doubling up to the model's own context length
- * (`modelMax`, from its GGUF header), and that length itself when it is no step of the ladder (40960 ends the ladder at
- * 32k, 40k). Without a length the ladder stops at {@link LLM_CONTEXT_UNKNOWN_CEILING}. Never empty: a model shorter than the
- * floor still gets the floor. The memory fit judges each step afterwards (`offeredContexts` in core).
- */
-export function llmContextSteps(modelMax?: number): number[] {
-  const top = Math.min(
-    modelMax !== undefined && modelMax > 0 ? modelMax : LLM_CONTEXT_UNKNOWN_CEILING,
-    LLM_CONTEXT_CEILING,
-  );
-  const steps = [LLM_CONTEXT_FLOOR];
-  for (let next = LLM_CONTEXT_FLOOR * 2; next <= top; next *= 2) {
-    steps.push(next);
-  }
-  if (top > (steps.at(-1) ?? 0)) {
-    steps.push(Math.floor(top));
-  }
-  return steps;
-}
-/** One context size of the studio's own llama-server: a whole number of tokens from the floor up; the model's own length bounds what is offered. */
-export const LlmContextSchema = z.number().int().min(LLM_CONTEXT_FLOOR).max(LLM_CONTEXT_CEILING);
-/** One context size of the studio's own llama-server. */
-export type LlmContext = z.infer<typeof LlmContextSchema>;
-
-/**
- * Range and step of each sampling slider of a studio-run model (the steps are the pre-mortem's, so a
- * slider never invents one). `topK` is a whole number.
- */
-export const LLM_SAMPLING_RANGES = {
-  temperature: { min: 0, max: 2, step: 0.05 },
-  topP: { min: 0, max: 1, step: 0.01 },
-  topK: { min: 0, max: 200, step: 1 },
-  minP: { min: 0, max: 1, step: 0.01 },
-  presencePenalty: { min: -2, max: 2, step: 0.1 },
-} as const;
-
-/**
- * What llama.cpp itself uses for a sampling value (a «—» cell of a family profile means this
- * value, and it is sent only when the user overrides it. `temperature` has no entry: every profile names one.
- */
-export const LLM_SAMPLING_DEFAULTS = {
-  topP: 0.95,
-  topK: 40,
-  minP: 0.05,
-  presencePenalty: 0,
-} as const;
-
-/** The most layers a stored «Частково» may name: far past any model's block count (the runtime never goes beyond the model's own count). */
-export const LLM_LAYERS_CEILING = 1024;
-
-/**
- * What the user set for one studio-run model, only where it departs from the family profile: the context, and
- * the sampling sent with each request (a slider applies to the next call with no restart; only `context` restarts the
- * server). Where it runs is the memory placement's alone (`ram` is the processor), never a setting of the model, except
- * that «Частково» is a place with a number: `gpuLayers`, how many of the model's layers sit on the card (`-ngl`), set
- * only while the helper's place is «Частково». `projector` is the file name of the vision projector the model runs with
- * (the user's pick; absent = the studio's own pairing). Both restart the server.
- */
-export const LlmModelOverridesSchema = z.strictObject({
-  context: LlmContextSchema.optional(),
-  gpuLayers: z.int().min(0).max(LLM_LAYERS_CEILING).optional(),
-  projector: z.string().min(1).optional(),
-  temperature: z
-    .number()
-    .min(LLM_SAMPLING_RANGES.temperature.min)
-    .max(LLM_SAMPLING_RANGES.temperature.max)
-    .optional(),
-  topP: z.number().min(LLM_SAMPLING_RANGES.topP.min).max(LLM_SAMPLING_RANGES.topP.max).optional(),
-  topK: z.int().min(LLM_SAMPLING_RANGES.topK.min).max(LLM_SAMPLING_RANGES.topK.max).optional(),
-  minP: z.number().min(LLM_SAMPLING_RANGES.minP.min).max(LLM_SAMPLING_RANGES.minP.max).optional(),
-  presencePenalty: z
-    .number()
-    .min(LLM_SAMPLING_RANGES.presencePenalty.min)
-    .max(LLM_SAMPLING_RANGES.presencePenalty.max)
-    .optional(),
-});
-/** What the user set for one studio-run model. */
-export type LlmModelOverrides = z.infer<typeof LlmModelOverridesSchema>;
-
-/**
- * A change of one model's own values: the keys named change, the rest stay. `gpuLayers` and `projector` take `null` to forget
- * the pick («Авто»), as they have no recommended value an equal write could drop.
- */
-export const LlmModelOverridesPatchSchema = z.strictObject({
-  ...LlmModelOverridesSchema.partial().shape,
-  gpuLayers: LlmModelOverridesSchema.shape.gpuLayers.nullable(),
-  projector: LlmModelOverridesSchema.shape.projector.nullable(),
-});
-/** A change of one model's own values. */
-export type LlmModelOverridesPatch = z.input<typeof LlmModelOverridesPatchSchema>;
-
-/**
- * The sampling values the user set for the external server besides the temperature: only those moved off the server's own default
- * are stored, and a request carries a value only when it is set and the server reported its knob.
- */
-export const LlmSamplingSchema = LlmModelOverridesSchema.pick({
-  topP: true,
-  topK: true,
-  minP: true,
-  presencePenalty: true,
-});
-/** The sampling values set for the external server. */
-export type LlmSampling = z.infer<typeof LlmSamplingSchema>;
-
 /** Who answers the helper: a llama-server the studio runs, or the server at `baseUrl`. */
 export const LlmSourceSchema = z.enum(['studio', 'external']);
 /** Who answers the helper. */
 export type LlmSource = z.infer<typeof LlmSourceSchema>;
 
 /**
- * The studio-run models as settings show them: the `active` one (an installed id; absent = none picked) and each
- * model's overrides, keyed by id.
+ * The studio-run models as settings show them: the `active` one (an installed id; absent = none picked), each
+ * model's overrides, keyed by id, and the quant each model runs (`quants`: a model, by `llmModelKeyOf`, → the installed id of its
+ * chosen quant; only a departure from `chosenQuantOf`'s default is stored, absent while there is none).
  */
 export const LlmLocalSettingsSchema = z.strictObject({
   active: z.string().optional(),
   models: z.record(z.string().min(1), LlmModelOverridesSchema),
+  quants: z.record(z.string().min(1), z.string().min(1)).optional(),
 });
 /** The studio-run models as settings show them. */
 export type LlmLocalSettings = z.infer<typeof LlmLocalSettingsSchema>;
+
+/** The id of one assistant server: `llm-<n>`, made from a counter that only grows, so an id is never used twice. */
+export const LlmServerIdSchema = z.string().regex(/^llm-\d{1,9}$/);
+
+/** The id of the `n`-th assistant server ever connected. */
+export const llmServerIdOf = (n: number): string => `llm-${String(n)}`;
+
+/** The number an assistant server's id ends in (`llm-3` is 3): 0 for an id with none. */
+export const llmServerSerialOf = (id: string): number => Number(/-(\d+)$/.exec(id)?.[1] ?? 0);
+
+/**
+ * One assistant server as `config.json` holds it: its address (fixed: another address is another server), its key itself (absent: the
+ * server takes none), the model the panel's «Асистент» menu picked on it and the sampling values set for it besides the temperature.
+ */
+export const LlmServerFileSchema = z.object({
+  id: LlmServerIdSchema,
+  address: LlmBaseUrlSchema,
+  key: z.string().min(1).optional(),
+  model: z.string().min(1).optional(),
+  sampling: LlmSamplingSchema.optional(),
+});
+/** One assistant server as `config.json` holds it. */
+export type LlmServerFile = z.infer<typeof LlmServerFileSchema>;
+
+/** One assistant server as settings show it: never its key, only whether one is stored. `host` names it on its row. */
+export const LlmServerSchema = z.strictObject({
+  id: LlmServerIdSchema,
+  address: z.string().min(1),
+  host: z.string().min(1),
+  keySet: z.boolean(),
+  /** The model the panel's «Асистент» menu picked on this server; absent until one is picked. */
+  model: z.string().optional(),
+});
+/** One assistant server as settings show it. */
+export type LlmServer = z.infer<typeof LlmServerSchema>;
 
 /**
  * The LLM server as settings show it. The API key is never returned: `apiKeySet` says only
  * whether one is stored. `source` and `local` are optional so a studio that does not know them yet
  * still parses: absent reads as `external` with nothing picked; the server fills both once it runs the model itself.
+ * `baseUrl`, `model`, `apiKeySet` and `sampling` are those of the server in use (`active`, one of `servers`); with no server
+ * connected `baseUrl` is the default address and nothing else is set.
  */
 export const LlmSettingsSchema = z.strictObject({
   baseUrl: z.string(),
   /** The model id sent in each request; absent until the user picks one. */
   model: z.string().optional(),
   apiKeySet: z.boolean(),
+  /** The assistant's servers, in the order they were connected: optional so a client written before them still parses; the server always fills it. */
+  servers: z.array(LlmServerSchema).optional(),
+  /** The id of the server the assistant runs on when its source is a server; absent while none is connected. */
+  active: LlmServerIdSchema.optional(),
   temperature: z.number(),
   /** The values set for the external server besides the temperature (absent: none). */
   sampling: LlmSamplingSchema.optional(),
@@ -571,22 +507,40 @@ export type SettingsGetResult = z.infer<typeof SettingsGetResultSchema>;
 export const LlmLocalPatchSchema = z.strictObject({
   active: z.string().trim().optional(),
   models: z.record(z.string().min(1), LlmModelOverridesPatchSchema.nullable()).optional(),
+  /** The quant a model runs: a model → an installed id of it (`INVALID_INPUT` `not-installed` otherwise); `null` forgets the pick. */
+  quants: z.record(z.string().min(1), z.string().min(1).nullable()).optional(),
 });
 /** A partial change of the studio-run models. */
 export type LlmLocalPatch = z.input<typeof LlmLocalPatchSchema>;
 
 /**
  * A partial change of the LLM section: a missing key stays as it is. An empty `model` or
- * `apiKey` forgets the stored value.
+ * `apiKey` forgets the stored value. The assistant's servers: `connect` adds one (the studio asks it for `GET /models` with the key
+ * first and stores nothing when it does not answer; an address already connected only takes the key given), `serverKey` replaces or
+ * (`''`) forgets one server's key, `serverSampling` sets one server's values, `disconnect` removes a server with its key, and `active` names
+ * the server the assistant runs on.
+ * `baseUrl` puts the assistant on the server at that address, connecting it unasked when none is; `apiKey`, `model` and `sampling` are
+ * the server in use's (the first server at the default address is made for them when none is connected).
  */
 export const LlmSettingsPatchSchema = z.strictObject({
   baseUrl: LlmBaseUrlSchema.optional(),
   model: z.string().trim().optional(),
   apiKey: z.string().trim().optional(),
+  connect: z
+    .strictObject({ address: LlmBaseUrlSchema, key: z.string().trim().optional() })
+    .optional(),
+  serverKey: z.strictObject({ id: LlmServerIdSchema, key: z.string().trim() }).optional(),
   /**
-   * Puts back the key the last change of `apiKey` replaced or forgot (the server keeps it in memory
-   * only, until it restarts): the «Скасувати» of a key change. `INVALID_INPUT` when there is none;
-   * cannot be combined with `apiKey`.
+   * The values for the server `id` besides the temperature, all at once as `sampling` takes them, but for the server it names, whichever
+   * the assistant runs on when the change arrives: the knobs of a server's page. A server that is gone changes nothing.
+   */
+  serverSampling: z.strictObject({ id: LlmServerIdSchema, sampling: LlmSamplingSchema }).optional(),
+  disconnect: LlmServerIdSchema.optional(),
+  active: LlmServerIdSchema.optional(),
+  /**
+   * Puts back the key the last change of a server's key (`apiKey` or `serverKey`) replaced or forgot, on that server (the studio keeps it
+   * in memory only, until it restarts): the «Скасувати» of a key change. `INVALID_INPUT` when there is none, or when that server is gone
+   * or its id now names another address (a settings import replaced the list); cannot be combined with `apiKey` or `serverKey`.
    */
   restoreApiKey: z.literal(true).optional(),
   temperature: LlmTemperatureSchema.optional(),
@@ -610,6 +564,14 @@ export const LlmSettingsPatchSchema = z.strictObject({
 });
 /** A partial change of the LLM section (input side: before the base URL is normalised). */
 export type LlmSettingsPatch = z.input<typeof LlmSettingsPatchSchema>;
+
+/** What `settings.testLlm` is asked: one connected server by its id; absent, the server in use. */
+export const LlmTestInputSchema = z.strictObject({ server: LlmServerIdSchema }).optional();
+/** What `settings.testLlm` is asked. */
+export type LlmTestInput = z.input<typeof LlmTestInputSchema>;
+
+/** `settings.testLlm`'s input and answer, as the contract wires the procedure. */
+export const LLM_TEST_SHAPES = { input: LlmTestInputSchema, output: LlmTestResultSchema } as const;
 
 /** Input of `settings.set`: only the given sections change. */
 export const SettingsSetInputSchema = z.strictObject({
@@ -638,12 +600,18 @@ export const SETTING_KEYS = [
   'llm.baseUrl',
   'llm.model',
   'llm.apiKey',
+  'llm.connect',
+  'llm.serverKey',
+  'llm.serverSampling',
+  'llm.disconnect',
+  'llm.active',
   'llm.temperature',
   'llm.sampling',
   'llm.monthlyLimit',
   'llm.source',
   'llm.local.active',
   'llm.local.models',
+  'llm.local.quants',
   'llm.flags',
   'network.allowedHosts',
   'network.lan',

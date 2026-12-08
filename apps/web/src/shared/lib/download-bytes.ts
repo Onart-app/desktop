@@ -1,3 +1,5 @@
+import { fractionPercent } from './percent.ts';
+
 /** What a list of files has received and will receive, in bytes. */
 export const bytesOf = (
   files: readonly { received: number; total: number }[],
@@ -6,6 +8,9 @@ export const bytesOf = (
   total: files.reduce((sum, file) => sum + file.total, 0),
 });
 
-/** A whole percent of `total`, which reaches 100 only when all has come; 0 with nothing to come. */
+/**
+ * A whole percent of `total` (floored, `fractionPercent` is the one door from a fraction to a percent), which reaches 100 only when all
+ * has come; 0 with nothing to come. The one place bytes become a percent.
+ */
 export const percentOfBytes = (received: number, total: number): number =>
-  total === 0 ? 0 : Math.min(100, Math.floor((received / total) * 100));
+  fractionPercent(received / total);

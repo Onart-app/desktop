@@ -10,9 +10,8 @@ import { join } from 'node:path';
 import { ShellRecordSchema } from '@onart/contracts/light';
 
 import { nodeProcessLook } from './process-look.ts';
-import { folderNow, lookAtRecorded } from './run-record.ts';
+import { lookAtRecorded } from './run-record.ts';
 
-import type { FolderRef } from './run-record.ts';
 import type { ShellRecord } from '@onart/contracts';
 import type { ProcessLook } from './process-look.ts';
 import type { DataFolderFilesPort, ShellRecordPort } from './ports.ts';
@@ -31,10 +30,10 @@ export interface ShellRecordDeps {
 }
 
 /**
- * The record of the shell whose data folder is `folder` (the one in force at each write when it is a function). A process the look cannot describe is not recorded (nothing says what
+ * The record of the shell whose data folder is `dataDir`. A process the look cannot describe is not recorded (nothing says what
  * to match it by); a failed write or look rejects, and the shell logs it and goes on.
  */
-export const fileShellRecord = (folder: FolderRef, deps: ShellRecordDeps): ShellRecordPort => {
+export const fileShellRecord = (dataDir: string, deps: ShellRecordDeps): ShellRecordPort => {
   const {
     files,
     look = nodeProcessLook,
@@ -43,9 +42,7 @@ export const fileShellRecord = (folder: FolderRef, deps: ShellRecordDeps): Shell
     bundleDir,
   } = deps;
   let writing: Promise<void> = Promise.resolve();
-  // the folder in force at each write: a switch of the data folder clears the old record, moves the folder, then writes the new one
   const save = async (text: string): Promise<void> => {
-    const dataDir = folderNow(folder);
     await files.makeFolder(join(dataDir, 'run'));
     await files.writeAtomic(shellRecordFile(dataDir), text);
   };

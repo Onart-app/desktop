@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { memoryShare } from '../../../entities/memory/index.ts';
 import { setLanguage } from '../../../shared/i18n/index.ts';
 import {
   loadFigure,
@@ -33,11 +34,16 @@ describe('memory figures', () => {
 
 describe('usedPercent', () => {
   it('is the share of the memory in use, whole and kept inside 0 to 100; null for a memory that cannot be read', () => {
-    expect(usedPercent({ totalMb: 65_536, freeMb: 20_480 })).toBe(69);
+    expect(usedPercent({ totalMb: 65_536, freeMb: 20_480 })).toBe(68);
     expect(usedPercent({ totalMb: 1000, freeMb: 1200 })).toBe(0);
     expect(usedPercent({ totalMb: 1000, freeMb: -50 })).toBe(100);
     expect(usedPercent({ totalMb: 0, freeMb: 0 })).toBeNull();
     expect(usedPercent(null)).toBeNull();
+  });
+
+  it('is the share the ring draws: the bar and the ring read one percent', () => {
+    const ram = { totalMb: 65_536, freeMb: 20_480 };
+    expect(memoryShare(ram, 10_000)?.usedPercent).toBe(usedPercent(ram));
   });
 });
 

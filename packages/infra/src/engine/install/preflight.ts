@@ -3,9 +3,11 @@ import { join } from 'node:path';
 
 import { AppError } from '@onart/contracts';
 
+import { engineFolderLimits } from './deepest-path.ts';
 import { atLeast, driveOf, locationProblem, parseVersion } from './helpers.ts';
 import { PINS_FILE, readEnginePins, readFileList, sourcesOf } from './engine-pins.ts';
-import { DISK, GIB, MIN_VERSIONS, REQUIRED_RESOURCES } from './pins.ts';
+import { BUILD_CONSTRAINTS, DISK, GIB, MIN_VERSIONS, REQUIRED_RESOURCES } from './pins.ts';
+import { lockFilesProblem, PYTHON_ARCHIVE_FILE, readPythonArchive } from './wheel-list.ts';
 
 import type { InstallContext } from './context.ts';
 import type { TorchBuildSpec } from './pins.ts';
@@ -129,14 +131,51 @@ const checkUv = async (ctx: InstallContext, problems: Refusal[]): Promise<void> 
     });
     return;
   }
-  if (ctx.options.uvExe !== undefined) return;
-  ctx.state.uv = banner;
-  const found = parseVersion(banner);
-  const minimum = MIN_VERSIONS.uv;
-  if (found === undefined || !atLeast(found, minimum)) {
+  if (ctx.options.uvExe === undefined) {
+    ctx.state.uv = banner;
+    const found = parseVersion(banner);
+    const minimum = MIN_VERSIONS.uv;
+    if (found === undefined || !atLeast(found, minimum)) {
+      problems.push({
+        line: `uv ${minimum} or newer is needed, found: ${banner}`,
+        problem: { kind: 'tool-old', tool: 'uv', minimum },
+      });
+      return;
+    }
+  }
+  await checkPythonRelease(ctx, banner, problems);
+};
+
+/**
+ * Checks that the uv installs the pinned Python archive: which release of a Python build a uv takes from its mirror is part of the
+ * uv, so a uv other than the one the pin was written with would look for a file the install did not fetch.
+ */
+const checkPythonRelease = async (
+  ctx: InstallContext,
+  banner: string,
+  problems: Refusal[],
+): Promise<void> => {
+  const file = join(ctx.resources, PYTHON_ARCHIVE_FILE);
+  const archive = existsSync(file)
+    ? await readPythonArchive(file).catch(() => undefined)
+    : undefined;
+  if (archive === undefined) return; // missing or unreadable: named by the resources check
+  const args = ['python', 'list', archive.version, '--only-downloads', '--offline'];
+  const listed = await ctx.probe(ctx.uv, [...args, '--output-format', 'json']);
+  if (listed === undefined || listed.includes(`/${archive.release}/`)) return;
+  problems.push({
+    line: `${banner} installs Python ${archive.version} from another release than the pinned ${archive.release}; use uv ${archive.uv}`,
+    problem: { kind: 'tool-old', tool: 'uv', minimum: archive.uv },
+  });
+};
+
+/** Checks that the build's lock and its file list, as the resources ship them, agree: nothing is fetched for a lock they do not serve. */
+const checkLockFiles = async (ctx: InstallContext, problems: Refusal[]): Promise<void> => {
+  const problem = await lockFilesProblem(ctx.resources, ctx.torch.lock, BUILD_CONSTRAINTS);
+  if (problem !== undefined) {
     problems.push({
-      line: `uv ${minimum} or newer is needed, found: ${banner}`,
-      problem: { kind: 'tool-old', tool: 'uv', minimum },
+      line: `the lock does not serve an install: ${problem}`,
+      problem: { kind: 'resources' },
     });
   }
 };
@@ -160,6 +199,20 @@ const checkPins = async (ctx: InstallContext, problems: Refusal[]): Promise<void
 };
 
 /**
+ * Checks that a new engine home is short enough for the deepest path the install writes in it (the figure the installer's folder
+ * page judges the folder for engines and models by, {@link engineFolderLimits}). An update of an engine that stands is not judged:
+ * what it holds was written. A resource that cannot be read is named by the resources check.
+ */
+const checkHomeLength = async (ctx: InstallContext, problems: Refusal[]): Promise<void> => {
+  const limits = await engineFolderLimits(ctx.resources).catch(() => undefined);
+  if (limits === undefined || ctx.home.length <= limits.home) return;
+  problems.push({
+    line: `the engine folder ${ctx.home} is too long: the install writes paths ${String(ctx.home.length - limits.home)} characters past the Windows limit; at most ${String(limits.home)} characters`,
+    problem: { kind: 'long', path: ctx.home, max: limits.home },
+  });
+};
+
+/**
  * The checks before any change: uv starts (and on PATH is new enough), the tracked engine files and the pins with their file
  * lists are present in the resources, and free space on each drive (a fresh install only).
  * @throws AppError `INVALID_INPUT` listing every problem, typed in `details.problems`
@@ -174,11 +227,13 @@ export const preflight = async (ctx: InstallContext): Promise<void> => {
       });
   }
   await checkPins(ctx, problems);
+  await checkLockFiles(ctx, problems);
   await checkUv(ctx, problems);
   if (existsSync(ctx.layout.venvPython)) {
     ctx.note('preflight', 'venv exists: an update, space not checked');
-  } else if (problems.length === 0) {
-    problems.push(...checkSpace(ctx));
+  } else {
+    await checkHomeLength(ctx, problems);
+    if (problems.length === 0) problems.push(...checkSpace(ctx));
   }
   if (problems.length > 0) {
     throw refusalError(problems);

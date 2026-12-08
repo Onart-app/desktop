@@ -58,6 +58,13 @@ describe('the card of a helper model', () => {
     expect(helperCard(helperRow(), { failures: {}, phone: true }).action).toBeNull();
   });
 
+  it('asks for no picture while the sources are out of reach, and again once they answer', () => {
+    const row = helperRow({ thumb: `/hub/images/${'a'.repeat(32)}` });
+    expect(helperCard(row, ON_PC).thumb).toContain(`/hub/images/${'a'.repeat(32)}`);
+    expect(helperCard(row, { ...ON_PC, offline: true }).thumb).toBeUndefined();
+    expect(helperCard(row, ON_PC).thumb).toContain(`/hub/images/${'a'.repeat(32)}`);
+  });
+
   it('names the file a model of two files lacks while the other is here, and still offers the download', () => {
     const half = helperCard(
       helperRow({

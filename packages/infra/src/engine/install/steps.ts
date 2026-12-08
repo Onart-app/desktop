@@ -1,21 +1,13 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { AppError, sameFolder, TorchDeviceSchema } from '@onart/contracts';
 
 import { writeAtomic } from '../../files/atomic-file.ts';
-import {
-  BUILD_ARGS,
-  compileCommand,
-  CONSTRAINTS_FILE,
-  constraintsOf,
-  LOCK_AS_OF,
-  LOCK_TARGET,
-  PYTHON_VERSION,
-  verifyScript,
-} from './pins.ts';
 import { failureKindOfOutput } from './failure.ts';
+import { fetchFiles, packageFileOf, pythonFileOf } from './fetch-files.ts';
+import { BUILD_ARGS, BUILD_CONSTRAINTS, PYTHON_VERSION, verifyScript } from './pins.ts';
 import { recordedPacksOf } from './engine-pins.ts';
 import { parseRecord, renderTemplate } from './helpers.ts';
 import { captureInSandbox, clearSandboxDir, hasNodeListFor, writeNodeList } from './node-list.ts';
@@ -23,6 +15,14 @@ import { lockSha256, recordedBuild, recordHas, recordNames, writeInstallRecord }
 import { syncResources } from './resources.ts';
 import { basePythonDir, trackedFiles } from './tracked.ts';
 import { supplyVcRuntime, vcRuntimeMissing, vcRuntimeNote } from './vc-runtime.ts';
+import { touchWheels } from './wheels-leftovers.ts';
+import {
+  lockFilesProblem,
+  PYTHON_ARCHIVE_FILE,
+  readPythonArchive,
+  readWheelList,
+  wheelListFile,
+} from './wheel-list.ts';
 
 import type { InstallContext } from './context.ts';
 import type { TorchDevice } from '@onart/contracts';
@@ -46,7 +46,10 @@ export const copyResources = async (ctx: InstallContext): Promise<StepState> => 
 export const resourcesInPlace = (ctx: InstallContext): boolean =>
   sameFolder(resolve(ctx.resources), resolve(ctx.home));
 
-/** uv's managed CPython of the pinned version, under `<home>\python`. */
+/**
+ * uv's managed CPython of the pinned version, under `<home>\python`. The archive comes through the file source into a mirror
+ * folder (`<release>\<file>`), and uv installs from that mirror offline, checking the archive's hash itself.
+ */
 const installPython = async (ctx: InstallContext): Promise<StepState> => {
   const dir = ctx.layout.pythonDir;
   const found = await readdir(dir).catch(() => [] as string[]);
@@ -54,10 +57,20 @@ const installPython = async (ctx: InstallContext): Promise<StepState> => {
     ctx.note('python', 'present, skipped');
     return 'skipped';
   }
+  const archive = await readPythonArchive(ctx.file(PYTHON_ARCHIVE_FILE));
+  if (ctx.dryRun) {
+    ctx.note('python', `would fetch ${archive.file} (${megabytes(archive.size)})`);
+  } else {
+    const folder = join(ctx.layout.pythonMirror, archive.release);
+    await fetchFiles(ctx, 'python', [pythonFileOf(archive)], folder);
+  }
   const flags = ['--install-dir', dir, '--no-registry', '--no-bin'];
-  await ctx.exec('python', ctx.uv, ['python', 'install', PYTHON_VERSION, ...flags]);
+  // `--offline` among the command's own words: the gate's fetch check reads it there
+  await ctx.exec('python', ctx.uv, ['python', 'install', PYTHON_VERSION, '--offline', ...flags]);
   return 'done';
 };
+
+const megabytes = (bytes: number): string => `${(bytes / 1024 ** 2).toFixed(0)} MB`;
 
 /**
  * Puts the Visual C++ runtime beside the base Python when the PC lacks it, so torch's loader finds it (a clean Windows has none).
@@ -106,7 +119,7 @@ export const ensureVenv = async (ctx: InstallContext): Promise<StepState> => {
   const { venvDir, venvPython } = ctx.layout;
   if (!existsSync(venvPython)) {
     // only-managed: UV_PYTHON_PREFERENCE
-    await ctx.exec('venv', ctx.uv, ['venv', venvDir, '--python', PYTHON_VERSION]);
+    await ctx.exec('venv', ctx.uv, ['venv', venvDir, '--offline', '--python', PYTHON_VERSION]);
     return 'done';
   }
   const probe = ['-I', '-c', 'import sys; print(sys.version.split()[0])'];
@@ -126,41 +139,27 @@ export const ensureVenv = async (ctx: InstallContext): Promise<StepState> => {
 };
 
 /**
- * Compiles the build's committed lock only when it is missing; re-locking is a separate, deliberate act. A build other than `cu130`
- * is compiled from the same `requirements.in` with its overrides file, which swaps only the torch lines.
+ * Checks that the build's lock and its file list are shipped and agree: every pin of the lock and of the build constraints has a
+ * file in the list that the lock allows. An install never compiles a lock and never asks an index; a re-lock is a separate, deliberate
+ * act, and the list is written again after it.
  */
-export const ensureLock = async (ctx: InstallContext): Promise<StepState> => {
-  const { lock, overrides, indexArgs, pins } = ctx.torch;
-  if (existsSync(ctx.file(lock))) {
-    ctx.note('lock', 'present, skipped');
-    return 'skipped';
+export const checkLock = async (ctx: InstallContext): Promise<StepState> => {
+  const { lock } = ctx.torch;
+  const folder = dirname(ctx.file(lock));
+  const problem = await lockFilesProblem(folder, lock, BUILD_CONSTRAINTS);
+  if (problem !== undefined) {
+    throw new AppError('INVALID_INPUT', `the lock does not serve an install: ${problem}`, {
+      details: { problems: [{ kind: 'resources' }] },
+    });
   }
-  const io = ['requirements.in', '-o', lock, '--generate-hashes', '--quiet'];
-  const target = LOCK_TARGET;
-  const header = ['--custom-compile-command', compileCommand(ctx.build, false)];
-  const pinned =
-    pins === null ? ['--exclude-newer', LOCK_AS_OF] : ['--constraint', CONSTRAINTS_FILE];
-  const swapped = overrides === null ? [] : ['--override', overrides];
-  const build = ['--python', ctx.layout.venvPython, ...BUILD_ARGS, ...indexArgs];
-  const args = ['pip', 'compile', ...io, ...target, ...header, ...pinned, ...swapped, ...build];
-  if (pins === null || ctx.dryRun) {
-    await ctx.exec('lock', ctx.uv, args);
-    return 'done';
-  }
-  const constraints = join(ctx.home, CONSTRAINTS_FILE);
-  await writeAtomic(constraints, constraintsOf(await readFile(ctx.file(pins.from), 'utf8')));
-  try {
-    await ctx.exec('lock', ctx.uv, args);
-  } finally {
-    await rm(constraints, { force: true });
-  }
-  return 'done';
+  ctx.note('lock', `${lock} and its file list agree`);
+  return 'skipped';
 };
 
 /**
- * `uv pip sync` of the lock into the venv, hashes required. Skipped when nothing changed
- * before it and install.json already names this lock and this ComfyUI commit; otherwise
- * install.json is gone before the sync starts (`exec` drops it) and written after the check.
+ * `uv pip sync` of the lock into the venv, hashes required, offline: the build's wheels come first through the file source into a
+ * folder, and uv installs from that folder alone. Skipped when nothing changed before it and install.json already names this lock
+ * and this ComfyUI commit; otherwise install.json is gone before the sync starts (`exec` drops it) and written after the check.
  */
 export const syncPackages = async (ctx: InstallContext): Promise<StepState> => {
   const sha = await lockSha256(ctx.file(ctx.torch.lock));
@@ -173,9 +172,20 @@ export const syncPackages = async (ctx: InstallContext): Promise<StepState> => {
     ctx.note('packages', 'in sync with the lock, skipped');
     return 'skipped';
   }
+  const { lock } = ctx.torch;
+  const list = await readWheelList(ctx.file(wheelListFile(lock)));
+  if (ctx.dryRun) {
+    const total = list.files.reduce((sum, file) => sum + file.size, 0);
+    ctx.note('packages', `would fetch ${String(list.files.length)} files (${megabytes(total)})`);
+  } else {
+    const files = list.files.map((file) => packageFileOf(ctx, file));
+    await fetchFiles(ctx, 'packages', files, ctx.layout.wheelsDir);
+    await touchWheels(ctx.layout.wheelsDir);
+  }
   const target = ['--python', ctx.layout.venvPython, '--require-hashes', '--strict'];
-  const { lock, indexArgs } = ctx.torch;
-  const args = ['pip', 'sync', lock, ...target, ...BUILD_ARGS, ...indexArgs];
+  const local = ['--no-index', '--find-links', ctx.layout.wheelsDir];
+  // `--offline` among the command's own words: the gate's fetch check reads it there
+  const args = ['pip', 'sync', lock, ...target, '--offline', ...local, ...BUILD_ARGS];
   await ctx.exec('packages', ctx.uv, args);
   return 'done';
 };

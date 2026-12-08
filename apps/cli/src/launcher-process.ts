@@ -2,11 +2,15 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { IN_REPO } from './install-place.ts';
+
 /**
- * The launcher's entry, `apps/server/src/launcher/main.ts`, as a file path only: the CLI
- * starts it as a separate process and never imports server code.
+ * The launcher's entry as a file path only: the CLI starts it as a separate process and never imports server code. From the repo
+ * it is `apps/server/src/launcher/main.ts`; installed, the bundle's `launcher.mjs` beside `cli.mjs`.
  */
-const LAUNCHER_MAIN = fileURLToPath(new URL('../../server/src/launcher/main.ts', import.meta.url));
+const LAUNCHER_MAIN = fileURLToPath(
+  new URL(IN_REPO ? '../../server/src/launcher/main.ts' : './launcher.mjs', import.meta.url),
+);
 
 /** The script the user's app shortcut runs through `Onart.exe` (`scripts/shell-dev.ts`): it starts the app window detached and prints one JSON line. */
 const SHELL_MAIN = fileURLToPath(new URL('../../../scripts/shell-dev.ts', import.meta.url));

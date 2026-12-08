@@ -1,9 +1,12 @@
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { freeBytesAt, makeDiskProbe, makeModelDownloader } from '@onart/infra';
+import { freeBytesAt, makeDiskProbe, makeModelDownloader, sourceAuthorization } from '@onart/infra';
 import { conflictRefusal, makeDownloadModels } from '@onart/core';
 
+import { sourceKeyOf } from './settings-source-keys.ts';
+
+import type { SettingsStore } from './settings.ts';
 import type { DownloadModels } from '@onart/core';
 
 /** The disk probe the downloads ask for free space. */
@@ -33,6 +36,22 @@ export const buildDownloadChain = (overrides: DownloaderOverrides = {}): Downloa
     run: makeDownloadModels({ downloader: makeModelDownloader({ ...overrides, disk }) }),
   };
 };
+
+/**
+ * The studio's chain with the user's stored keys on its requests: the Hugging Face token and the Civitai key are read at each
+ * request, so a change of one is in force at the next. `overrides` are a test's `fetch`, disk probe and retry knobs.
+ */
+export const buildKeyedChain = (
+  settings: Pick<SettingsStore, 'config'>,
+  overrides: DownloaderOverrides = {},
+): DownloadChain =>
+  buildDownloadChain({
+    authorize: sourceAuthorization({
+      huggingface: () => sourceKeyOf(settings.config(), 'huggingface'),
+      civitai: () => sourceKeyOf(settings.config(), 'civitai'),
+    }),
+    ...overrides,
+  });
 
 /** A file still to download: where it goes under a root, its name and size. */
 export interface WantedBytes {

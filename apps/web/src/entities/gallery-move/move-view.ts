@@ -1,5 +1,10 @@
 import { w } from '../../shared/i18n/index.ts';
-import { formatPercent, formatProgress, groupDigits } from '../../shared/lib/index.ts';
+import {
+  formatPercent,
+  formatProgress,
+  groupDigits,
+  percentOfBytes,
+} from '../../shared/lib/index.ts';
 
 import type { FolderMoveKind, FolderMoveStatus, GalleryMoveStatus } from '@onart/contracts';
 
@@ -65,7 +70,7 @@ export function progressLine(status: MovingStatus): ProgressLine {
           status.bytes > 0
             ? [
                 formatProgress(status.bytesDone, status.bytes),
-                formatPercent(Math.floor((status.bytesDone / status.bytes) * 100)),
+                formatPercent(percentOfBytes(status.bytesDone, status.bytes)),
               ]
             : [],
       };

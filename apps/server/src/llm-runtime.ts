@@ -21,6 +21,7 @@ import {
   makePortProbe,
   makeSqliteLlmOrigins,
   makeWindowsProcessInfo,
+  ownedFolder,
   randomIds,
   systemClock,
   systemTimers,
@@ -107,8 +108,6 @@ export interface LlmOverrides {
   flags?: (() => Promise<EngineFlagNames | undefined>) | undefined;
   /** The llama.cpp build the app ships; the pins file in the resources by default. */
   pin?: (() => Promise<LlamaPin | undefined>) | undefined;
-  /** The download of the pinned zips; the plain-https fetch by default. */
-  fetch?: typeof fetch | undefined;
   /** Asks the unpacked server for its build and options before it is switched in; its `--version` and `--help` by default. */
   probeBuilt?: LlamaProbe | undefined;
   /** The ports it may take; {@link LLM_PORTS}. */
@@ -261,6 +260,7 @@ const makeOpenFolder =
     if (folder === undefined) {
       throw new AppError('NOT_FOUND', 'No model folder the studio may write to is configured');
     }
+    await ownedFolder(win32.dirname(folder)); // the folder above it is the models folder: marked when made now
     await mkdir(folder, { recursive: true });
     await opener.open(folder);
     return { opened: true };
@@ -323,7 +323,6 @@ const sideOverridesOf = (overrides: LlmOverrides | undefined): LlamaSideOverride
   enginesDir: overrides?.enginesDir,
   flags: overrides?.flags,
   pin: overrides?.pin,
-  fetch: overrides?.fetch,
   probeBuilt: overrides?.probeBuilt,
   build: overrides?.build,
   real: overrides?.launcher !== undefined,

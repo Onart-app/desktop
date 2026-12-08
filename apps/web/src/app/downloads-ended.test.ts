@@ -9,7 +9,12 @@ import { until } from '../testing/until.ts';
 import { GIB, installDownloadsHooks, openPopover, openScene } from './downloads-harness.ts';
 import { click, need } from './gallery-harness.ts';
 
-import type { DownloadLeftover, EndedDownloads, FailedDownload } from '@onart/contracts';
+import type {
+  ActDownloadLabel,
+  DownloadLeftover,
+  EndedDownloads,
+  FailedDownload,
+} from '@onart/contracts';
 
 installDownloadsHooks();
 
@@ -79,6 +84,47 @@ describe('the downloads that ended without their file', () => {
         input: { catalog: 'llm', repo: 'unsloth/gemma-GGUF', path: 'gemma-Q4.gguf' },
       },
     ]);
+  });
+
+  it('runs an act again from the retry of its failed file: the update’s apply, the engine’s and llama.cpp’s install', async () => {
+    const act = (catalog: 'update' | 'engine' | 'llama', label: ActDownloadLabel, at: string) =>
+      ({
+        catalog,
+        sha256: at.repeat(64),
+        label,
+        name: `${label.what}.bin`,
+        received: 10,
+        total: 100,
+        error: { reason: 'network', message: 'reset' },
+      }) satisfies FailedDownload;
+    const { root, downloads } = await open({
+      failed: [
+        act('update', { what: 'installer', version: '0.8.5' }, 'a'),
+        act('engine', { what: 'comfy' }, 'b'),
+        act('llama', { what: 'llama' }, 'c'),
+      ],
+      leftovers: [],
+    });
+    const popover = await openPopover(root);
+    await until(() => {
+      expect(kindsOf(popover)).toEqual(['failed', 'failed', 'failed']);
+    });
+
+    for (const button of popover.querySelectorAll('[data-testid="downloads-row-retry"]')) {
+      click(button);
+    }
+
+    // the engine's start waits for the idle ComfyUI to stop, so the order of the three is not the order of the rows
+    await until(() => {
+      expect(downloads.queued).toHaveLength(3);
+    });
+    expect(downloads.queued).toEqual(
+      expect.arrayContaining([
+        { catalog: 'update', input: undefined },
+        { catalog: 'engine', input: undefined },
+        { catalog: 'llama', input: { engine: 'llama' } },
+      ]),
+    );
   });
 
   it('forgets every failure at once from the head’s «Очистити», and keeps the leftovers', async () => {

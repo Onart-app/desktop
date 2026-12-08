@@ -162,6 +162,7 @@ export function removeRow(deps: DiskDeleteDeps, item: StorageItem): Promise<Went
     case 'project':
       return trashed(deps, item, free);
     case 'engine-build':
+    case 'engine-cache':
       return removeBuildCall(client, free).then((done) => ({
         bytes: done.freedBytes,
         broken: [],

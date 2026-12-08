@@ -191,14 +191,6 @@ export const inventoryPart = (
     helper: () => helperPart(context),
   })[kind]();
 
-/** The files of the helper's active local model, which no delete may take. */
-const activeKeys = (context: InventoryContext, part: InventoryPart): Set<string> => {
-  const { source, local } = context.config().llm;
-  const active =
-    source === 'studio' ? part.models.find((model) => model.id === local.active) : undefined;
-  return new Set(active?.files ?? []);
-};
-
 /** The kinds of model the disk section lists the files of, in the order the catalogs show them. */
 const ROW_KINDS: readonly DeletionKind[] = ['diffusion', 'llm', 'lora', 'helper'];
 
@@ -265,7 +257,7 @@ export async function storageFiles(context: InventoryContext): Promise<ModelFile
   return rows;
 }
 
-/** The inventory of one kind for `planDeletion`: its files and models, the files jobs need and the helper's. */
+/** The inventory of one kind for `planDeletion`: its files and models and the files jobs need. */
 export async function buildInventory(
   context: InventoryContext,
   kind: DeletionKind,
@@ -281,6 +273,5 @@ export async function buildInventory(
     models: part.models,
     writing: part.writing,
     busy: new Set([...busyKeys(part, needs), ...picked]),
-    active: kind === 'llm' ? activeKeys(context, part) : new Set(),
   };
 }

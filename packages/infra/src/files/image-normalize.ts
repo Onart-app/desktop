@@ -1,4 +1,6 @@
-import { ImageRefusal, sniffFormat, sniffPicture, withPicture } from './image-inspect.ts';
+import { sniffPicture } from '@onart/contracts';
+
+import { ImageRefusal, sniffFormat, withPicture } from './image-inspect.ts';
 
 /** Whether the magic bytes at the start of a file (16 are enough) name a TIFF, an AVIF or a GIF: a picture `normalizeImage` makes PNG. */
 export const needsConversion = (head: Uint8Array): boolean => {

@@ -1,17 +1,36 @@
+import { PRODUCT_NAME } from '@onart/contracts';
 import { w } from '../../shared/i18n/index.ts';
 import { describe, expect, it } from 'vitest';
 
-import { ownerKey } from '../../entities/downloads/index.ts';
-import { fileCount, formatFileSize, formatProgress } from '../../shared/lib/index.ts';
+import { activeOfEvent, downloadFeedOf } from '../../entities/downloads/index.ts';
+import { groupWords } from '../../entities/model-files/index.ts';
+import { gib, INT8, missingTargets, presentIn, QWEN } from '../../testing/models-studio.ts';
+import {
+  fileCount,
+  formatFileSize,
+  formatPercent,
+  formatProgress,
+} from '../../shared/lib/index.ts';
 import { downloadRows, downloadsTip } from './downloads-labels.ts';
 
 import type { DownloadContext } from './downloads-labels.ts';
-import type { ActiveDownload, DownloadLeftover, FailedDownload } from '@onart/contracts';
+import type {
+  ActiveDownload,
+  DownloadLeftover,
+  FailedDownload,
+  ModelDownloadEvent,
+  ModelTargetFiles,
+} from '@onart/contracts';
 
 const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
 
-const progress = { received: 0, total: 300 * MIB, percent: 0 };
+const progress = {
+  received: 0,
+  total: 300 * MIB,
+  percent: 0,
+  run: { received: 0, total: 300 * MIB, percent: 0 },
+};
 
 const model = (
   extra: Partial<Extract<ActiveDownload, { catalog: 'models' }>> = {},
@@ -24,6 +43,7 @@ const model = (
   received: 4.2 * GIB,
   total: 13.3 * GIB,
   percent: 31,
+  run: { received: 4.2 * GIB, total: 13.3 * GIB, percent: 31 },
   ...extra,
 });
 
@@ -54,8 +74,8 @@ const context: DownloadContext = {
   rate: null,
   stalled: false,
   canCancel: true,
+  canStopActs: true,
   open: new Set<string>(),
-  done: {},
   failed: [],
   leftovers: [],
 };
@@ -145,7 +165,7 @@ describe('the names of the downloads list', () => {
     expect(rows.slice(0, 3).some((name) => name.includes('ckpt_base'))).toBe(false);
   });
 
-  const failedFile = (role: string): FailedDownload => ({
+  const failedFile = (role: string): Extract<FailedDownload, { catalog: 'models' }> => ({
     catalog: 'models',
     target: 'qwen-image-2.1',
     role,
@@ -219,19 +239,63 @@ describe('the rows of the downloads list', () => {
 
     expect(rows.map((row) => row.kind)).toEqual(['running', 'queued', 'failed', 'stopped']);
     expect(rows[0]).toMatchObject({
-      bar: 4.2 / 13.3,
+      bar: 0.31,
       facts: ['31%', formatProgress(4.2 * GIB, 13.3 * GIB), '48MB/s'],
     });
     expect(rows.slice(1).every((row) => row.bar === null)).toBe(true);
   });
 
-  it('keeps the bytes of a model’s finished files in its total, so its percent never dips when a file leaves the list', () => {
-    const rest = model({ role: 'vae', received: 1 * GIB, total: 2 * GIB });
-    const alone = downloadRows([rest], context)[0];
-    const kept = downloadRows([rest], { ...context, done: { [ownerKey(rest)]: 8 * GIB } })[0];
+  it('says an owner’s figure as the studio gives it (`run`), whatever bytes its files hold and whatever the session counted', () => {
+    const whole = { received: 9 * GIB, total: 10 * GIB, percent: 90 };
+    const rows = [
+      model({ role: 'vae', received: 1 * GIB, total: 2 * GIB, run: whole }),
+      lora({ state: 'downloading', received: 1 * GIB, total: 2 * GIB, run: whole }),
+    ].map((file) => downloadRows([file], context)[0]);
 
-    expect(alone?.facts[0]).not.toBe(kept?.facts[0]);
-    expect(kept?.bar).toBeCloseTo(0.9);
+    for (const row of rows) {
+      expect(row?.facts[0]).toBe(formatPercent(90));
+      expect(row?.facts[1]).toBe(formatProgress(9 * GIB, 10 * GIB));
+      expect(row?.bar).toBeCloseTo(0.9);
+    }
+  });
+
+  it('says the same percent as the catalog’s word for a model that downloads some files while others are on disk', () => {
+    const event: ModelDownloadEvent = {
+      target: QWEN,
+      role: 'diffusion',
+      variant: INT8,
+      name: 'qwen_image_fp8.safetensors',
+      state: 'downloading',
+      received: gib(4.75),
+      total: gib(9.5),
+      percent: 50,
+      // the studio's figure: the diffusion file and the VAE are on the chain, the text encoder is on disk
+      run: { received: gib(4.75), total: gib(9.7), percent: 48 },
+    };
+    const listed: ModelTargetFiles[] = missingTargets().map((target) => ({
+      ...target,
+      files: target.files.map((one) => {
+        if (one.role === 'textEncoder') {
+          return { ...one, status: presentIn(one.name, one.folder) };
+        }
+        const { received, total, percent, run } = event;
+        return one.role === 'diffusion' && one.variant?.id === INT8
+          ? { ...one, download: { state: 'downloading' as const, received, total, percent, run } }
+          : one;
+      }),
+    }));
+    const feed = downloadFeedOf({
+      id: 1,
+      type: 'models.download',
+      at: '2026-10-28T10:00:00.000Z',
+      data: event,
+    });
+
+    const active = feed === null ? null : activeOfEvent(feed);
+    const row = downloadRows(active === null ? [] : [active], context)[0];
+
+    expect(groupWords(listed, { failures: {} }).get(QWEN)).toBe(row?.facts[0]);
+    expect(row?.facts[0]).toBe(formatPercent(48));
   });
 
   it('draws a stopped file as a row of its own with ↻ and the bin, its whole size when it is known and the bytes alone when it is not', () => {
@@ -294,6 +358,63 @@ describe('the rows of the downloads list', () => {
 
     expect(moving?.facts.at(-1)).toBe('48MB/s');
     expect(still?.facts.at(-1)).not.toBe('48MB/s');
+  });
+});
+
+type ActFile = Extract<ActiveDownload, { label: unknown }>;
+
+describe('the rows of an act’s files', () => {
+  const act = (
+    kind: 'update' | 'engine' | 'llama',
+    label: ActFile['label'],
+    extra: Partial<ActFile> = {},
+  ): ActiveDownload => ({
+    catalog: kind,
+    sha256: label.what.padEnd(64, '0'),
+    label,
+    name: `${label.what}.bin`,
+    state: 'queued',
+    ...progress,
+    ...extra,
+  });
+  const words = () => w().web.entities.downloads;
+
+  it('names each file in the user’s words from its label, in the language of the studio', () => {
+    const names = namesOf([
+      act('update', { what: 'installer', version: '0.8.5' }),
+      act('engine', { what: 'comfy' }),
+      act('llama', { what: 'llama' }),
+    ]);
+
+    expect(names).toEqual([
+      words().updateInstaller({ product: PRODUCT_NAME, version: '0.8.5' }),
+      words().engineComfy,
+      words().llamaBuild,
+    ]);
+  });
+
+  it('is one row for an act, which says its owner once and unfolds into its files by their own names', () => {
+    const files = [
+      act('update', { what: 'installer', version: '0.8.5' }),
+      act('update', { what: 'kept-installer', version: '0.8.4' }),
+    ];
+    const shut = downloadRows(files, context);
+    const [open] = downloadRows(files, { ...context, open: new Set([shut[0]?.key ?? '']) });
+
+    expect(shut).toHaveLength(1);
+    expect(open?.name).toBe(words().updateInstaller({ product: PRODUCT_NAME, version: '0.8.5' }));
+    expect(open?.children.map((row) => row.name)).toEqual(['Installer', 'Kept-installer']);
+  });
+
+  it('says the act’s run and offers its stop on the PC only', () => {
+    const run = { received: 6 * MIB, total: 10 * MIB, percent: 60 };
+    const file = act('engine', { what: 'comfy' }, { state: 'downloading', run });
+    const [pc] = downloadRows([file], context);
+    const [other] = downloadRows([file], { ...context, canStopActs: false });
+
+    expect(pc?.facts[0]).toBe(formatPercent(60));
+    expect(typeof pc?.stop).toBe('string');
+    expect(other?.stop).toBeUndefined();
   });
 });
 

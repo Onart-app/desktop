@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { makeLineSplitter, parseUvDownload, parseUvProgress } from './uv-progress.ts';
+import { makeLineSplitter, parseUvProgress } from './uv-progress.ts';
 
 describe('parseUvProgress', () => {
   it('reads the summary lines uv prints on stderr', () => {
@@ -20,29 +20,6 @@ describe('parseUvProgress', () => {
     expect(parseUvProgress(' + torch==2.10.0+cu130')).toBeUndefined();
     expect(parseUvProgress('Downloading torch (2.6GiB)')).toBeUndefined();
     expect(parseUvProgress('warning: Resolved 3 packages? no')).toBeUndefined();
-  });
-});
-
-describe('parseUvDownload', () => {
-  it('reads the start of a file with its size and its end', () => {
-    expect(parseUvDownload('Downloading torch (2.6GiB)')).toEqual({
-      kind: 'start',
-      name: 'torch',
-      bytes: Math.round(2.6 * 1024 ** 3),
-    });
-    expect(
-      parseUvDownload(' Downloading cpython-3.12.12-windows-x86_64-none (download) (20.9MiB)'),
-    ).toEqual({
-      kind: 'start',
-      name: 'cpython-3.12.12-windows-x86_64-none',
-      bytes: Math.round(20.9 * 1024 ** 2),
-    });
-    expect(parseUvDownload('Downloaded torch')).toEqual({ kind: 'end', name: 'torch' });
-  });
-
-  it('ignores a summary and a package line', () => {
-    expect(parseUvDownload('Prepared 3 packages in 4s')).toBeUndefined();
-    expect(parseUvDownload(' + torch==2.10.0+cu130')).toBeUndefined();
   });
 });
 

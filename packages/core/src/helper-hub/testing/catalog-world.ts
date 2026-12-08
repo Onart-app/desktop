@@ -232,6 +232,8 @@ interface WorldOptions {
   keySet?: KeySet | undefined;
   engineRuns?: ((runner: HelperRunner) => boolean) | undefined;
   extraSeed?: readonly HelperEntry[];
+  /** The pause after a failed list and between two refreshes behind answers (a minute by default). */
+  retryMs?: number;
 }
 
 /** A catalog over fakes: the sources are the real ones, so the cache and the merge are in the test. */
@@ -245,12 +247,16 @@ export const world = (
 /** The same catalog with the SeedVR2 pair listed in its seed. */
 export const severalFilesWorld = () => makeWorld({ extraSeed: SEEDVR2_SEED });
 
+/** The same catalog whose failed lists and refreshes wait a second, not a minute. */
+export const quickRetryWorld = () => makeWorld({ retryMs: 1000 });
+
 function makeWorld({
   picks = { degrid: 'auto' },
   installed = [],
   keySet,
   engineRuns,
   extraSeed = [],
+  retryMs,
 }: WorldOptions) {
   const folders = makeFakeHelperFolders();
   const origins = makeMemoryHelperOrigins();
@@ -259,7 +265,7 @@ function makeWorld({
   const thumbs = makeThumbIndex();
   const queue = new Map<string, { state: 'queued' }>();
   const clock = makeFixedClock('2026-01-01T00:00:00Z');
-  const real = makeHelperSources({ hub, web, cache, clock });
+  const real = makeHelperSources({ hub, web, cache, clock, retryMs });
   /** How many refreshes the catalog started (a refresh is a `load`; an answer from the cache is a `loadCached`). */
   const started = { refreshes: 0 };
   const sources = {
@@ -287,6 +293,7 @@ function makeWorld({
     clock,
     keySet,
     engineRuns,
+    refreshPauseMs: retryMs,
     onRefreshed: () => {
       for (const resolve of waiters.splice(0)) {
         resolve();

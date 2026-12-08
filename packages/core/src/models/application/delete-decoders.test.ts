@@ -29,7 +29,6 @@ const build = (previewing: Parameters<typeof decoderKeysInUse>[1]) => {
       Promise.resolve({
         ...part,
         busy: new Set(decoderKeysInUse(part, previewing)),
-        active: new Set(),
       }),
     holding,
     recycler: makeFakeRecycler(),

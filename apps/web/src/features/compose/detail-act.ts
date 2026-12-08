@@ -23,6 +23,7 @@ import {
 import type { DetailAreaPrompt, FrameId, GenerationRequest, ProjectId } from '@onart/contracts';
 import type { MaskRef, useFrameStore } from '../../entities/frame/index.ts';
 import type { StudioClient } from '../../shared/api/index.ts';
+import type { AssistantGap } from './assistant-gap.ts';
 import type { useDraftStore } from './draft-store.ts';
 import type { LoraSetting } from './profiles.ts';
 
@@ -60,6 +61,8 @@ export interface DetailWriteOf {
   pass: DetailOnly;
   request: GenerationRequest;
   projectId: ProjectId | null;
+  /** Why the assistant cannot answer now, when the panel already knows: nothing is sent then, and the toast says the pass goes without. */
+  gap: AssistantGap | null;
 }
 
 /**
@@ -73,8 +76,13 @@ export async function writeDetailPrompts(
   client: StudioClient,
   draft: ReturnType<typeof useDraftStore>,
   frames: ReturnType<typeof useFrameStore>,
-  { pass, request, projectId }: DetailWriteOf,
+  { pass, request, projectId, gap }: DetailWriteOf,
 ): Promise<DetailWriting> {
+  if (gap !== null) {
+    // the pass goes on without what it asked for: the bell keeps the line, whatever the cause
+    showToast({ text: w().web.features.compose.detailWrite.without(gap.text), failed: true });
+    return { kind: 'without' };
+  }
   if (draft.helperBusy) {
     showToast({ text: helperBusy() });
     return { kind: 'stopped' };

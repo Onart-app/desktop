@@ -198,7 +198,7 @@ const loadContext = (
   if (adapter === undefined) {
     throw new AppError(
       'NOT_FOUND',
-      `No model "${request.model}": the studio knows ${String(deps.adapters.list().length)}, and models.list names them`,
+      `No model "${request.model}": \`onart models\` lists the models a request can name`,
       { details: { model: request.model } },
     );
   }

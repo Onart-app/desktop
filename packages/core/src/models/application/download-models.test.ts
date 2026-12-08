@@ -145,6 +145,31 @@ describe('makeDownloadModels', () => {
     ]);
   });
 
+  it('runs an act’s file next when catalog files wait, never cutting the file that runs', async () => {
+    const fake = scripted({});
+    const run = makeDownloadModels({ downloader: fake.downloader });
+    let act: Promise<unknown> = Promise.resolve();
+    const catalog = run({
+      items,
+      onProgress: (index) => {
+        // the act asks while the catalog's first file runs and the other two wait
+        if (index === 0) {
+          act = run({ items: [{ source: source('installer.exe'), root: 'E:\\W' }], first: true });
+        }
+      },
+    });
+    await catalog;
+    await act;
+
+    expect(fake.order).toEqual([
+      'a.safetensors',
+      'installer.exe',
+      'b.safetensors',
+      'c.safetensors',
+    ]);
+    expect(fake.overlap()).toBe(1);
+  });
+
   it('starts nothing when the signal is already aborted', async () => {
     const fake = scripted({});
     const controller = new AbortController();

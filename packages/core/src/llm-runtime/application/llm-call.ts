@@ -77,19 +77,13 @@ const needsStart = async (ctx: Context): Promise<boolean> => {
   return desired.kind === 'studio' && keyOf(desired) !== ctx.knownKey;
 };
 
-/**
- * One call to the helper: check that the server runs, run the call, and count a dead server as a crash. The model the
- * call runs on is what `clientSettings` describes. The GPU lane runs one call at a time, so one slot is enough.
- */
-export const runCall = async <T>(
+/** The call's turn: bring the server up when it needs that, check it runs, run the call, and count a dead server as a crash. */
+const callInTurn = async <T>(
   ctx: Context,
   signal: AbortSignal | undefined,
   call: () => Promise<T>,
-  author?: LlmTask['author'],
+  author: LlmTask['author'] | undefined,
 ): Promise<T> => {
-  if (signal?.aborted === true) {
-    throw new AppError('CANCELLED', 'The call was cancelled');
-  }
   if (author !== undefined && (await needsStart(ctx))) {
     // the call's lease holds the lane: the server comes up inside it, so a parked helper never refuses a call
     ctx.cause = { kind: 'auto', by: author, at: ctx.deps.clock.now().toISOString() };
@@ -108,6 +102,28 @@ export const runCall = async <T>(
     if (ctx.inCall === mine) {
       ctx.inCall = undefined;
     }
+  }
+};
+
+/**
+ * One call to the helper: from the start of its turn the helper is in use (`ctx.callsInTurn`), so an unload, a park and the delete of
+ * the model's file refuse while the call checks, starts the server or runs, never racing it. The model the call runs on is what
+ * `clientSettings` describes. The GPU lane runs one call at a time, so one slot for it is enough.
+ */
+export const runCall = async <T>(
+  ctx: Context,
+  signal: AbortSignal | undefined,
+  call: () => Promise<T>,
+  author?: LlmTask['author'],
+): Promise<T> => {
+  if (signal?.aborted === true) {
+    throw new AppError('CANCELLED', 'The call was cancelled');
+  }
+  ctx.callsInTurn += 1;
+  try {
+    return await callInTurn(ctx, signal, call, author);
+  } finally {
+    ctx.callsInTurn -= 1;
   }
 };
 

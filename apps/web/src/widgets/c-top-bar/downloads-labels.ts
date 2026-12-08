@@ -1,7 +1,15 @@
 import { w } from '../../shared/i18n/index.ts';
 import { downloadFileKey, parseHelperId } from '@onart/contracts';
 
-import { canRetry, downloadKey, ENDED_WORDS, ownerKey } from '../../entities/downloads/index.ts';
+import {
+  actFailureLine,
+  actFileName,
+  canRetry,
+  downloadKey,
+  ENDED_WORDS,
+  ownerFigure,
+  ownerKey,
+} from '../../entities/downloads/index.ts';
 import { targetName } from '../../entities/model-files/index.ts';
 import {
   etaText,
@@ -33,10 +41,10 @@ export interface DownloadContext {
   stalled: boolean;
   /** The device may stop downloads (the PC; another device sees them). */
   canCancel: boolean;
+  /** The device may end an act (the app's update, the engine's install, llama.cpp's install) and so stop its files: this PC only. */
+  canStopActs: boolean;
   /** The owners (`ownerKey`) whose rows are unfolded into their files. */
   open: ReadonlySet<string>;
-  /** Bytes of each owner's files that finished in this run and left the list: they stay in the owner's total and done, so its percent never dips. */
-  done: Readonly<Record<string, number>>;
   /** The files that failed, as the studio keeps them: each is a row of its own with a retry and a dismiss, after the queue. */
   failed: readonly FailedDownload[];
   /** The `.part` files of stopped downloads: each is a «Зупинено» row with «Продовжити» and a delete, last in the list. */
@@ -119,9 +127,13 @@ const loraWord = (
 /**
  * The name of what a file belongs to, as every row says it (the one owner of a name): a model of «Моделі зображень» by its name, a
  * post-processing model by its fixed name, a helper model, a LoRA and an assistant by the `title` their catalog shows and the word of
- * their kind. Without `title` (an event of an older studio) a repo's last segment or a helper's id; a node class or a file's stem is never a name.
+ * their kind, an act's file (the update, the engine, llama.cpp) by the words of its label. Without `title` (an event of an older studio) a repo's last
+ * segment or a helper's id; a node class or a file's stem is never a name.
  */
 function ownerName(file: AnyFile, names: DownloadContext['names']): string {
+  if ('label' in file) {
+    return actFileName(file);
+  }
   switch (file.catalog) {
     case 'models':
       return file.modelName ?? targetName(file.target, names);
@@ -152,16 +164,13 @@ function speedWord(rate: number | null, stalled: boolean): string[] {
   return rate === null ? [] : [formatRate(rate)];
 }
 
-/** A whole percent, as a row says it: «42%». */
-const percentWord = (received: number, total: number): string =>
-  formatPercent(total === 0 ? 0 : Math.min(100, Math.floor((received / total) * 100)));
-
 /** A word with its first letter capital: a file inside a model is named by its role alone («Кодувальник тексту»). */
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
  * The row of one file inside an unfolded owner: a model's file by its role's word (a role with none shows the model's name alone), another
- * repo's by the file's own name, which tells it from the others of the repo; it has no acts, the owner's row stops them all.
+ * repo's or an act's by the file's own name, which tells it from the others of its owner (an act's owner row already says its first file in the words of
+ * its label, so a child never says the owner again); it has no acts, the owner's row stops them all. The file says its own percent, as a file slot does.
  */
 function describeFile(file: ActiveDownload, owner: string): DownloadRow {
   const part = file.catalog === 'models' ? knownRoleWord(file.role) : stemOf(file.name);
@@ -171,7 +180,7 @@ function describeFile(file: ActiveDownload, owner: string): DownloadRow {
     name: part === undefined ? owner : capital(part),
     facts:
       file.state === 'downloading'
-        ? [percentWord(file.received, file.total), formatProgress(file.received, file.total)]
+        ? [formatPercent(file.percent), formatProgress(file.received, file.total)]
         : [w().web.widgets.cTopBar.queue.waiting, formatFileSize(file.total)],
     bar: null,
     fold: null,
@@ -180,9 +189,9 @@ function describeFile(file: ActiveDownload, owner: string): DownloadRow {
 }
 
 /**
- * The row of one owner (a model, a repo, a helper model) with all its files: the one whose file runs shows its percent, its bytes and the speed
- * with the bar under both lines (over the owner's bytes), one that waits says «У черзі» and its size. A row of several files unfolds into them
- * (`context.open`); its × stops them all.
+ * The row of one owner (a model, a repo, a helper model, an act) with all its files: the one whose file runs shows the owner's percent and bytes
+ * (the studio's `run`, as given) and the speed with the bar under both lines, one that waits says «У черзі» and its size. A row of several files
+ * unfolds into them (`context.open`); its × stops them all (an act's, on this PC only).
  */
 function describeOwner(
   files: readonly ActiveDownload[],
@@ -195,9 +204,8 @@ function describeOwner(
   }
   const key = ownerKey(first);
   const owner = ownerName(first, context.names);
-  const finished = context.done[key] ?? 0;
-  const received = finished + files.reduce((sum, file) => sum + file.received, 0);
-  const total = finished + files.reduce((sum, file) => sum + file.total, 0);
+  const { received, total, percent } = ownerFigure(files);
+  const canStop = 'label' in first ? context.canStopActs : context.canCancel;
   const unfolds = files.length > 1;
   const open = unfolds && context.open.has(key);
   return {
@@ -206,15 +214,15 @@ function describeOwner(
     name: owner,
     facts: running
       ? [
-          percentWord(received, total),
+          formatPercent(percent),
           formatProgress(received, total),
           ...speedWord(context.rate, context.stalled),
         ]
       : [w().web.widgets.cTopBar.queue.waiting, formatFileSize(total)],
-    bar: running ? (total === 0 ? 0 : received / total) : null,
+    bar: running ? percent / 100 : null,
     fold: unfolds ? (open ? 'open' : 'shut') : null,
     children: open ? files.map((file) => describeFile(file, owner)) : [],
-    ...(context.canCancel ? { stop: w().common.stopDownload } : {}),
+    ...(canStop ? { stop: w().common.stopDownload } : {}),
   };
 }
 
@@ -234,7 +242,12 @@ function describeFailed(failed: FailedDownload, context: DownloadContext): Downl
     key: endedKey('failed', failed),
     kind: 'failed',
     name: endedName(failed, context.names),
-    facts: [NOTIFICATIONS_WORDS.failed, failureLine(failed.error.reason, repo)],
+    facts: [
+      NOTIFICATIONS_WORDS.failed,
+      'label' in failed
+        ? actFailureLine(failed.catalog, failed.error.reason)
+        : failureLine(failed.error.reason, repo),
+    ],
     bar: null,
     fold: null,
     children: [],

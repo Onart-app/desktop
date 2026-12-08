@@ -16,6 +16,7 @@ import { actSize, buildAct, needsQuestion } from './matrix.ts';
 import { shapeChosen } from './size.ts';
 
 import type { SubmitPart } from '../../entities/frame/index.ts';
+import type { AssistantGap } from './assistant-gap.ts';
 import type { AreaRoutes, RoutesRead } from './area-route.ts';
 import type { Composer } from './composer.ts';
 import type { DetailOnly } from './detail-act.ts';
@@ -104,6 +105,7 @@ async function withDetailTexts(
     frames: ReturnType<typeof useFrameStore>;
     projectId: ProjectId | null;
     routes: RoutesRead;
+    gap: () => AssistantGap | null;
   },
 ): Promise<readonly GenerationRequest[] | null> {
   const pass = detailAreasOf(draft);
@@ -123,6 +125,7 @@ async function withDetailTexts(
     pass,
     request: first,
     projectId: at.projectId,
+    gap: at.gap(),
   });
   if (written.kind === 'stopped') {
     return null;
@@ -175,9 +178,10 @@ async function withAssistantTexts(
     composer: Composer;
     scope: ReturnType<typeof useProjectScope>;
     frames: ReturnType<typeof useFrameStore>;
+    gap: () => AssistantGap | null;
   },
 ): Promise<readonly GenerationRequest[] | null> {
-  const { client, draft, composer, scope, frames } = at;
+  const { client, draft, composer, scope, frames, gap } = at;
   let read: Promise<AreaRoutes> | undefined;
   const routes: RoutesRead = () =>
     (read ??= areaRoutesOf(
@@ -191,30 +195,36 @@ async function withAssistantTexts(
     routes,
     info: composer.info.value,
     projectId,
+    gap,
   });
   return areas === null
     ? null
-    : withDetailTexts(areas, client, draft, { frames, projectId, routes });
+    : withDetailTexts(areas, client, draft, { frames, projectId, routes, gap });
 }
 
 /**
  * «Згенерувати» for the panel as it is now: one request goes as it is, a matrix as ONE row of the history, its first seed
  * shown in the seed field and `progress` saying how far it got. A matrix of more frames than a request holds asks once first (`question`, the count; a no is `declined`); that question is the only guard on a matrix's size. A press with no engine to run on sends nothing (`no-engine`), nor one with no
- * model installed (`no-model`).
+ * model installed (`no-model`). `around.assistant` says why the assistant cannot answer now (none: it may): a press with areas that would ask it
+ * sends no call then and tells in one line what runs without it.
  */
 export function useAct(
   composer: Composer,
   draft: ReturnType<typeof useDraftStore>,
   sender: Sender,
-  engine: ReturnType<typeof useEngineMissing>,
+  around: {
+    engine: ReturnType<typeof useEngineMissing>;
+    assistant?: () => AssistantGap | null;
+  },
 ) {
+  const { engine, assistant = () => null } = around;
   const { client } = sender;
   const scope = useProjectScope();
   const frames = useFrameStore();
   const question = useActQuestion();
 
   const withTexts = (requests: readonly GenerationRequest[]) =>
-    withAssistantTexts(requests, { client, draft, composer, scope, frames });
+    withAssistantTexts(requests, { client, draft, composer, scope, frames, gap: assistant });
 
   /** A matrix as ONE row of the history; the seed field shows the first seed, `progress` says how far it got. */
   async function sendAct(requests: readonly GenerationRequest[]): Promise<GenerateOutcome> {

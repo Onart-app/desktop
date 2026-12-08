@@ -16,8 +16,20 @@ const ReleaseSchema = z.object({
   prerelease: z.boolean(),
   body: z.string().nullable().optional(),
   published_at: z.string().nullable().optional(),
-  assets: z.array(z.object({ name: z.string(), url: z.string(), size: z.number().int() })),
+  assets: z.array(
+    z.object({
+      name: z.string(),
+      url: z.string(),
+      size: z.number().int(),
+      /** `sha256:<hex>`, which GitHub states for every asset it holds; absent on an older release. */
+      digest: z.string().nullable().optional(),
+    }),
+  ),
 });
+
+/** The SHA-256 of an asset's `digest` (`sha256:<64 hex>`), lower-cased; undefined for none or another algorithm. */
+const sha256OfDigest = (digest: string | null | undefined): string | undefined =>
+  /^sha256:([0-9a-fA-F]{64})$/.exec(digest ?? '')?.[1]?.toLowerCase();
 
 /** What {@link makeGithubReleaseFeed} is built from. */
 export interface GithubFeedOptions {
@@ -64,11 +76,15 @@ export const makeGithubReleaseFeed = (options: GithubFeedOptions): ReleaseFeed =
         prerelease: parsed.data.prerelease,
         notes: parsed.data.body ?? '',
         publishedAt: parsed.data.published_at ?? null,
-        assets: parsed.data.assets.map((asset) => ({
-          name: asset.name,
-          url: asset.url,
-          bytes: asset.size,
-        })),
+        assets: parsed.data.assets.map((asset) => {
+          const sha256 = sha256OfDigest(asset.digest);
+          return {
+            name: asset.name,
+            url: asset.url,
+            bytes: asset.size,
+            ...(sha256 === undefined ? {} : { sha256 }),
+          };
+        }),
       };
       return { kind: 'release', release };
     } catch {

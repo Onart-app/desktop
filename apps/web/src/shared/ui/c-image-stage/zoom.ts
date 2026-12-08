@@ -36,6 +36,8 @@ export interface Scene {
   readonly image: Size;
   readonly view: View;
   readonly dpr: number;
+  /** A scale below the fit the picture may go down to (the 100 % of a small frame, which the fit draws larger): `zoomTo` only. */
+  readonly floor?: number | undefined;
 }
 
 /** The lowest and the highest scale a picture may have in a view. */
@@ -84,14 +86,6 @@ export function actualScale(dpr: number): number {
 export function scaleLimits(image: Size, view: View, dpr: number): Limits {
   const min = fitScale(image, view);
   return { min, max: Math.max(min, MAX_LEVEL / dpr) };
-}
-
-/**
- * Whether 100 % is a level the picture can have in this view: the fit scale is the lowest (nothing smaller than the
- * whole picture), so a small frame, or a big screen, whose fit is already 100 % or more has no 100 % to go to.
- */
-export function canShowActual(image: Size, view: View, dpr: number): boolean {
-  return actualScale(dpr) > fitScale(image, view) * (1 + SAME_LEVEL);
 }
 
 /**
@@ -171,14 +165,17 @@ export function clampPan(zoom: Zoom, image: Size, view: View): Zoom {
   };
 }
 
-/** The scale `scale` (clamped to the limits) with the image point under `point` kept under it, then `clampPan`. */
+/**
+ * The scale `scale` (clamped to the limits) with the image point under `point` kept under it, then `clampPan`. The scene's `floor`, when
+ * it has one, lets the picture go down below the fit to that scale.
+ */
 export function zoomTo(zoom: Zoom, scale: number, point: Point, scene: Scene): Zoom {
   const { image, view, dpr } = scene;
   if (!hasRoom(image, view)) {
     return zoom;
   }
   const limits = scaleLimits(image, view, dpr);
-  const next = clamp(scale, limits.min, limits.max);
+  const next = clamp(scale, Math.min(limits.min, scene.floor ?? limits.min), limits.max);
   const ratio = next / zoom.scale;
   return clampPan(
     {

@@ -6,8 +6,13 @@ import { endsOf, itemsOf, leftFolder, refuseNested } from './folder-files.ts';
 
 import type { Part } from './folder-files.ts';
 import type { FolderRefusal, GalleryFiles } from '../../projects/index.ts';
-import type { EngineMove, Ends } from './ports.ts';
-import type { FolderMoveInput, FolderMoveKind, FolderMoveStatus } from '@onart/contracts';
+import type { EngineMove, Ends, FolderFit } from './ports.ts';
+import type {
+  FolderMoveInput,
+  FolderMoveKind,
+  FolderMoveStatus,
+  FolderRoomRefusal,
+} from '@onart/contracts';
 
 /** One row of the table of kinds: what the move of one folder is made of. */
 export interface FolderKindRow {
@@ -258,6 +263,31 @@ export const prepare = async (
     bytes: rebuilds ? need : bytes,
   };
   return { steps, first };
+};
+
+/**
+ * Why the Onart folder `to` cannot take the models and the engines, whatever its room: the folder rules of each row at the place it
+ * would have there (the models' first), then what `fit` says of the folder itself; undefined when it can. With the models and the
+ * engines in no common folder the rows' places are unknown, and only `fit` speaks.
+ */
+export const refusalOfRoot = async (
+  deps: LegDeps & { readonly fit?: FolderFit | undefined },
+  to: string,
+): Promise<FolderRoomRefusal | undefined> => {
+  const from = deps.root?.folder();
+  const places = from === undefined ? undefined : deps.root?.ends(from, to);
+  const rule =
+    places === undefined
+      ? undefined
+      : (deps.rows.models.judge(places.models.to) ?? deps.rows.engine.judge(places.engine.to));
+  if (rule !== undefined) {
+    return {
+      kind: 'rule',
+      reason: rule.reason,
+      ...(rule.what === undefined ? {} : { what: rule.what }),
+    };
+  }
+  return deps.fit?.(to);
 };
 
 /** What the engine adds to the Onart folder's weight: nothing while its home holds no engine of ours, else its own weight. */

@@ -23,7 +23,7 @@ describe('detailFacts', () => {
     expect(norm(facts.parts)).toEqual([
       'unsloth',
       '4B',
-      hub.contextUpTo('262k'),
+      hub.contextUpTo('256k'),
       'qwen35',
       hub.vision,
       norm([hubWords.downloads(4100, f().compact(4100))])[0],

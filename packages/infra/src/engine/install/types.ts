@@ -1,6 +1,7 @@
 import { INSTALL_STEP_IDS } from '@onart/contracts';
 
 import type { InstallBytes, InstallStepId, TorchBuild } from '@onart/contracts';
+import type { ActFiles } from '@onart/core';
 import type { CaptureNodeList } from './node-list.ts';
 
 /**
@@ -81,8 +82,8 @@ export interface InstallOptions {
   readonly vcDir?: string;
   /** The system folder the runtime is looked for in (default `%SystemRoot%\System32`); a test passes a fake one. */
   readonly systemDir?: string;
-  /** Fetches the engine's archives (default `nodeFetch`, node:https); tests point the pins at a fake server on port 0. */
-  readonly fetch?: typeof fetch;
+  /** Where the install gets its Python and packages from: the studio's download chain (rows in «Завантаження»). */
+  readonly files?: ActFiles;
   /**
    * The home is a build made aside, a new folder: it is marked as the studio's work before anything else is written there and the
    * mark comes off when `install.json` lands, so a build stopped half-way is found and removed at the next start.

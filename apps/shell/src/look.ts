@@ -10,6 +10,7 @@ import { LookSchema } from '@onart/contracts/light';
 import { resolve } from '@onart/i18n';
 
 import { LOOK_CHANNEL } from './bridge.ts';
+import { STUDIO_DATABASE } from './data-folder.ts';
 import { errorText } from './shell-log.ts';
 import { setShellDark } from './shell-look.ts';
 import { setShellLanguage } from './speech.ts';
@@ -22,9 +23,6 @@ import type { Language } from '@onart/i18n';
 
 /** The file that remembers the look. */
 export const lookFile = (dataDir: string): string => join(dataDir, 'shell', 'look.json');
-
-/** The studio's database: a data folder that holds it was used before this look existed. */
-const STUDIO_DATABASE = 'studio.db';
 
 /** The look a stored text holds; undefined for a text that is not a whole look (the defaults then apply and are written again). */
 const storedLook = (text: string | undefined): LookPick | undefined => {

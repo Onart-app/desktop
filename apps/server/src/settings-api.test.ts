@@ -48,7 +48,24 @@ const LLM_NO_KEY = {
   local: { models: {} },
   flags: '',
   flagsFacts: { pending: false, dropped: [] },
+  servers: [],
 } as const;
+
+/** The first assistant server as the settings show it: at the default address, no key, unless named. */
+const firstServer = (over: object = {}) => ({
+  id: 'llm-1',
+  address: 'http://127.0.0.1:8080/v1',
+  host: '127.0.0.1:8080',
+  keySet: false,
+  ...over,
+});
+
+/** The `llm` section of `config.json` holding the first assistant server: at the default address, in use, unless named. */
+const firstFile = (over: object = {}) => ({
+  servers: [{ id: 'llm-1', address: 'http://127.0.0.1:8080/v1', ...over }],
+  active: 'llm-1',
+  serversMade: 1,
+});
 
 /** The «Автоматично завантажувати» section of the default settings: every switch off, the queue's idle minutes. */
 const DEFAULT_MEMORY = {
@@ -60,6 +77,46 @@ const DEFAULT_MEMORY = {
   ramCapMb: null,
   vramCapMb: null,
 };
+
+/** The whole default settings with this `llm` section and these extra hosts. */
+const settingsWith = (llm: object, allowedHosts: string[] = []) => ({
+  llm,
+  network: { allowedHosts, lan: false, port: 9240 },
+  paths: {},
+  devices: { textEncoder: {} },
+  models: { variants: {}, params: {}, families: {} },
+  agent: { mcp: { enabled: false, port: 9243 }, maintenance: { enabled: false, message: '' } },
+  access: { passwordSet: false, passwordOn: false },
+  memory: DEFAULT_MEMORY,
+  history: { depth: HISTORY_DEPTH.default },
+  keys: { singleLetter: true },
+  previews: { sharp: false },
+  engine: { flags: [], pending: false, dropped: [], local: true },
+  prompts: {},
+  helpers: { degrid: 'auto' },
+  remote: { rights: DEFAULT_REMOTE_RIGHTS },
+  storage: { trashAfterDays: null },
+  sourceKeys: { huggingfaceSet: false, civitaiSet: false },
+  update: { repo: UPDATE_DEFAULT_REPO },
+  cloud: {
+    providers: [
+      { id: 'fal', keySet: false },
+      { id: 'openrouter', keySet: false },
+      { id: 'openai', keySet: false },
+      { id: 'together', keySet: false },
+      { id: 'recraft', keySet: false },
+      { id: 'bfl', keySet: false },
+      { id: 'gemini', keySet: false },
+      { id: 'ideogram', keySet: false },
+      { id: 'runware', keySet: false },
+      { id: 'replicate', keySet: false },
+      { id: 'higgsfield', keySet: false },
+    ],
+    connections: [],
+    agentsMaySpend: false,
+    spent: 0,
+  },
+});
 
 const TMP = tmpdir();
 
@@ -115,47 +172,14 @@ describe('settings.*', () => {
     expect(pathsInForce.gallery).toBe(join(dataDir, 'projects'));
     // a test studio is pinned to loopback (--port): the access is off, whatever addresses this PC has
     expect(networkInForce).toMatchObject({ lan: false });
-    expect(settings).toEqual({
-      llm: { ...LLM_NO_KEY, apiKeySet: true },
-      network: { allowedHosts: [], lan: false, port: 9240 },
-      paths: {},
-      devices: { textEncoder: {} },
-      models: { variants: {}, params: {}, families: {} },
-      agent: {
-        mcp: { enabled: false, port: 9243 },
-        maintenance: { enabled: false, message: '' },
-      },
-      access: { passwordSet: false, passwordOn: false },
-      memory: DEFAULT_MEMORY,
-      history: { depth: HISTORY_DEPTH.default },
-      keys: { singleLetter: true },
-      previews: { sharp: false },
-      engine: { flags: [], pending: false, dropped: [], local: true },
-      prompts: {},
-      helpers: { degrid: 'auto' },
-      remote: { rights: DEFAULT_REMOTE_RIGHTS },
-      storage: { trashAfterDays: null },
-      sourceKeys: { huggingfaceSet: false, civitaiSet: false },
-      update: { repo: UPDATE_DEFAULT_REPO },
-      cloud: {
-        providers: [
-          { id: 'fal', keySet: false },
-          { id: 'openrouter', keySet: false },
-          { id: 'openai', keySet: false },
-          { id: 'together', keySet: false },
-          { id: 'recraft', keySet: false },
-          { id: 'bfl', keySet: false },
-          { id: 'gemini', keySet: false },
-          { id: 'ideogram', keySet: false },
-          { id: 'runware', keySet: false },
-          { id: 'replicate', keySet: false },
-          { id: 'higgsfield', keySet: false },
-        ],
-        connections: [],
-        agentsMaySpend: false,
-        spent: 0,
-      },
-    });
+    expect(settings).toEqual(
+      settingsWith({
+        ...LLM_NO_KEY,
+        apiKeySet: true,
+        servers: [firstServer({ keySet: true })],
+        active: 'llm-1',
+      }),
+    );
     expect(JSON.stringify(settings)).not.toContain('sk-secret');
   });
 
@@ -171,61 +195,24 @@ describe('settings.*', () => {
         },
       }),
     );
-    expect(set).toEqual({
-      llm: {
-        ...LLM_NO_KEY,
-        baseUrl: 'http://localhost:11434/v1',
-        model: 'qwen3-4b',
-        apiKeySet: true,
-        temperature: 0.2,
-      },
-      network: { allowedHosts: ['pc.ts.net'], lan: false, port: 9240 },
-      paths: {},
-      devices: { textEncoder: {} },
-      models: { variants: {}, params: {}, families: {} },
-      agent: {
-        mcp: { enabled: false, port: 9243 },
-        maintenance: { enabled: false, message: '' },
-      },
-      access: { passwordSet: false, passwordOn: false },
-      memory: DEFAULT_MEMORY,
-      history: { depth: HISTORY_DEPTH.default },
-      keys: { singleLetter: true },
-      previews: { sharp: false },
-      engine: { flags: [], pending: false, dropped: [], local: true },
-      prompts: {},
-      helpers: { degrid: 'auto' },
-      remote: { rights: DEFAULT_REMOTE_RIGHTS },
-      storage: { trashAfterDays: null },
-      sourceKeys: { huggingfaceSet: false, civitaiSet: false },
-      update: { repo: UPDATE_DEFAULT_REPO },
-      cloud: {
-        providers: [
-          { id: 'fal', keySet: false },
-          { id: 'openrouter', keySet: false },
-          { id: 'openai', keySet: false },
-          { id: 'together', keySet: false },
-          { id: 'recraft', keySet: false },
-          { id: 'bfl', keySet: false },
-          { id: 'gemini', keySet: false },
-          { id: 'ideogram', keySet: false },
-          { id: 'runware', keySet: false },
-          { id: 'replicate', keySet: false },
-          { id: 'higgsfield', keySet: false },
-        ],
-        connections: [],
-        agentsMaySpend: false,
-        spent: 0,
-      },
-    });
+    const address = 'http://localhost:11434/v1';
+    const llm = { ...LLM_NO_KEY, baseUrl: address, model: 'qwen3-4b', apiKeySet: true };
+    const server = { address, host: 'localhost:11434', keySet: true, model: 'qwen3-4b' };
+    expect(set).toEqual(
+      settingsWith({ ...llm, temperature: 0.2, servers: [firstServer(server)], active: 'llm-1' }, [
+        'pc.ts.net',
+      ]),
+    );
     expect(configFile()).toEqual({
       allowedHosts: ['pc.ts.net'],
       llm: {
         timeoutMs: 5000,
-        baseUrl: 'http://localhost:11434/v1',
-        model: 'qwen3-4b',
-        apiKey: 'sk-1',
         temperature: 0.2,
+        servers: [
+          { id: 'llm-1', address: 'http://localhost:11434/v1', key: 'sk-1', model: 'qwen3-4b' },
+        ],
+        active: 'llm-1',
+        serversMade: 1,
       },
     });
     expect(readdirSync(dataDir).filter((name) => name.endsWith('.tmp'))).toEqual([]);
@@ -241,7 +228,7 @@ describe('settings.*', () => {
     expect(existsSync(join(dataDir, 'config.json'))).toBe(false);
     await client.settings.set({ llm: { model: 'a' } });
     await client.settings.set({ llm: { temperature: 1 } });
-    expect(configFile()).toEqual({ llm: { model: 'a', temperature: 1 } });
+    expect(configFile()).toEqual({ llm: { ...firstFile({ model: 'a' }), temperature: 1 } });
   });
 
   it('starts on a file with keys a newer build wrote, logs their paths once at warn, and keeps them across a change', async () => {
@@ -250,7 +237,11 @@ describe('settings.*', () => {
     await client.settings.set({ history: { depth: 100 } });
     await client.settings.set({ llm: { model: 'a' } });
 
-    expect(configFile()).toEqual({ ...newer, history: { depth: 100 }, llm: { model: 'a' } });
+    expect(configFile()).toEqual({
+      ...newer,
+      history: { depth: 100 },
+      llm: firstFile({ model: 'a' }),
+    });
     await Promise.all(apps.splice(0).map((app) => app.stop()));
     const lines = readFileSync(studio.logFile, 'utf8')
       .trim()
@@ -264,12 +255,36 @@ describe('settings.*', () => {
     });
   });
 
-  it('forgets the model and the key when they are set empty', async () => {
+  it('forgets the model and the key when they are set empty, and the server only when it is removed', async () => {
     const { client } = await start({ llm: { model: 'a', apiKey: 'k' } });
     const set = await client.settings.set({ llm: { model: '', apiKey: '' } });
-    // nothing names a server any more: the studio's own helper, none chosen
-    expect(set.llm).toEqual({ ...LLM_NO_KEY, source: 'studio' });
-    expect(configFile()).toEqual({ llm: {} });
+    expect(set.llm).toEqual({ ...LLM_NO_KEY, servers: [firstServer()], active: 'llm-1' });
+    expect(configFile()).toEqual({ llm: firstFile() });
+    // nothing names a server any more: the studio's own helper, none chosen; the counter stays, so the id is never used again
+    const gone = await client.settings.set({ llm: { disconnect: 'llm-1' } });
+    expect(gone.llm).toEqual({ ...LLM_NO_KEY, source: 'studio' });
+    expect(configFile()).toEqual({ llm: { serversMade: 1 } });
+  });
+
+  it('reads the one assistant server of an old config as the first of the list, in use, its key write-only, and writes it so', async () => {
+    const address = 'http://192.168.1.40:8080/v1';
+    const { client } = await start({ llm: { baseUrl: address, apiKey: 'sk-old', model: 'gemma' } });
+    const { llm } = await client.settings.get();
+    expect(llm).toMatchObject({
+      servers: [{ id: 'llm-1', address, host: '192.168.1.40:8080', keySet: true, model: 'gemma' }],
+      active: 'llm-1',
+      apiKeySet: true,
+    });
+    expect(JSON.stringify(llm)).not.toContain('sk-old');
+    await client.settings.set({ llm: { temperature: 0.5 } });
+    expect(configFile()).toEqual({
+      llm: {
+        temperature: 0.5,
+        servers: [{ id: 'llm-1', address, key: 'sk-old', model: 'gemma' }],
+        active: 'llm-1',
+        serversMade: 1,
+      },
+    });
   });
 
   it('puts back the key the last change took away, and refuses when there is none', async () => {
@@ -280,10 +295,10 @@ describe('settings.*', () => {
     await client.settings.set({ llm: { apiKey: 'k2' } });
     const back = await client.settings.set({ llm: { restoreApiKey: true } });
     expect(back.llm.apiKeySet).toBe(true);
-    expect(configFile()).toEqual({ llm: { apiKey: 'k1' } });
-    await client.settings.set({ llm: { apiKey: '' } });
+    expect(configFile()).toEqual({ llm: firstFile({ key: 'k1' }) });
+    await client.settings.set({ llm: { serverKey: { id: 'llm-1', key: '' } } });
     expect((await client.settings.set({ llm: { restoreApiKey: true } })).llm.apiKeySet).toBe(true);
-    expect(configFile()).toEqual({ llm: { apiKey: 'k1' } });
+    expect(configFile()).toEqual({ llm: firstFile({ key: 'k1' }) });
   });
 
   it('refuses a bad value with INVALID_INPUT and leaves the file and the live settings alone', async () => {
@@ -301,7 +316,7 @@ describe('settings.*', () => {
     const { client } = await start({ llm: { model: 'a' } });
     const set = await client.settings.set({ llm: { source: 'studio' } });
     expect(set.llm.source).toBe('studio');
-    expect(configFile()).toEqual({ llm: { model: 'a', source: 'studio' } });
+    expect(configFile()).toEqual({ llm: { ...firstFile({ model: 'a' }), source: 'studio' } });
 
     const before = readFileSync(join(dataDir, 'config.json'), 'utf8');
     const { error } = await safe(client.settings.set({ llm: { local: { active: 'x' } } }));
@@ -367,47 +382,15 @@ describe('settings.*', () => {
       .map((event) => StudioEventSchema.parse(event))
       .filter((event) => event.type === 'settings.changed');
     expect(events).toHaveLength(1);
-    expect(events[0]?.data).toEqual({
-      llm: { ...LLM_NO_KEY, model: 'm', apiKeySet: true },
-      network: { allowedHosts: [], lan: false, port: 9240 },
-      paths: {},
-      devices: { textEncoder: {} },
-      models: { variants: {}, params: {}, families: {} },
-      agent: {
-        mcp: { enabled: false, port: 9243 },
-        maintenance: { enabled: false, message: '' },
-      },
-      access: { passwordSet: false, passwordOn: false },
-      memory: DEFAULT_MEMORY,
-      history: { depth: HISTORY_DEPTH.default },
-      keys: { singleLetter: true },
-      previews: { sharp: false },
-      engine: { flags: [], pending: false, dropped: [], local: true },
-      prompts: {},
-      helpers: { degrid: 'auto' },
-      remote: { rights: DEFAULT_REMOTE_RIGHTS },
-      storage: { trashAfterDays: null },
-      sourceKeys: { huggingfaceSet: false, civitaiSet: false },
-      update: { repo: UPDATE_DEFAULT_REPO },
-      cloud: {
-        providers: [
-          { id: 'fal', keySet: false },
-          { id: 'openrouter', keySet: false },
-          { id: 'openai', keySet: false },
-          { id: 'together', keySet: false },
-          { id: 'recraft', keySet: false },
-          { id: 'bfl', keySet: false },
-          { id: 'gemini', keySet: false },
-          { id: 'ideogram', keySet: false },
-          { id: 'runware', keySet: false },
-          { id: 'replicate', keySet: false },
-          { id: 'higgsfield', keySet: false },
-        ],
-        connections: [],
-        agentsMaySpend: false,
-        spent: 0,
-      },
-    });
+    expect(events[0]?.data).toEqual(
+      settingsWith({
+        ...LLM_NO_KEY,
+        model: 'm',
+        apiKeySet: true,
+        servers: [firstServer({ keySet: true, model: 'm' })],
+        active: 'llm-1',
+      }),
+    );
     expect(JSON.stringify(events)).not.toContain('sk-x');
   });
 

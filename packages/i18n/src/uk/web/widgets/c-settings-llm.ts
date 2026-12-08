@@ -19,4 +19,8 @@ export const cSettingsLlm = {
   notStarted: 'Модель не запущено',
   paramsNotSaved: 'Параметри не збережено',
   paramsChanged: 'Параметри асистента змінено',
+  /** The action history's row of a quant picked on a model's page. */
+  quantChanged: 'Квант моделі змінено',
+  /** A quant pick the studio refused: the chosen row stays where it was. */
+  quantNotSaved: 'Квант не збережено',
 };

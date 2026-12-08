@@ -9,7 +9,6 @@ import {
   licenseClassField,
   mapLimit,
   needsKeyField,
-  repoDownloadOf,
   repoTitle,
   timestampOf,
   widgetPrompts,
@@ -26,9 +25,9 @@ import type { InstalledView, VerdictMemo } from './file-view.ts';
 import type { HubListDeps } from './hub-list.ts';
 import type { BaseList } from './list-source.ts';
 import type { LoraHubCache } from './ports.ts';
-import type { Cached, CachedRepo, HubRepoRaw, KeySet } from '../../hub/index.ts';
+import type { Cached, CachedRepo, HubDownloads, HubRepoRaw, KeySet } from '../../hub/index.ts';
 import type { LoraRowMeta } from '../domain/facets.ts';
-import type { HubFetchState, HubFile, HubRepo, Manifest, Provider } from '@onart/contracts';
+import type { HubFetchState, HubRepo, Manifest, Provider } from '@onart/contracts';
 
 /** The rows of one model's list built once for its pages, with the freshness of the data and what the filters need besides a row. */
 export interface BuiltList {
@@ -102,9 +101,12 @@ function optionalDate<K extends 'createdAt' | 'lastModified'>(
   return stamp === undefined ? {} : ({ [key]: stamp } as Partial<Record<K, string>>);
 }
 
-/** `{ download }` for a repo with a file in the queue, else nothing. */
-function optionalDownload(files: readonly HubFile[]): Pick<HubRepo, 'download'> {
-  const download = repoDownloadOf(files.map((file) => ({ bytes: file.bytes, state: file.state })));
+/** `{ download }`: the queue's figure for a repo with a file in the queue, as it states it; else nothing. */
+function optionalDownload(
+  downloads: HubDownloads | undefined,
+  repo: string,
+): Pick<HubRepo, 'download'> {
+  const download = downloads?.runOf(repo);
   return download === undefined ? {} : { download };
 }
 
@@ -227,7 +229,7 @@ async function showRepo(
       ...(thumbKey === undefined ? {} : { thumb: imagePath(thumbKey) }),
       fileCount: files.length,
       files,
-      ...optionalDownload(files),
+      ...optionalDownload(deps.downloads, listed.id),
       installed:
         files.some((file) => file.state.state === 'present') || context.view.hasRepo(listed.id),
     },

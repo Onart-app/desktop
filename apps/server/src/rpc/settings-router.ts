@@ -1,11 +1,11 @@
 import { ANONYMOUS_PROMPTS_KEY } from '@onart/contracts';
 
 import { refuseUncheckedConnections, refuseUncheckedServiceKeys } from '../cloud-check.ts';
+import { refuseUncheckedLlmServer } from '../llm-server-check.ts';
 import { llmAuthorOf, seesNormalOnly } from '../http/remote-guard.ts';
 import { promptTextsOf } from '../settings-prompts.ts';
 
 import type { ServiceKeyCheck } from '../cloud-check.ts';
-import type { DataFolderCheck } from '../data-folder-check.ts';
 import type { SettingsStore } from '../settings.ts';
 import type { ApiContract, Opened, Settings } from '@onart/contracts';
 import type { FolderFacts } from '@onart/core';
@@ -22,8 +22,6 @@ export interface SettingsRoutes {
   folders: FolderFacts;
   /** Asks a named service about a new key before `settings.set` stores it; absent: a key is stored as typed. */
   serviceKeyCheck?: ServiceKeyCheck | undefined;
-  /** `settings.dataFolderCheck`: judges a folder as the app's data folder. */
-  dataFolderCheck: DataFolderCheck;
   /** `settings.openFolder`: Explorer on a folder that exists. */
   openSettingsFolder: (path: string) => Promise<Opened>;
 }
@@ -79,12 +77,12 @@ export const settingsRouter = (os: Implementer, deps: SettingsRoutes) => ({
       // a connection is asked of its service before the change takes its place in the settings' queue: nothing is stored after a refusal
       await refuseUncheckedConnections(input.cloud, () => deps.settings.config());
       await refuseUncheckedServiceKeys(input.cloud, deps.serviceKeyCheck);
+      await refuseUncheckedLlmServer(input.llm, deps.settings.llm());
       return settingsFor(await deps.settings.set(input, llmAuthorOf(context)), context);
     }),
-    testLlm: os.settings.testLlm.handler(({ signal }) => deps.settings.testLlm(signal)),
-    openFolder: os.settings.openFolder.handler(({ input }) => deps.openSettingsFolder(input.path)),
-    dataFolderCheck: os.settings.dataFolderCheck.handler(({ input, context }) =>
-      deps.dataFolderCheck(input, !seesNormalOnly(context)),
+    testLlm: os.settings.testLlm.handler(({ input, signal }) =>
+      deps.settings.testLlm(signal, input?.server),
     ),
+    openFolder: os.settings.openFolder.handler(({ input }) => deps.openSettingsFolder(input.path)),
   },
 });

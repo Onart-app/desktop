@@ -17,7 +17,7 @@ import { watchDownloads } from './downloads.ts';
 import { decidePermission, guardWindow, secureWebPreferences, studioOrigin } from './guards.ts';
 import { watchIdle } from './idle-guard.ts';
 import { instancePorts, instanceSwitches, instanceWebPreferences, planWindow } from './instance.ts';
-import { pinnedDataFolder, registerBridgeHandlers } from './ipc.ts';
+import { registerBridgeHandlers } from './ipc.ts';
 import { applyShellPaths, shellPaths } from './paths.ts';
 import { installQuit } from './quit.ts';
 import { lookBackground, startShellLook } from './look.ts';
@@ -153,7 +153,7 @@ const openRun = (setup: Setup, plan: WindowPlan): Run => {
   });
   if (!instance.browser) {
     // the guard against screen capture works in an instance as in the app's own window, so it can be checked there
-    registerBridgeHandlers(ports, origin, pinnedDataFolder(config.dataDir), {
+    registerBridgeHandlers(ports, origin, {
       look,
       capture: startCaptureGuard({ window, log: ports.log }),
     });

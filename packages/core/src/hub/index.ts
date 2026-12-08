@@ -13,7 +13,6 @@ export {
   widgetPrompts,
 } from './domain/marks.ts';
 export { licenseClassField } from './domain/license.ts';
-export { repoDownloadOf } from './domain/repo-download.ts';
 export { plainDoc } from './domain/readme.ts';
 export { flattenDoc } from './domain/doc-text.ts';
 export {

@@ -16,7 +16,7 @@ export function registerDisk(host: CommandHost): void {
     {
       example: 'onart disk',
       notes: [
-        '`kinds` lists models, LoRA, language models, helpers, engines, projects, caches and trashes, each with its places; `drives` the room on each drive and Onart’s bytes on it; `items` the rows of the disk section, each with `free` (how the user deletes it) or `lock` (why he cannot).',
+        '`kinds` lists models, LoRA, language models, helpers, engines, projects, caches and trashes, each with its places; `drives` the room on each drive and Onart’s bytes on it; `items` the rows of the disk section, each with `free` (how the user deletes it) or `lock` (why it cannot be deleted).',
         'No folder of the PC is named; `--full` adds the places’ paths.',
         'A place counted to its end says `counted`; `counting` holds what was counted so far, never zero. Deleting and emptying the trashes are the user’s.',
       ],

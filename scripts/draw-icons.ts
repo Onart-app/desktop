@@ -10,19 +10,16 @@ import {
   deriveDevTile,
   deriveDevTray,
   deriveFavicon,
-  deriveSidebar,
   deriveTile,
   deriveTray,
   MARK_WHITE,
-  packBmp,
   packIco,
   renderMasterPaths,
-  SIDEBAR_SIZE,
   TILE_COLOR,
 } from './draw-icons/derive.ts';
 
 /*
- * `node scripts/draw-icons.ts`: derives every Onart icon, and the installer's welcome band, from the master
+ * `node scripts/draw-icons.ts`: derives every Onart icon from the master
  * `assets/onart-logo.svg` into `apps/web/public/icons/` and writes the wordmark's paths into
  * `apps/web/src/shared/ui/c-onart-mark/master-paths.ts`. The master is read, its SHA-256 checked first, never written.
  * Rasters that cannot follow the background are the white O on an opaque #0e0e0e tile; the SVG favicon and the tray
@@ -50,8 +47,6 @@ const PATHS_TS = join(
 interface Pipeline {
   resize(width: number, height: number): Pipeline;
   flatten(options: { background: string }): Pipeline;
-  removeAlpha(): Pipeline;
-  raw(): Pipeline;
   png(): Pipeline;
   toBuffer(): Promise<Buffer>;
 }
@@ -130,19 +125,6 @@ for (const [theme, color] of [
     write(`tray-${theme}${suffix}.png`, await raster(svg, 36, size), DEV_ICONS);
   }
 }
-
-/** The installer's band: the derived SVG rasterised to its exact size, as three bytes a pixel, packed as a 24-bit bitmap. */
-async function sidebar(): Promise<Buffer> {
-  const { width, height } = SIDEBAR_SIZE;
-  const pixels = await sharp(Buffer.from(deriveSidebar(master)), { density: 288 })
-    .resize(width, height)
-    .flatten({ background: TILE_COLOR })
-    .removeAlpha()
-    .raw()
-    .toBuffer();
-  return packBmp(pixels, width, height);
-}
-write('installer-sidebar.bmp', await sidebar());
 
 writeFileSync(PATHS_TS, renderMasterPaths(master));
 console.log('master-paths.ts written');

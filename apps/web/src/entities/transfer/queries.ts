@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useStudioApi } from '../../shared/api/index.ts';
 
 import type { StudioQueries } from '../../shared/api/index.ts';
-import type { TransferStatus } from '@onart/contracts';
+import type { StudioEvent, TransferStatus } from '@onart/contracts';
 import type { QueryClient } from '@tanstack/vue-query';
 
 /**
@@ -54,5 +54,18 @@ export function followTransfer(
     orpc.transfer.galleryContents.key(),
   ]) {
     void queryClient.invalidateQueries({ queryKey });
+  }
+}
+
+/** One event of a file the studio writes: the gallery's export or import (`followTransfer`), or the support report, whose status is written as it stands. */
+export function followFileAct(
+  queryClient: QueryClient,
+  orpc: StudioQueries,
+  event: Extract<StudioEvent, { type: 'transfer.status' | 'report.status' }>,
+): void {
+  if (event.type === 'transfer.status') {
+    followTransfer(queryClient, orpc, event.data);
+  } else {
+    queryClient.setQueryData(orpc.report.status.key({ type: 'query' }), event.data);
   }
 }

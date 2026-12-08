@@ -17,6 +17,16 @@ export const useLlmDownloadsStore = defineStore('llm-downloads', () =>
   useDownloadNotes<LlmDownloadEvent>((event) => event.role === 'model'),
 );
 
+/**
+ * Whether the first run's assistant was asked for (UI state: only a press of it says so; the studio cannot tell that apart from any
+ * other download of the same file). While it is, the app chooses that assistant the moment its file lands, whichever screen or window
+ * is open (`app/starter-assistant-watch.ts`), and clears it. A reload forgets it.
+ */
+export const useStarterAsk = defineStore('llm-starter-ask', () => {
+  const asked = ref(false);
+  return { asked };
+});
+
 /** Where the user's filters and the «Лише встановлені» toggle are remembered (a per-browser convenience; the catalog works without it). */
 const FILTERS_KEY = 'onart.llm-hub.filters';
 

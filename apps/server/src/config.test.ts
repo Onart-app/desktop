@@ -26,7 +26,9 @@ const LLM_DEFAULTS = {
   timeoutMs: 60_000,
   // no `llm` section (or none naming a server): the studio's own helper with no model active, which spawns nothing
   source: 'studio',
-  local: { models: {} },
+  local: { models: {}, quants: {} },
+  servers: [],
+  serversMade: 0,
 };
 
 describe('loadConfig', () => {
@@ -72,6 +74,9 @@ describe('loadConfig', () => {
       source: 'external',
       baseUrl: 'http://localhost:11434/v1',
       model: 'qwen3',
+      servers: [{ id: 'llm-1', address: 'http://localhost:11434/v1', model: 'qwen3' }],
+      active: 'llm-1',
+      serversMade: 1,
     });
 
     writeConfig('{ "llm": { "baseUrl": "nope" } }');
@@ -110,7 +115,14 @@ describe('loadConfig', () => {
       ...LLM_DEFAULTS,
       baseUrl: 'http://127.0.0.1:9246/v1',
       source: 'external',
-      local: { active: 'X.gguf', models: { 'X.gguf': { temperature: 0.2, context: 16_384 } } },
+      local: {
+        active: 'X.gguf',
+        models: { 'X.gguf': { temperature: 0.2, context: 16_384 } },
+        quants: {},
+      },
+      servers: [{ id: 'llm-1', address: 'http://127.0.0.1:9246/v1' }],
+      active: 'llm-1',
+      serversMade: 1,
     });
     writeConfig('{ "llm": { "source": "studio" } }');
     expect((await loadConfig({ dataDir })).llm).toMatchObject({

@@ -8,7 +8,16 @@ export {
   useModelDelete,
   useRepoDelete,
 } from './use-model-delete.ts';
-export { deleteMenuEntry, brokenNote, refusedToast, undoRefusalText } from './delete-words.ts';
+export {
+  deleteMenuEntry,
+  brokenNote,
+  fateHint,
+  fateToast,
+  quantFate,
+  refusedToast,
+  undoRefusalText,
+} from './delete-words.ts';
+export type { QuantFate } from './delete-words.ts';
 export { deleteCall, deleteFileCall, removeBuildCall, undoCall } from './delete-calls.ts';
 export { recycleRefusal, useForGoodAsk, useSharedAsk } from './delete-asks.ts';
 export { UNDO_TOAST_MS } from './delete-rows.ts';

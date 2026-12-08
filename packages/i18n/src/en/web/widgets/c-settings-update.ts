@@ -46,7 +46,7 @@ export const cSettingsUpdate = {
   failures: {
     'download-failed': 'the installer could not be downloaded',
     'hash-differs': 'the installer is not the file the release names',
-    'hash-missing': 'the release has no readable checksum',
+    'hash-missing': 'the release gives no checksum for its installer',
     'no-room': 'there is no room on the disk',
     'copy-failed': 'the copies of the database and the settings could not be made',
     'no-shell': 'no app window stopped the studio and ran the installer',

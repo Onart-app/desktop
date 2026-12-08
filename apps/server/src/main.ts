@@ -7,7 +7,7 @@ import { createApp } from './create-app.ts';
 import { productionHardware } from './hardware.ts';
 import { productionNetwork } from './lan-control.ts';
 import { keepConsoleLog } from './launcher/console-log.ts';
-import { movingRunRecord, pidFileStore, updateRecordedPort } from './launcher/pid-file.ts';
+import { pidFileStore, updateRecordedPort } from './launcher/pid-file.ts';
 import { productionLlm } from './llm-runtime.ts';
 import { openMdnsSocket } from './mdns-socket.ts';
 import { productionProcesses } from './memory-processes.ts';
@@ -29,13 +29,12 @@ try {
   // `system.shutdown` (studio down) has stopped the app: the process exits 0. Only a studio started without `--port` (the
   // user's own) gets the launcher that can start llama-server and `onart mcp --http`; tests, agents and worlds pin a port and get none.
   // The process table of the RAM figures only reads, so every studio this process starts gets the real one.
-  const records = movingRunRecord();
   const app = createApp(config, {
     layout,
     onShutdown: () => process.exit(0),
     // an installed engine behind the app's pin updates by itself, in the user's studio only
     followEnginePin: !config.portPinned,
-    // everything that reads or writes the data folder is built again for each folder the studio switches to
+    // everything that reads or writes the data folder is built over the folder the studio serves
     bound: (folder) => ({
       hardware: productionHardware(folder),
       templates: productionTemplates(folder),
@@ -47,23 +46,6 @@ try {
       network: productionNetwork(folder),
       onPort: (port) => updateRecordedPort(pidFileStore(folder.dataDir), process.pid, port),
     }),
-    loadConfig: (dataDir) =>
-      loadProductionConfig(
-        [
-          '--data-dir',
-          dataDir,
-          ...(config.portPinned ? ['--port', String(config.listenPort)] : []),
-        ],
-        layout,
-      ),
-    runRecord: {
-      release: records.release,
-      claim: async (dataDir, port) => {
-        await records.claim(dataDir, port);
-        // the process stands in the folder it serves (a packaged server's working folder is its data folder), so the one it left can be moved
-        process.chdir(layout.serverCwd(dataDir));
-      },
-    },
     // the Recycle Bin a file he placed by hand ends in; every test world brings a fake one
     deletion: { recycler: makeWindowsRecycler() },
     mdns: openMdnsSocket,

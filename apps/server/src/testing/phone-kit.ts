@@ -176,6 +176,9 @@ const transferCalls = (client: Client): Record<string, () => Promise<unknown>> =
   'transfer.importGallery': () => client.transfer.importGallery({ file: 'E:\\phone\\g.onart' }),
   'transfer.status': () => client.transfer.status(),
   'transfer.cancel': () => client.transfer.cancel(),
+  // the support report: another device names no folder, its file comes as a download
+  'report.preview': () => client.report.preview(),
+  'report.export': () => client.report.export({}),
 });
 
 /** The calls of the app update's acts: pressing «Оновити» and ending it, the user's alone. */
@@ -195,8 +198,6 @@ const windowCalls = (client: Client): Record<string, () => Promise<unknown>> => 
 /** One call of every procedure another device is held from (the PC-only ones and those under a right), with an input that would succeed or fail on its own merits. */
 export const restrictedCalls = (client: Client): Record<string, () => Promise<unknown>> => ({
   'system.shutdown': () => client.system.shutdown(),
-  'system.switchDataFolder': () =>
-    client.system.switchDataFolder({ dataDir: join(tmpdir(), 'phone-guard-switch') }),
   'agent.retry': () => client.agent.retry(),
   ...windowCalls(client),
   ...transferCalls(client),
@@ -224,8 +225,6 @@ export const restrictedCalls = (client: Client): Record<string, () => Promise<un
   'settings.set': () => client.settings.set({ history: { depth: 30 } }),
   'settings.testLlm': () => client.settings.testLlm(),
   'cloud.check': () => client.cloud.check({ id: 'openai-compatible-1' }),
-  'settings.dataFolderCheck': () =>
-    client.settings.dataFolderCheck({ path: join(tmpdir(), 'phone-guard-data-folder') }),
   'environment.install': () => client.environment.install(),
   'environment.sync': () => client.environment.sync(),
   'environment.cancel': () => client.environment.cancel(),

@@ -16,6 +16,7 @@ import {
   queueDownload,
   reject,
 } from './hub-studio.ts';
+import { applyServerKey, llmServersAfter, withOneServer } from './llm-servers-fake.ts';
 import { fakeSettingsStudio, shareSettings } from './settings-studio.ts';
 
 import type { FakeError } from './hub-studio.ts';
@@ -139,12 +140,11 @@ function apply(base: SettingsStudio, studio: LlmStudio, patch: LlmSettingsPatch)
   if (patch.local !== undefined) {
     llm.local = applyLocal(studio, llm.local, patch.local);
   }
-  if (patch.restoreApiKey === true) {
-    [llm.apiKeySet, studio.keyBefore] = [studio.keyBefore, llm.apiKeySet];
-  } else if (patch.apiKey !== undefined) {
-    studio.keyBefore = llm.apiKeySet;
-    llm.apiKeySet = patch.apiKey.trim() !== '';
+  if (patch.active !== undefined) {
+    // the assistant moves to the connected server named, with that server's address and key
+    Object.assign(llm, llmServersAfter(llm, { active: patch.active }));
   }
+  applyServerKey(studio, llm, patch);
   base.settings = { ...base.settings, llm };
 }
 
@@ -395,6 +395,7 @@ export function fakeLlmStudio(
   models: readonly string[] = ['qwen3.5-9b', 'gemma-3-12b'],
 ): LlmStudio {
   const base = fakeSettingsStudio();
+  withOneServer(base);
   let eventId = 100;
   const inner: Inner = {
     nextError: null,

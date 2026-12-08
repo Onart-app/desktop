@@ -273,12 +273,13 @@ describe('makeModelDownloader', () => {
     expect(files()).toEqual([]);
   });
 
-  it('refuses a wrong sha256: nothing installed, the .part deleted', async () => {
+  it('refuses a wrong sha256: nothing installed, the .part deleted and the folder it made removed', async () => {
     script = { wrongBytes: true };
     const error = await rejection(downloader().download({ source: source(), root }));
 
     expect(error.details).toMatchObject({ reason: 'integrity', expectedSha256: SHA });
     expect(files()).toEqual([]);
+    expect(existsSync(dir)).toBe(false);
   });
 
   it('deletes a .part that is larger than the pinned size and downloads again', async () => {

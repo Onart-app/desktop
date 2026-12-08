@@ -47,7 +47,7 @@ describe('the main process’s side of the shell’s questions (registerBridgeHa
   it('hears the page about a question only from the studio page, and only whole answers', async () => {
     const fake = fakeShell();
     const heard: string[] = [];
-    registerBridgeHandlers(fake.ports, () => studioOrigin(9240), undefined, {
+    registerBridgeHandlers(fake.ports, () => studioOrigin(9240), {
       questions: {
         questionsReady: () => {
           heard.push('ready');

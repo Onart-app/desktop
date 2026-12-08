@@ -32,7 +32,8 @@ export const storageProcedures = {
    * its folder and record when nothing of his is left in it; a `llama-b<n>` build the studio made. It checks again at the act:
    * `CONFLICT` with `details { reason }` from `BUILD_REMOVE_REFUSALS` for the build in force, a build being made or any build while an
    * install, update or sync runs, and a folder the studio did not make; `NOT_FOUND` for a key no row holds. Then it counts the engines
-   * again. It cannot be undone: the user's own act (the screen asks first), refused to agents.
+   * again. The same call removes the wheels a stopped engine install kept (a cache row whose `free` is `engine-cache`), refused the
+   * same way while an install, update or sync runs. It cannot be undone: the user's own act (the screen asks first), refused to agents.
    */
   removeBuild: base.input(StorageRemoveBuildInputSchema).output(StorageBuildRemovedSchema),
 };

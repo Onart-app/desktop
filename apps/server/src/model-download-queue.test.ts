@@ -34,20 +34,28 @@ const harness = (recorded: string[] = []) => {
       request.signal?.addEventListener('abort', end);
     });
   const seen: Seen[] = [];
+  /** The whole-download figure each announcement carried: `key`, state, `received/total percent`. */
+  const runs: string[] = [];
   let order = 0;
-  const queue = new DownloadQueue<string>({
+  const queue: DownloadQueue<string> = new DownloadQueue<string>({
     run,
     nextOrder: () => order++,
     log,
     what: 'test',
+    // a key `owner.file` belongs to the owner before the dot
+    ownerOf: (meta) => meta.split('.')[0] ?? meta,
     onDownloaded: (entry: QueueEntry<string>) => {
       recorded.push(entry.key);
     },
     publish: (entry: QueueEntry<string>, state, error) => {
       seen.push([entry.key, state, error]);
+      const figure = queue.runOf(entry);
+      runs.push(
+        [entry.key, state, [figure.received, figure.total].join('/'), figure.percent].join(' '),
+      );
     },
   });
-  return { queue, batches, seen };
+  return { queue, batches, seen, runs };
 };
 
 const file = (key: string, bytes = 100) => ({ key, meta: key, source: source(bytes), root: 'r' });
@@ -75,6 +83,34 @@ describe('DownloadQueue (a caller-supplied key, an injected publish)', () => {
     expect(seen.at(-1)).toEqual(['a', 'downloaded', undefined]);
   });
 
+  it('says one figure for all the files of an owner: the landed bytes stay in it, another owner’s and a stopped file’s never do', () => {
+    const { queue, batches, runs } = harness();
+
+    queue.enqueue([file('m.a', 100), file('m.b', 300)]);
+    queue.enqueue([file('x.c', 50)]);
+    const [first, second] = batches.map(({ request }) => request);
+    first?.onProgress?.(0, { received: 50, total: 100, percent: 50 });
+    first?.onFile?.(0, { file: 'f', status: 'downloaded' });
+    first?.onProgress?.(1, { received: 150, total: 300, percent: 50 });
+    second?.onProgress?.(0, { received: 25, total: 50, percent: 50 });
+
+    expect(runs).toEqual([
+      'm.a queued 0/400 0',
+      'm.b queued 0/400 0',
+      'x.c queued 0/50 0',
+      'm.a downloading 50/400 12',
+      'm.a downloaded 100/400 25',
+      'm.b downloading 250/400 62',
+      'x.c downloading 25/50 50',
+    ]);
+    first?.onFile?.(1, { file: 'f', status: 'downloaded' });
+    expect(runs.at(-1)).toBe('m.b downloaded 400/400 100');
+
+    // the owner is idle: a new download of it starts from nothing
+    queue.enqueue([file('m.d', 10)]);
+    expect(runs.at(-1)).toBe('m.d queued 0/10 0');
+  });
+
   it('puts the files of two queues in the order they joined the one chain', () => {
     const one = harness().queue;
     const other = harness().queue;
@@ -95,6 +131,7 @@ describe('DownloadQueue (a caller-supplied key, an injected publish)', () => {
           received: 0,
           total: 100,
           percent: 0,
+          run: { received: 0, total: 100, percent: 0 },
         },
       }));
     expect(

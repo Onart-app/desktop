@@ -48,6 +48,10 @@ export const fakeFiles = (): FakeFiles => {
         if (files.statFails) throw new Error('EACCES');
         return files.folders.has(path);
       },
+      isFile: (path) => {
+        if (files.statFails) throw new Error('EACCES');
+        return files.texts.has(path);
+      },
       makeFolder: (path) => {
         files.log.push(`make:${path}`);
         if (files.makeFails) throw new Error('EACCES');

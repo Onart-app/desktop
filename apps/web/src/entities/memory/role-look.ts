@@ -21,7 +21,7 @@ const GENERIC_ICON: IconName = 'model-other';
 const ROLE_LOOKS: Readonly<Record<string, RoleLook>> = {
   diffusion: { icon: 'models' },
   textEncoder: { icon: 'model-text', word: () => w().common.textEncoder },
-  vae: { icon: 'model-vae', word: () => 'VAE' },
+  vae: { icon: 'model-vae', word: () => w().web.entities.diffusion.cause.parts.vae },
   upscaler: { icon: 'upscale', word: () => w().common.upscale },
   cutout: { icon: 'cutout', word: () => w().common.cutout },
   llm: { icon: 'llm' },

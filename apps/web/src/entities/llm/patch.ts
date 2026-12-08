@@ -13,7 +13,7 @@ import type { InfiniteData, QueryClient } from '@tanstack/vue-query';
 
 /**
  * Writes one `llm.download` progress event into the loaded pages of the cached hub lists and the cards as the file's state (nothing is
- * refetched for it; the repo's own `download`, the studio's count of all its files in flight, stays as sent); a page and a list with no row of
+ * refetched for it) and the repo's own `download` as the event's `run`, the figure every surface says for the repo; a page and a list with no row of
  * this repo keep their identity, so nothing else is redrawn. A cold query
  * stays cold and a repo or file the cache does not have is left alone. The ends (`downloaded`, `failed`, `cancelled`)
  * are not patched here: `applyLlmEvent` refetches for them.
@@ -33,8 +33,12 @@ function patchLlmDownload(
     { queryKey: orpc.llm.hubList.key({ type: 'infinite' }) },
     (data) =>
       mapPagedRows<LlmHubRepo, LlmHubList>(data, (item) =>
-        item.repo === event.repo && item.recommended !== undefined
-          ? { ...item, recommended: patch(item.recommended) }
+        item.repo === event.repo
+          ? {
+              ...item,
+              download: event.run,
+              ...(item.recommended === undefined ? {} : { recommended: patch(item.recommended) }),
+            }
           : item,
       ),
   );

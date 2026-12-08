@@ -1,6 +1,6 @@
 import { framesOf, progressFraction } from '@onart/contracts';
 
-import { jobCount } from './job-labels.ts';
+import { jobCount, waitsNoFit } from './job-labels.ts';
 import { jobPreviewUrl } from '../../shared/lib/index.ts';
 import { skipOffered } from './skip-window.ts';
 
@@ -38,8 +38,20 @@ export function requestPlace(
   if (turn === undefined) {
     return { nth: 1, total: live };
   }
-  const total = Math.max(framesOf(turn), live, 1);
+  const total = requestTotal(turn, live);
   return { nth: Math.min(turn.done + turn.failed + 1, total), total };
+}
+
+/**
+ * How many frames a request makes, the «M» of «N з M» wherever a request's frames are counted: the queue's count of its frames
+ * (`framesOf`), or the jobs `live` in the queue when they are more (a count that lags a frame behind), at least one. The one owner of
+ * the total; a tile and a history cell read it from here.
+ */
+export function requestTotal(
+  turn: Pick<QueueTurnProgress, 'total' | 'cancelled'> | undefined,
+  live: number,
+): number {
+  return Math.max(turn === undefined ? 0 : framesOf(turn), live, 1);
 }
 
 /**
@@ -82,6 +94,8 @@ export interface PendingEntry {
   skip: boolean;
   /** The memory parts a `waiting_model` job waits for (`waitingFor.keys`): the tile says so when one of them failed to load. */
   waitsFor?: readonly MemoryPartKey[];
+  /** A `waiting_gpu` job whose room no wait will make (`waitingFor.room.note` `no-fit`): the tile says so. */
+  noFit?: true;
   /** The live preview of the step in progress, only while the job runs; null when there is none. */
   previewUrl: string | null;
   /** Width over height of the frames it will make: core's size for the job, a square while it is unknown. */
@@ -94,6 +108,14 @@ export interface PendingEntry {
  */
 function isLoading(job: Job): boolean {
   return job.waitingFor?.kind === 'model' && job.waitingFor.loading;
+}
+
+/** What a waiting job's tile says it waits for: the parts of its model, or a room no wait will make. */
+function waitOf(job: Job): Pick<PendingEntry, 'waitsFor' | 'noFit'> {
+  if (job.waitingFor?.kind === 'model') {
+    return { waitsFor: job.waitingFor.keys };
+  }
+  return waitsNoFit(job) ? { noFit: true } : {};
 }
 
 /** The card a job of a request's own card names (`PendingEntry.cardId`); nothing for any other job. */
@@ -174,7 +196,7 @@ export function pendingEntries(
       loading: isLoading(job),
       count: jobCount(job),
       skip: skipOffered(job),
-      ...(job.waitingFor?.kind === 'model' ? { waitsFor: job.waitingFor.keys } : {}),
+      ...waitOf(job),
       previewUrl:
         job.state === 'running' && job.progress?.preview !== undefined
           ? jobPreviewUrl(job.id, job.progress.preview)

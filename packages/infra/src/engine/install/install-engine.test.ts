@@ -4,7 +4,6 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -56,6 +55,7 @@ describe('installEngine: a fresh install', () => {
 
     expect(keys(machine)).toEqual([
       'uv --version',
+      'uv python list',
       'tar -x',
       'tar -x',
       'uv python install',
@@ -106,18 +106,19 @@ describe('installEngine: a fresh install', () => {
     expect(sync?.spec.cwd).toBe(box.home);
   });
 
-  it('starts every uv with the one environment that keeps its folders under the root', async () => {
+  it('starts every uv with the one environment that keeps its folders under the root, offline', async () => {
     const { machine, options } = setup();
-    rmSync(join(box.resources, 'requirements.lock')); // the lock is compiled too, so every uv call of an install runs
     await installEngine(options);
     const uvCalls = machine.calls.filter((call) => call.key.startsWith('uv '));
     expect(new Set(uvCalls.map((call) => call.key))).toEqual(
-      new Set(['uv --version', 'uv python install', 'uv venv', 'uv pip compile', 'uv pip sync']),
+      new Set(['uv --version', 'uv python list', 'uv python install', 'uv venv', 'uv pip sync']),
     );
     const home = box.home.toLowerCase();
     for (const call of uvCalls) {
       const env = call.spec.env;
       expect(env.UV_NO_CONFIG).toBe('1');
+      expect(env.UV_OFFLINE).toBe('1');
+      expect(call.spec.args.includes('--offline') || call.key === 'uv --version').toBe(true);
       for (const name of [
         'UV_PYTHON_INSTALL_DIR',
         'UV_TOOL_DIR',
@@ -158,17 +159,7 @@ describe('installEngine: a fresh install', () => {
     expect(new Set(seen.map((one) => one.total)).size).toBe(1);
     expect(seen.at(-1)?.done).toBe(seen.at(-1)?.total);
     // while the big file is open it is named
-    expect(seen.find((one) => one.open !== undefined)?.open).toMatchObject({ name: 'torch' });
-  });
-
-  it('compiles the lock only when none came with the resources', async () => {
-    const { machine, options } = setup();
-    rmSync(join(box.resources, 'requirements.lock'));
-    await installEngine(options);
-    expect(keys(machine)).toContain('uv pip compile');
-    expect(keys(machine).indexOf('uv pip compile')).toBeLessThan(
-      keys(machine).indexOf('uv pip sync'),
-    );
+    expect(seen.find((one) => one.open !== undefined)?.open?.name).toContain('torch');
   });
 });
 
@@ -180,7 +171,7 @@ describe('installEngine: a re-run and a sync', () => {
     const again = setup();
     const outcome = await installEngine(again.options);
 
-    expect(keys(again.machine)).toEqual(['uv --version', 'python -I']);
+    expect(keys(again.machine)).toEqual(['uv --version', 'uv python list', 'python -I']);
     expect(Object.fromEntries(outcome.steps.map((step) => [step.id, step.state]))).toEqual({
       preflight: 'done',
       resources: 'skipped',
@@ -200,7 +191,8 @@ describe('installEngine: a re-run and a sync', () => {
   it('removes install.json before the sync and writes it atomically after', async () => {
     await installEngine(setup().options);
     const oldSha = (record().lock as { sha256: string }).sha256;
-    writeFileSync(join(box.resources, 'requirements.lock'), '# lock v2\ntorch==2.11.0\n');
+    const lock = join(box.resources, 'requirements.lock');
+    writeFileSync(lock, `# lock v2\n${readFileSync(lock, 'utf8')}`);
 
     const seen: { atSync?: boolean; lockHeld?: boolean } = {};
     const again = setup({
@@ -314,7 +306,9 @@ describe('installEngine: tools and space', () => {
     const { machine, options } = setup(machineOptions);
     const error = await failure(installEngine(options));
     expect(error.code).toBe('INVALID_INPUT');
-    expect(keys(machine)).toEqual(['uv --version']);
+    expect(
+      keys(machine).filter((key) => !['uv --version', 'uv python list'].includes(key)),
+    ).toEqual([]);
     expect(existsSync(join(box.home, 'install.json'))).toBe(false);
     return error;
   };
@@ -439,11 +433,12 @@ describe('installEngine: --dry-run', () => {
     const outcome = await installEngine(options);
 
     expect(outcome.dryRun).toBe(true);
-    expect(keys(machine)).toEqual(['uv --version']);
+    expect(keys(machine)).toEqual(['uv --version', 'uv python list']);
     expect(existsSync(box.home)).toBe(false);
     const lines = events.flatMap((event) => (event.line === undefined ? [] : [event.line]));
     expect(lines.filter((line) => line.startsWith('would')).length).toBeGreaterThan(5);
-    expect(lines.filter((line) => line.startsWith('would fetch'))).toHaveLength(2);
+    // ComfyUI, its pack, the Python archive and the packages
+    expect(lines.filter((line) => line.startsWith('would fetch'))).toHaveLength(4);
     expect(lines).toContain('would write it');
   });
 

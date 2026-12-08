@@ -282,13 +282,13 @@ describe('registerBridgeHandlers', () => {
       expect(await ipc.invoke(BRIDGE_CHANNELS.pickFolder, PAGE, 'gallery')).toBe('E:\\Gallery2');
       await ipc.invoke(BRIDGE_CHANNELS.pickFolder, PAGE, 'models');
       await ipc.invoke(BRIDGE_CHANNELS.pickFolder, PAGE, 'engine');
-      await ipc.invoke(BRIDGE_CHANNELS.pickFolder, PAGE, 'data');
+      await ipc.invoke(BRIDGE_CHANNELS.pickFolder, PAGE, 'root');
       const titles = words().dataFolderBox.folderTitles;
       expect(dialogs.picked.map((asked) => asked.title)).toEqual([
         titles.gallery,
         titles.models,
         titles.engine,
-        titles.data,
+        titles.root,
       ]);
     });
 
@@ -407,7 +407,6 @@ describe('exposeBridge', () => {
       'agent',
       'answerQuestion',
       'getAutostart',
-      'getDataFolder',
       'getWindowState',
       'getZoom',
       'look',
@@ -422,7 +421,6 @@ describe('exposeBridge', () => {
       'reveal',
       'setAutostart',
       'setCaptureGuard',
-      'setDataFolder',
       'setLook',
       'startDrag',
       'windowAction',

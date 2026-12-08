@@ -1,8 +1,8 @@
-// The settings entity: the settings query and the words of the settings rows that depend on the values: the LAN switch,
-// the password of other devices and the folder paths; `useSettingSwitch`, the logic of any switch that is one setting.
+// The settings entity: the settings query and the words of the settings rows that depend on the values: the LAN switch
+// and the password of other devices; `useSettingSwitch`, the logic of any switch that is one setting. A refused folder's
+// words are `shared/lib`'s (`pathReasonLine`), which every slice that names a folder reads.
 
 export { useFoldersStatus, useSettings } from './queries.ts';
-export { invalidFolderLine, pathReasonLine } from './path-wording.ts';
 export { lanDescription, useLanAskStore, useLanSwitch } from './lan-switch.ts';
 export { PASSWORD_WORDS, usePasswordOn, usePasswordSet } from './password-switch.ts';
 export { PROMPT_PLACES, usePromptsPick } from './prompts-pick.ts';

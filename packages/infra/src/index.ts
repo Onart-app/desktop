@@ -20,6 +20,7 @@ export type { EngineFlagNames } from './comfy/engine-flags.ts';
 export { COMFY_PREVIEW_ARGS } from './comfy/preview-args.ts';
 export type { PreviewMethod } from './comfy/preview-args.ts';
 export { makeComfySupervisor } from './engine/comfy-supervisor.ts';
+export { isComfyHomeName, rootOfHome } from './engine/comfy-home.ts';
 export { makeEngineRecordFile } from './engine/engine-record-file.ts';
 export {
   ENGINES_ROOT_RECORD_FILE,
@@ -36,22 +37,31 @@ export {
   clearEngineHome,
   chooseUvCache,
   comfyDownloadBytes,
+  devUvExe,
+  engineFolderLimits,
   installEngine,
   isWorkFolder,
   llamaDownloadBytes,
   lockSha256,
+  makeBuildTrash,
   makeCommandRunner,
   pruneOwnUvCache,
   readEnginePins,
   readNodeList,
   recordedPacksOf,
+  relocateBuild,
   removeEngineBuild,
+  removeWheels,
   syncResourcesAtStart,
+  sweepWheels,
   TORCH_BUILDS,
+  WHEELS_KEPT_MS,
+  wheelsFolderOf,
 } from './engine/install/index.ts';
 export type { EngineNodeList, InstallOptions, LlamaPin } from './engine/install/index.ts';
 export {
   buildLlamaAside,
+  carryLlama,
   isOurLlamaBuild,
   LLAMA_EXE,
   LLAMA_FOLDER,
@@ -70,12 +80,14 @@ export { makeWindowsNetworkProbe } from './network/windows-network.ts';
 export { makeFileRevealer } from './files/file-revealer.ts';
 export { writeAtomic } from './files/atomic-file.ts';
 export { emptyFolder } from './files/empty-folder.ts';
+export { OWNED_FOLDER_FILE, ownedFolder } from './files/owned-folder.ts';
 export { makeAreaPictures } from './files/area-pictures.ts';
 export { makeFrameFiles } from './files/frame-files.ts';
 export { makeTrashDisk } from './files/trash-disk.ts';
 export { makeGalleryFiles } from './files/gallery-files.ts';
 export { makeFolderDisk, makeMoveJournal } from './files/folder-move-files.ts';
 export { isFolderOccupied } from './files/folder-occupancy.ts';
+export { makeFolderFit } from './files/folder-fit.ts';
 export { probeFolder } from './files/folder-probe.ts';
 export { makeSessionFolders } from './files/session-folders.ts';
 export { makeSessionKey } from './files/session-key.ts';
@@ -101,7 +113,7 @@ export { makeHubImageFiles } from './hub/hub-images.ts';
 export { makeMaterialSource } from './material/material-source.ts';
 export { makeMaterialFiles } from './material/material-store.ts';
 export { GITHUB_API_BASE, makeGithubReleaseFeed } from './update/github-releases.ts';
-export { makeInstallerStore } from './update/installer-store.ts';
+export { makeInstallerStore, pruneInstallers } from './update/installer-store.ts';
 export { makeUpdateRecord, updatesFolderOf } from './update/update-record.ts';
 export { makeFolderOpener } from './loras/folder-opener.ts';
 export { makeLoraFiles } from './loras/lora-files.ts';
@@ -123,6 +135,7 @@ export { randomSeeds } from './ids/random-seeds.ts';
 export {
   MEMORY_DATABASE,
   openStudioDatabase,
+  STUDIO_DATABASE_FILE,
   STUDIO_MIGRATIONS_DIR,
 } from './sqlite/open-database.ts';
 export type { StudioDatabase } from './sqlite/open-database.ts';
@@ -133,6 +146,14 @@ export {
   writeGalleryFile,
 } from './transfer/gallery-file.ts';
 export type { Made, Progress } from './transfer/gallery-file.ts';
+export {
+  openReportDatabase,
+  previewReport,
+  readReportJobs,
+  reportFolderOf,
+  writeReport,
+} from './report/support-report.ts';
+export type { ReportSources } from './report/support-report.ts';
 export {
   addLibraries,
   countNewLibraries,
@@ -152,8 +173,6 @@ export type { SessionSlot } from './sqlite/session-database.ts';
 export { routeStores } from './sqlite/route-stores.ts';
 export { makeSplitStores } from './sqlite/split-stores.ts';
 export type { SplitStores } from './sqlite/split-stores.ts';
-export { inspectStudioDatabase } from './sqlite/inspect-database.ts';
-export type { DatabaseInspection } from './sqlite/inspect-database.ts';
 export { makeSqliteAgentCalls } from './sqlite/agent-call-store.ts';
 export { makeSqliteSpend } from './sqlite/spend-store.ts';
 export { makeSqliteEventBus } from './sqlite/sqlite-event-bus.ts';
@@ -227,3 +246,4 @@ export type { HelperWebOptions } from './helper-hub/web-client.ts';
 export type { HelperPictures } from './helper-hub/pictures.ts';
 export { makeSqliteHelperOrigins } from './sqlite/helper-origin-store.ts';
 export { makeTlsVault } from './tls/tls-vault.ts';
+export { isDnsName } from './tls/certificates.ts';

@@ -80,6 +80,11 @@ export interface RunningHelper {
   readonly chosen?: ChosenRestorer;
   /** The kind's default file with its size, as the catalog's row of it says: what a graph that names no helper loads. */
   readonly defaultFile?: { readonly file: string; readonly bytes: number };
+  /**
+   * The kind's default graph is no model a press runs, because the catalog crowns another one: with no pick and the crown not installed
+   * an engine that loads weights refuses the press, so no run would load a part and none is drawn as chosen.
+   */
+  readonly noDefault?: true;
 }
 
 /** The restorer a press chose: its file and runner, and its size when known (the part's size reads the estimate without it). */
@@ -104,6 +109,8 @@ export interface PartBuilders {
   noteModel(model: ModelId): void;
   /** The model a part was noted or chosen for (a held part the chosen set does not name still has its model). */
   modelOfKey(key: MemoryPartKey): ModelId | undefined;
+  /** The name a part was last described by (a helper by its catalog name): a held part no choice names now keeps it, never its loader's class. */
+  nameOfKey(key: MemoryPartKey): string | undefined;
   /**
    * A procedure's parts (`upscale-2048` and `upscale` share one, `cutout`) over the helper model the settings pick, named on the
    * engine of `model`; with no model chosen, on the engine of the first model the studio knows (a procedure is always in the chosen
@@ -284,7 +291,14 @@ interface BuilderState {
   readonly deps: PartBuilderDeps;
   readonly autoOf: (role: EnginePart['role']) => boolean;
   readonly modelOf: Map<MemoryPartKey, ModelId>;
+  readonly nameOf: Map<MemoryPartKey, string>;
 }
+
+/** Remembers each part's name by its key and returns the parts, so a later reading of the engine can name what no choice names. */
+const described = (state: BuilderState, parts: ChosenPart[]): ChosenPart[] => {
+  for (const part of parts) state.nameOf.set(part.spec.key, part.name);
+  return parts;
+};
 
 /** The LLM's size and where it came from: its measured VRAM delta, else the file-memory estimate. */
 const llmSizeOf = (measure: LlmMeasure | undefined): Pick<ChosenPart, 'sizeMb' | 'sizeFrom'> => {
@@ -364,21 +378,34 @@ const chosenPartsOf = (state: BuilderState, model: ModelId): ChosenPart[] => {
     deps.settings.config(),
   );
   const cpuAllowed = encoderMayRunOnCpu(adapter.manifest, variants[TEXT_ENCODER_ROLE]);
-  return parts.map((spec) => {
-    const fileMb = fileSizeOf(adapter.manifest, spec.file, variants);
-    const onCpu = !onGpuEngine || (spec.role === TEXT_ENCODER_ROLE && cpuEncoder);
-    return {
-      spec,
-      name: nameOf(adapter.manifest.label, spec),
-      models: [model],
-      device: onCpu ? 'cpu' : 'gpu',
-      ...processorFactsOf(deps, model, spec, { cpuAllowed, onCpu }),
-      sizeMb: fileMb ?? null,
-      sizeFrom: fileMb === undefined ? 'estimate' : 'file',
-      auto: state.autoOf(spec.role),
-    };
-  });
+  return described(
+    state,
+    parts.map((spec) => {
+      const fileMb = fileSizeOf(adapter.manifest, spec.file, variants);
+      const onCpu = !onGpuEngine || (spec.role === TEXT_ENCODER_ROLE && cpuEncoder);
+      return {
+        spec,
+        name: nameOf(adapter.manifest.label, spec),
+        models: [model],
+        device: onCpu ? 'cpu' : 'gpu',
+        ...processorFactsOf(deps, model, spec, { cpuAllowed, onCpu }),
+        sizeMb: fileMb ?? null,
+        sizeFrom: fileMb === undefined ? 'estimate' : 'file',
+        auto: state.autoOf(spec.role),
+      };
+    }),
+  );
 };
+
+/**
+ * Whether a press over `pick` runs nothing: an engine that loads weights refuses a press over no model when the kind's default is no model
+ * it runs, so no run loads a part and none is drawn as chosen.
+ */
+const pressRunsNothing = (
+  entry: { readonly usesGpu: boolean } | undefined,
+  pick: ChosenRestorer | undefined,
+  running: RunningHelper | undefined,
+): boolean => pick === undefined && entry?.usesGpu === true && running?.noDefault === true;
 
 /**
  * A procedure's parts (`upscale-2048` and `upscale` share one, `cutout`, `restore`), named on the engine of `model` over the helper model the
@@ -397,6 +424,9 @@ const procedurePartsOf = (
   const held = heldKindOf(kind);
   const pick = helper ?? heldHelperOf(deps, held);
   const entry = deps.setup.registry.get(adapter.manifest.engine);
+  const heldKind = kindOfTarget(held);
+  const running = heldKind === undefined ? undefined : deps.running(heldKind);
+  if (pressRunsNothing(entry, pick, running)) return [];
   const job: EnginePostJob = {
     jobId: JobIdSchema.parse('job_0000000000'),
     kind: held,
@@ -413,25 +443,26 @@ const procedurePartsOf = (
           },
         }),
   };
-  const heldKind = kindOfTarget(held);
   // a kind with no default has no part until a helper is picked or pressed: the engine may name none
-  const noDefault = heldKind !== undefined && HELPER_KINDS_WITHOUT_DEFAULT.includes(heldKind);
+  const withoutDefault = heldKind !== undefined && HELPER_KINDS_WITHOUT_DEFAULT.includes(heldKind);
   const parts = deps.bridge.noteParts(
     adapter.manifest.engine,
-    probedParts(entry, job, noDefault && pick === undefined),
+    probedParts(entry, job, withoutDefault && pick === undefined),
   );
-  const running = heldKind === undefined ? undefined : deps.running(heldKind);
   const factsOf = procedureFactsOf({ pick, carried: helper, running, parts });
   // a part rests on the processor when its loader's row says so (it has no patcher a hold could place) or its engine runs off the GPU
-  return parts.map((spec) => ({
-    spec,
-    models: [],
-    device: entry?.usesGpu === false || restsOnCpu(spec.class) ? 'cpu' : 'gpu',
-    ...factsOf(spec),
-    // the parts a procedure names follow the aux «Автоматично», whatever their loader's role: the one fact every reader of the switch reads
-    loadType: PROCEDURE_LOAD_TYPE,
-    auto: memorySettingsOf(deps.settings.config()).autoLoad[PROCEDURE_LOAD_TYPE],
-  }));
+  return described(
+    state,
+    parts.map((spec) => ({
+      spec,
+      models: [],
+      device: entry?.usesGpu === false || restsOnCpu(spec.class) ? 'cpu' : 'gpu',
+      ...factsOf(spec),
+      // the parts a procedure names follow the aux «Автоматично», whatever their loader's role: the one fact every reader of the switch reads
+      loadType: PROCEDURE_LOAD_TYPE,
+      auto: memorySettingsOf(deps.settings.config()).autoLoad[PROCEDURE_LOAD_TYPE],
+    })),
+  );
 };
 
 /** Notes one model's parts and its procedures' on its engine (see `PartBuilders.noteModel`). */
@@ -452,7 +483,7 @@ const noteModelOf = (state: BuilderState, model: ModelId): void => {
 export const makePartBuilders = (deps: PartBuilderDeps): PartBuilders => {
   const autoOf = (role: EnginePart['role']): boolean =>
     memorySettingsOf(deps.settings.config()).autoLoad[loadTypeOf(role)];
-  const state: BuilderState = { deps, autoOf, modelOf: new Map() };
+  const state: BuilderState = { deps, autoOf, modelOf: new Map(), nameOf: new Map() };
   return {
     chosenOf: (model) => chosenPartsOf(state, model),
     llmChosen: () => llmPartOf(deps),
@@ -464,6 +495,7 @@ export const makePartBuilders = (deps: PartBuilderDeps): PartBuilders => {
       }
     },
     modelOfKey: (key) => state.modelOf.get(key),
+    nameOfKey: (key) => state.nameOf.get(key),
     postProcessParts: (kind, model, helper) => procedurePartsOf(state, kind, model, helper),
   };
 };

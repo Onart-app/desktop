@@ -29,14 +29,8 @@ import { ANONYMOUS_FOLDER } from '@onart/core';
 import { makeSampleImage } from '@onart/infra/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import {
-  collect,
-  DOORS,
-  LEAD_DOORS,
-  STATELESS_PROCEDURES,
-  submission,
-  unknownTwin,
-} from './testing/agent-doors.ts';
+import { collect, DOORS, LEAD_DOORS, submission, unknownTwin } from './testing/agent-doors.ts';
+import { STATELESS_PROCEDURES } from './testing/agent-doors-stateless.ts';
 import { loadLlm } from './testing/llm-load.ts';
 import { startLlm, useLlmWorld } from './testing/llm-world.ts';
 import { waitFor } from '@onart/contracts/testing';

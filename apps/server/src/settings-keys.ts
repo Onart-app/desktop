@@ -5,7 +5,7 @@ import type { SettingKey } from '@onart/contracts';
 const isSettingKey = (key: string): key is SettingKey =>
   (SETTING_KEYS as readonly string[]).includes(key);
 
-/** The sub-sections whose keys are named one by one: `llm.local` is `llm.local.active` and `llm.local.models`, `agent.mcp` is `enabled` and `port`, `agent.maintenance` its switch and message, `memory.autoLoad` its three switches, `memory.groupWhere` its three places. */
+/** The sub-sections whose keys are named one by one: `llm.local` is `llm.local.active`, `llm.local.models` and `llm.local.quants`, `agent.mcp` is `enabled` and `port`, `agent.maintenance` its switch and message, `memory.autoLoad` its three switches, `memory.groupWhere` its three places. */
 const NESTED_SECTIONS: ReadonlySet<string> = new Set([
   'llm.local',
   'agent.mcp',

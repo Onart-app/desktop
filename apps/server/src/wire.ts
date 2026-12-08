@@ -37,10 +37,12 @@ import { openStores } from './stores.ts';
 import { buildStorage } from './storage.ts';
 import { buildUpdate } from './update.ts';
 import { buildTransfer } from './transfer.ts';
+import { buildReport } from './report.ts';
 
 import type { StorageDoors } from './storage.ts';
 import type { UpdateDoors } from './update.ts';
 import type { TransferDeps } from './transfer.ts';
+import type { ReportDeps } from './report.ts';
 import type { HardwareDoor } from './hardware.ts';
 import type { TemplateDoor } from './template-catalog.ts';
 import type { StudioProcesses } from './memory-processes.ts';
@@ -167,9 +169,7 @@ export interface WireContext {
   /** `https.status`: the https door, the root's fingerprint and the check runs. */
   https: HttpsRoutes['https'];
   shutdown: (reason?: ShutdownReason) => ShutdownResult;
-  /** Serves another data folder in this process (`createApp`'s `switchFolder`); `system.switchDataFolder` calls it after its checks. */
-  switchDataFolder: (dataDir: string) => Promise<StudioConfig>;
-  /** Aborted by `stop()` or by a switch of the data folder: open event streams end. */
+  /** Aborted by `stop()`: open event streams end. */
   stopping: AbortSignal;
   /** The door that keeps new work out of a studio an update is about to stop: the router's submits pass it and the update's act closes it. */
   updating: UpdateGate;
@@ -400,15 +400,13 @@ const outsideDoors = (
   material: context.material,
 });
 
-/** What the router is told of the studio's own life: how to stop it, how to move it to another data folder, and when its streams end. */
+/** What the router is told of the studio's own life: how to stop it and when its streams end. */
 const lifecycleOf = ({
   shutdown,
-  switchDataFolder,
   stopping,
   updating,
-}: Pick<WireContext, 'shutdown' | 'switchDataFolder' | 'stopping' | 'updating'>) => ({
+}: Pick<WireContext, 'shutdown' | 'stopping' | 'updating'>) => ({
   shutdown,
-  switchDataFolder,
   stopping,
   updating,
 });
@@ -416,7 +414,7 @@ const lifecycleOf = ({
 /** What the transfer to another PC is built over, out of the wiring's own parts. */
 type TransferWiring = Pick<WireContext, 'database' | 'config' | 'layout' | 'stopping'> &
   Pick<TransferDeps, 'settings' | 'bus' | 'log'> & {
-    readonly router: Pick<TransferDeps, 'galleryMove'>;
+    readonly router: Pick<TransferDeps, 'galleryMove'> & ReportDeps['router'];
   };
 
 /** The `transfer` group: the settings and a gallery written for another PC and read from one. */
@@ -435,8 +433,8 @@ const transferDoor = (deps: TransferWiring) =>
 
 /**
  * The doors that work in the background from the start: the disk usage, counted from here on, whose acts delete only through
- * the guarded purge, and the release check, at start, daily and on demand, whose answer is a status, never a fault; and the transfer,
- * whose gallery acts run as jobs of their own.
+ * the guarded purge, and the release check, at start, daily and on demand, whose answer is a status, never a fault; the transfer,
+ * whose gallery acts run as jobs of their own; and the support report, an act of its own.
  */
 const backgroundDoors = (
   deps: Parameters<typeof buildStorage>[0] & Parameters<typeof buildUpdate>[0] & TransferWiring,
@@ -446,7 +444,7 @@ const backgroundDoors = (
   return {
     storage,
     update,
-    routes: { ...storage.routes, ...update.routes, ...transferDoor(deps) },
+    routes: { ...storage.routes, ...update.routes, ...transferDoor(deps), ...buildReport(deps) },
   };
 };
 

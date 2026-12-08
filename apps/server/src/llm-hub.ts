@@ -132,12 +132,14 @@ const makeLlmQueue = ({
   log,
 }: Pick<LlmHubContext, 'chain' | 'llm' | 'log'> & {
   bus: Pick<EventBus, 'publish'>;
-}): DownloadQueue<LlmMeta> =>
-  new DownloadQueue<LlmMeta>({
+}): DownloadQueue<LlmMeta> => {
+  const queue: DownloadQueue<LlmMeta> = new DownloadQueue<LlmMeta>({
     run: chain.run,
     nextOrder: chain.next,
     log,
     what: 'GGUF',
+    // a repo's files are one download, whatever quant: its row, «Завантаження» and the top bar say one figure for it
+    ownerOf: (meta) => meta.repo,
     onDownloaded: ({ meta }) => {
       try {
         if (meta.swapped?.sha256 !== undefined) {
@@ -168,6 +170,7 @@ const makeLlmQueue = ({
         total: entry.total,
         percent: entry.percent,
         ...(error === undefined ? {} : { error }),
+        run: queue.runOf(entry),
       };
       bus.publish({ type: 'llm.download', data });
       if (state === 'downloaded') {
@@ -175,6 +178,8 @@ const makeLlmQueue = ({
       }
     },
   });
+  return queue;
+};
 
 /** The files of a plan that are to be fetched, as queue files: the model first, then its projector. */
 const queueFiles = (

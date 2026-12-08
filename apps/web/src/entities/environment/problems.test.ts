@@ -27,9 +27,36 @@ describe('startFailureOf', () => {
     [{ kind: 'space', drive: 'E:', needGb: 4 }, 'free-space'],
     [{ kind: 'place' }, 'other-folder'],
     [{ kind: 'resources' }, 'reinstall-app'],
+    [{ kind: 'long', path: 'F:\\Studio\\comfy-v1', max: 100 }, 'other-folder'],
+    [{ kind: 'folder', path: 'F:\\Studio\\comfy-v1', reason: 'drive-root' }, 'other-folder'],
   ] as const)('names the way out of %j: %s', (problem, way) => {
     expect(startFailureOf(refusal([problem]))).toMatchObject({ kind: 'refused', way });
   });
+
+  const path = 'F:\\Studio\\comfy-v1';
+  const at = 'F:\\Studio\\models';
+  const folderWords = () => w().web.entities.settings.path;
+  it.each([
+    ['holds', 'models', () => folderWords().holds.models],
+    ['inside', 'gallery', () => folderWords().inside.gallery],
+    ['drive-root', undefined, () => folderWords().plain['drive-root']],
+    ['not-a-folder', undefined, () => folderWords().plain['not-a-folder']],
+    ['not-local', undefined, () => folderWords().plain['not-local']],
+    ['no-drive', undefined, () => folderWords().noDrive('F')],
+    ['system-drive', undefined, () => folderWords().systemDrive('F')],
+  ] as const)(
+    'words a refused engine folder (%s) from the trees, naming the folders',
+    (reason, what, why) => {
+      const problems = w().web.entities.environment.problems;
+      const named = what === undefined ? {} : { what, at };
+      const { lines } = startFailureOf(refusal([{ kind: 'folder', path, reason, ...named }])) as {
+        lines: string[];
+      };
+      expect(lines).toEqual([
+        what === undefined ? problems.folder(path, why()) : problems.folderAt(path, why(), at),
+      ]);
+    },
+  );
 
   it('reads CONFLICT as a conflict', () => {
     expect(startFailureOf(refusal(undefined, 'CONFLICT'))).toEqual({ kind: 'conflict' });

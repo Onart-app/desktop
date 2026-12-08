@@ -27,11 +27,18 @@ describe('patchDownloads', () => {
         received: 500,
         total: 1000,
         percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
       },
     });
 
     expect(queryClient.getQueryData<ActiveDownloads>(key)?.downloads).toEqual([
-      { ...row, state: 'downloading', received: 500, percent: 50 },
+      {
+        ...row,
+        state: 'downloading',
+        received: 500,
+        percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
+      },
     ]);
   });
 });
@@ -53,11 +60,18 @@ describe('patchDownloads naming a helper file', () => {
         received: 500,
         total: 1000,
         percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
       },
     });
 
     expect(queryClient.getQueryData<ActiveDownloads>(key)?.downloads).toEqual([
-      { ...row, state: 'downloading', received: 500, percent: 50 },
+      {
+        ...row,
+        state: 'downloading',
+        received: 500,
+        percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
+      },
     ]);
   });
 });
@@ -83,6 +97,7 @@ describe('patchDownloads reading what ended', () => {
         received: 0,
         total: 1000,
         percent: 0,
+        run: { received: 0, total: 1000, percent: 0 },
       },
     });
 
@@ -124,6 +139,7 @@ describe('patchDownloads reading what ended', () => {
         received: 0,
         total: 1000,
         percent: 0,
+        run: { received: 0, total: 1000, percent: 0 },
       },
     });
 
@@ -155,6 +171,7 @@ describe('patchDownloads reading what ended', () => {
         received: 1000,
         total: 1000,
         percent: 100,
+        run: { received: 1000, total: 1000, percent: 100 },
       },
     };
 
@@ -185,13 +202,27 @@ describe('patchDownloads over a helper model', () => {
       received: number,
     ): DownloadFeed => ({
       catalog: 'helpers',
-      event: { id: row.id, name: row.name, state, received, total: 1000, percent: received / 10 },
+      event: {
+        id: row.id,
+        name: row.name,
+        state,
+        received,
+        total: 1000,
+        percent: received / 10,
+        run: { received, total: 1000, percent: received / 10 },
+      },
     });
 
     patchDownloads(queryClient, orpc, feed('queued', 0));
     patchDownloads(queryClient, orpc, feed('downloading', 500));
     expect(queryClient.getQueryData<ActiveDownloads>(key)?.downloads).toEqual([
-      { ...row, state: 'downloading', received: 500, percent: 50 },
+      {
+        ...row,
+        state: 'downloading',
+        received: 500,
+        percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
+      },
     ]);
 
     patchDownloads(queryClient, orpc, feed('downloaded', 1000));

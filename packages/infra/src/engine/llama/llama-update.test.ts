@@ -7,6 +7,7 @@ import { AppError } from '@onart/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { VC_RUNTIME_FILES } from '../install/vc-runtime.ts';
+import { makeDirectActFiles } from '../../models/direct-act-files.ts';
 import { makeZip } from '../../template-catalog/make-zip.ts';
 import { makeFakeLlamaRelease } from './fake-llama-release.ts';
 import {
@@ -41,6 +42,10 @@ const probe: LlamaProbe = async (exe) => ({
   options: true,
 });
 
+/** The file source over the fake release: the chain's own downloader, with no retry. */
+const filesOver = (fetcher: typeof fetch) =>
+  makeDirectActFiles({ fetch: fetcher, maxAttempts: 1, retryBaseMs: 1 });
+
 const build = (
   options: {
     signal?: AbortSignal;
@@ -57,10 +62,10 @@ const build = (
     enginesDir: dir,
     pin: fake.pin,
     inUse: 11620,
-    fetch: (input, init) => {
+    files: filesOver((input, init) => {
       options.onRequest?.();
       return fake.fetch(input, init);
-    },
+    }),
     probe: options.probeOf ?? probe,
     signal: options.signal,
     vcDir: options.vcDir,
@@ -116,7 +121,7 @@ describe('building the pinned llama.cpp beside the folder in use', () => {
       enginesDir: dir,
       pin: fake.pin,
       inUse: 11620,
-      fetch: fake.fetch,
+      files: filesOver(fake.fetch),
       probe,
       noteEveryBytes: 1,
       onStep: (event) => steps.push(event),
@@ -161,7 +166,7 @@ describe('building the pinned llama.cpp beside the folder in use', () => {
       enginesDir: dir,
       pin: fake.pin,
       inUse: 12327,
-      fetch: fake.fetch,
+      files: filesOver(fake.fetch),
       probe,
       onStep: () => undefined,
     });

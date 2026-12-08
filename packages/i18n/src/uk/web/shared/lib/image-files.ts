@@ -8,6 +8,8 @@ export const imageFiles = {
     'too-large': 'Завеликий файл',
     unreadable: 'Файл пошкоджено',
   },
+  /** One refused file: its name, then why (`reason` is a `miss` text). */
+  missNamed: (name: string, reason: string): string => `${name}: ${reason}`,
   /** «3 файли відхилено»: several files missed for different reasons. */
   rejected: (n: number): string =>
     `${String(n)} ${count('uk', n, { one: 'файл', few: 'файли', many: 'файлів' })} відхилено`,

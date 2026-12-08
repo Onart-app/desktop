@@ -1,5 +1,5 @@
 import { HUB_PAGE } from '@onart/contracts';
-import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
+import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/vue-query';
 import { computed, toValue } from 'vue';
 
 import { useStudioApi } from '../../shared/api/index.ts';
@@ -8,10 +8,16 @@ import type { HubSort } from './hub-view.ts';
 import type { Filters } from '@onart/contracts';
 import type { MaybeRefOrGetter } from 'vue';
 
-/** Where the studio's llama-server stands (`llm.server`); `app/event-cache.ts` writes every `llm.server` event into it. */
-export function useLlmServer() {
+/**
+ * Where the studio's llama-server stands (`llm.server`); `app/event-cache.ts` writes every `llm.server` event into it. A reader that needs it only
+ * at times passes `enabled`: nothing is asked while it is false.
+ */
+export function useLlmServer(enabled: MaybeRefOrGetter<boolean> = true) {
   const { orpc } = useStudioApi();
-  return useQuery(orpc.llm.server.queryOptions());
+  return useQuery({
+    ...orpc.llm.server.queryOptions(),
+    enabled: computed(() => toValue(enabled)),
+  });
 }
 
 /** The models on this PC (`llm.installed`): refetched on `settings.changed` and on `llm.hub` `installed`. */
@@ -121,18 +127,42 @@ export function useLlmHubDetail(repo: MaybeRefOrGetter<string | null>) {
   );
 }
 
+/** How long an assistant server's check holds before a reader asks again. */
+const LLM_CHECK_STALE_MS = 10_000;
+
+/** The query of one assistant server's check (`settings.testLlm` of that server; `undefined`, the server in use), under its own key. */
+const llmCheckQuery = (
+  client: ReturnType<typeof useStudioApi>['client'],
+  server: string | undefined,
+) => ({
+  queryKey: ['llm-check', server ?? null] as const,
+  queryFn: () => client.settings.testLlm(server === undefined ? undefined : { server }),
+  staleTime: LLM_CHECK_STALE_MS,
+  retry: false,
+});
+
 /**
- * The connection check of «Інший сервер» (`settings.testLlm`): its own query under a plain key, so a model pick (`settings.changed`)
- * does not repeat it. It is refetched by whoever watches the address and the key (`widgets/c-settings-llm`) and by the button; an
- * answer under 10 s old is not asked for again when the card opens.
+ * The connection check of «Інший сервер» (`settings.testLlm`): its own query under a plain key and the id of the server in use (`server`), so a
+ * model pick (`settings.changed`) does not repeat it and a server chosen in its place is asked at once. It is refetched by whoever watches the
+ * address and the key (`widgets/c-settings-cloud`) and by the button; an answer under 10 s old is not asked for again when the card opens.
  */
-export function useLlmCheck(enabled: MaybeRefOrGetter<boolean>) {
+export function useLlmCheck(
+  enabled: MaybeRefOrGetter<boolean>,
+  server?: MaybeRefOrGetter<string | undefined>,
+) {
   const { client } = useStudioApi();
-  return useQuery({
-    queryKey: ['llm-check'],
-    queryFn: () => client.settings.testLlm(),
-    staleTime: 10_000,
-    retry: false,
-    enabled: computed(() => toValue(enabled)),
+  return useQuery(
+    computed(() => ({
+      ...llmCheckQuery(client, toValue(server)),
+      enabled: toValue(enabled),
+    })),
+  );
+}
+
+/** The checks of the assistant's servers `ids`, one query each under the key {@link useLlmCheck} shares for the server in use. */
+export function useLlmServerChecks(ids: MaybeRefOrGetter<readonly string[]>) {
+  const { client } = useStudioApi();
+  return useQueries({
+    queries: computed(() => toValue(ids).map((id) => llmCheckQuery(client, id))),
   });
 }

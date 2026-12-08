@@ -4,8 +4,6 @@ import { join } from 'node:path';
 import { parseStudioRecord } from '@onart/contracts';
 import { writeAtomic } from '@onart/infra';
 
-import { startLockFile } from './start-lock.ts';
-
 import type { RecordStore, StudioRecord } from './ports.ts';
 
 /**
@@ -31,38 +29,6 @@ export const pidFileStore = (dataDir: string): RecordStore => {
     },
     remove: async () => {
       await rm(file, { force: true });
-    },
-  };
-};
-
-/** The two halves of the run record's move between data folders (see {@link movingRunRecord}). */
-export interface RunRecordMove {
-  /** Takes this process's record and the start lock out of the folder the studio leaves; another process's record stays. */
-  release: (dataDir: string) => Promise<void>;
-  /** Writes the record `release` took into the folder the studio serves now, naming the `port` it listens on now; nothing when there was none. */
-  claim: (dataDir: string, port: number) => Promise<void>;
-}
-
-/**
- * The studio's run record follows the data folder it serves, so `studio down` and `status` of either folder find the truth: the
- * old folder no longer names a live studio, the new one does (same process, same port).
- */
-export const movingRunRecord = (pid: number = process.pid): RunRecordMove => {
-  let held: StudioRecord | undefined;
-  return {
-    release: async (dataDir) => {
-      const store = pidFileStore(dataDir);
-      const record = await store.read();
-      held = record?.pid === pid ? record : undefined;
-      if (held !== undefined) {
-        await store.remove();
-      }
-      await rm(startLockFile(dataDir), { force: true });
-    },
-    claim: async (dataDir, port) => {
-      if (held !== undefined) {
-        await pidFileStore(dataDir).write({ ...held, port });
-      }
     },
   };
 };

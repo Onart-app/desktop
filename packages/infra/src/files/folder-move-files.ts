@@ -1,10 +1,11 @@
-import { readdir, rmdir, unlink } from 'node:fs/promises';
+import { readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { FolderMoveKindSchema } from '@onart/contracts';
 import { z } from 'zod';
 
 import { makeJsonRecordFile } from '../engine/json-record-file.ts';
+import { OWNED_FOLDER_FILE, rmdirOwned } from './owned-folder.ts';
 
 import type { FolderDisk, MoveJournal } from '@onart/core';
 
@@ -25,7 +26,10 @@ export const makeMoveJournal = (file: string): MoveJournal =>
 const codeOf = (error: unknown): string | undefined =>
   error instanceof Error && 'code' in error ? String(error.code) : undefined;
 
-/** Removes `folder` and the folders below it that hold no file, bottom up; a folder with a file in it stays. */
+/**
+ * Removes `folder` and the folders below it that hold no file, bottom up; a folder with a file in it stays. The marker of a folder
+ * Onart made is no file: a folder that holds only it goes with it.
+ */
 const pruneFolders = async (folder: string): Promise<boolean> => {
   const entries = await readdir(folder, { withFileTypes: true }).catch(() => undefined);
   if (entries === undefined) {
@@ -34,12 +38,12 @@ const pruneFolders = async (folder: string): Promise<boolean> => {
   let empty = true;
   for (const entry of entries) {
     const gone = entry.isDirectory() && (await pruneFolders(join(folder, entry.name)));
-    empty = empty && gone;
+    empty = empty && (gone || (entry.isFile() && entry.name === OWNED_FOLDER_FILE));
   }
   if (!empty) {
     return false;
   }
-  await rmdir(folder);
+  await rmdirOwned(folder);
   return true;
 };
 
@@ -56,8 +60,8 @@ export const makeFolderDisk = (): FolderDisk => ({
     await pruneFolders(root);
   },
   removeFolder: async (folder) => {
-    await rmdir(folder).catch((error: unknown) => {
-      // a folder that holds anything, or is gone already, stays as it is
+    await rmdirOwned(folder).catch((error: unknown) => {
+      // a folder that holds anything but its marker, or is gone already, stays as it is
       if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(codeOf(error) ?? '')) {
         throw error;
       }

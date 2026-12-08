@@ -26,6 +26,14 @@ useEnvironmentHarness();
 /** What the studio reports for ComfyUI's download in these tests: «4,1GB» on the button. */
 const SIZE = Math.round(4.1 * 1024 ** 3);
 
+/** The studio's status as it stands, with llama.cpp not downloaded beside it (the fake's install event carries none). */
+const withLlama = (studio: EnvironmentStudio): void => {
+  studio.setEnvironment({
+    ...studio.environment,
+    llama: { state: 'not-supplied', pinned: 12327 },
+  });
+};
+
 /** The section, open on `status` (or on `studio`, which stands at it). */
 const open = (
   status: EnvironmentStatus,
@@ -54,6 +62,49 @@ describe('the actions', () => {
     expect(find('[data-testid="engine-latest"]')).not.toBeNull();
     expect(find('[data-testid="env-action"]')).toBeNull();
     expect(toasts()).toEqual([]);
+  });
+
+  it('a download pressed while the other engine installs says at once that it waits, and starts after that run ends', async () => {
+    const m = await open({ state: 'not-installed' });
+    click(action());
+    await inState('installing');
+    withLlama(m.studio);
+    await until(() => {
+      expect(find('[data-testid="llama-action"]')).not.toBeNull();
+    });
+    click(onPage('[data-testid="llama-action"]'));
+    await until(() => {
+      expect(text('[data-testid="engine-row-llama"]')).toContain(
+        w().web.entities.environment.waiting,
+      );
+    });
+    expect(find('[data-testid="llama-action"]')).toBeNull();
+    expect(m.studio.calls).toEqual(['install']);
+    m.studio.finish();
+    await until(() => {
+      expect(m.studio.calls).toEqual(['install', 'install']);
+    });
+  });
+
+  it('«Зупинити» on a waiting row takes it out of the line: nothing starts after the other run', async () => {
+    const m = await open({ state: 'not-installed' });
+    click(action());
+    await inState('installing');
+    withLlama(m.studio);
+    await until(() => {
+      expect(find('[data-testid="llama-action"]')).not.toBeNull();
+    });
+    click(onPage('[data-testid="llama-action"]'));
+    await until(() => {
+      expect(find('[data-testid="llama-stop"]')).not.toBeNull();
+    });
+    click(onPage('[data-testid="llama-stop"]'));
+    await until(() => {
+      expect(find('[data-testid="llama-action"]')).not.toBeNull();
+    });
+    m.studio.finish();
+    await inState('installed');
+    expect(m.studio.calls).toEqual(['install']);
   });
 
   it('stops an install with an undo that installs again', async () => {

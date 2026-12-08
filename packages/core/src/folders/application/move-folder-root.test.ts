@@ -28,6 +28,28 @@ describe('folders.move: the Onart folder', () => {
     expect(t.journal.entry).toBeUndefined();
   });
 
+  it('with no engine installed the engine clear is nothing to do: the journal ends and the stayed count is the real one', async () => {
+    const t = world();
+    t.state.engineHeld = false;
+    t.state.engineClear = 'not-installed';
+    await t.folders.move(MOVE);
+    await settle();
+
+    expect(t.folders.status()).toMatchObject({ state: 'done', kind: 'root', stayed: 0 });
+    expect(t.journal.entry).toBeUndefined();
+    expect(t.failures).toEqual([]);
+  });
+
+  it('a clear of the engine home that really fails leaves the journal and does not tell the stayed count', async () => {
+    const t = world();
+    t.state.engineClear = 'fails';
+    await t.folders.move(MOVE);
+    await settle();
+
+    expect(t.journal.entry).toMatchObject({ kind: 'root', phase: 'switched' });
+    expect(t.failures).toHaveLength(1);
+  });
+
   it('tells what a move would carry while ComfyUI is not installed: the models alone, never an unknown', async () => {
     const t = world();
     const withEngine = await t.folders.room({ kind: 'root', to: 'F:\\Studio' });
@@ -35,6 +57,25 @@ describe('folders.move: the Onart folder', () => {
     const without = await t.folders.room({ kind: 'root', to: 'F:\\Studio' });
     expect(without.bytes).not.toBeNull();
     expect((withEngine.bytes ?? 0) - (without.bytes ?? 0)).toBeGreaterThan(0);
+  });
+
+  it('says why a folder cannot take the models and the engines: the folder rules first, then the folder itself, nothing when it can', async () => {
+    const t = world();
+    expect((await t.folders.room({ kind: 'root', to: 'F:\\Studio' })).refusal).toBeUndefined();
+
+    t.state.fit = { kind: 'not-writable' };
+    expect((await t.folders.room({ kind: 'root', to: 'F:\\Studio' })).refusal).toEqual({
+      kind: 'not-writable',
+    });
+
+    t.state.ruleRefusal = { message: 'inside', reason: 'inside', what: 'models' };
+    expect((await t.folders.room({ kind: 'root', to: 'F:\\Studio' })).refusal).toEqual({
+      kind: 'rule',
+      reason: 'inside',
+      what: 'models',
+    });
+    // the other kinds carry no verdict
+    expect((await t.folders.room({ kind: 'models', to: 'F:\\Models' })).refusal).toBeUndefined();
   });
 
   it('a stop while the engine is rebuilt leaves both in the old folders, in use, with every old file', async () => {

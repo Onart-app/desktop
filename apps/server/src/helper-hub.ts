@@ -136,8 +136,6 @@ interface HelperMeta {
   readonly name: string;
   /** The folder it is written under, relative to the root. */
   readonly folder: string;
-  /** The size of every file of the press this file is queued with: the row's progress is the sum over them. */
-  readonly rowBytes: number;
   /** What to store when the file has landed; its `sha256` is the one the downloader read. */
   readonly origin: Omit<HelperOrigin, 'sha256'>;
 }
@@ -148,8 +146,8 @@ const helperKey = (id: HelperId, role: string): string => `helper\u0000${id}\u00
 type HelperQueue = DownloadQueue<HelperMeta>;
 
 /**
- * Where a row's download stands, its files taken as one: the files on the queue and the ones that landed make `rowBytes`, so the
- * progress is the sum of the files' (a single file reports its own). `undefined` when no file of the row is on the queue.
+ * Where a row's download stands, its files taken as one: the queue's `run` of the row (its files are one owner). `undefined` when no
+ * file of the row is on the queue.
  */
 const rowProgress = (queue: HelperQueue, id: HelperId) => {
   const files = queue.entries().filter((entry) => entry.meta.id === id);
@@ -157,17 +155,14 @@ const rowProgress = (queue: HelperQueue, id: HelperId) => {
   if (first === undefined) {
     return undefined;
   }
-  const alone = files.length === 1 && first.meta.rowBytes === first.total;
-  const left = files.reduce((sum, entry) => sum + entry.total - entry.received, 0);
-  const total = first.meta.rowBytes;
-  const received = alone ? first.received : total - left;
-  const running = alone ? first.state === 'downloading' : received > 0;
+  // the queue's own figure of the row (its files are one owner): no second sum here
+  const run = queue.runOf(first);
+  const running = run.received > 0 || files.some((entry) => entry.state === 'downloading');
   return {
     first,
     state: running ? ('downloading' as const) : ('queued' as const),
-    received,
-    total,
-    percent: alone ? first.percent : Math.floor((received * 100) / total),
+    ...run,
+    run,
   };
 };
 
@@ -205,6 +200,7 @@ const activeOf = (queue: HelperQueue): OrderedDownload[] =>
               received: row.received,
               total: row.total,
               percent: row.percent,
+              run: row.run,
             },
           },
         ];
@@ -251,6 +247,8 @@ const makeHelperQueue = (
     nextOrder: chain.next,
     log,
     what: 'helper model',
+    // a row's files are one download: its row and «Завантаження» say the queue's one figure for it
+    ownerOf: (meta) => meta.id,
     onDownloaded: (entry, outcome) => {
       const { origin, id } = entry.meta;
       try {
@@ -268,15 +266,15 @@ const makeHelperQueue = (
       const row = rowProgress(queue, id);
       // a file that landed while another of its row is still on the queue is progress, the row's end is its last file's
       const rowState = state === 'downloaded' && row !== undefined ? 'downloading' : state;
+      // the row's figure is the queue's run over its files, also once the last one has left the queue
+      const run = row?.run ?? queue.runOf(entry);
       const data: HelperDownloadEvent = {
         id,
         name: entry.meta.name,
         state: rowState,
-        received:
-          rowState === 'downloaded' ? entry.meta.rowBytes : (row?.received ?? entry.received),
-        total: entry.meta.rowBytes,
-        percent: rowState === 'downloaded' ? 100 : (row?.percent ?? entry.percent),
+        ...run,
         ...(error === undefined ? {} : { error }),
+        run,
       };
       bus.publish({ type: 'helpers.download', data });
       if (rowState === 'downloaded') {
@@ -316,7 +314,6 @@ async function downloadHelper(
   );
   // From here on nothing awaits until the files are queued, so two calls never queue them twice.
   refuseWhenStopping(queue);
-  const rowBytes = files.reduce((sum, { source }) => sum + source.bytes, 0);
   queue.enqueue(
     files.map(({ role, source, origin }) => ({
       key: helperKey(id, role),
@@ -325,7 +322,6 @@ async function downloadHelper(
         title: planned.row.name,
         name: origin.file,
         folder: source.folder,
-        rowBytes,
         origin,
       },
       source,
@@ -355,6 +351,7 @@ export function buildHelperHub(context: HelperHubContext): HelperHubRoutes {
   const folders = makeHelperFolders({ roots, hashes: () => hashes.load() });
   const catalog = makeHelperCatalog({
     sources: sourcesOf(context, cacheDir),
+    refreshPauseMs: hub.retryMs,
     seed: overrides.seed ?? HELPER_SEED,
     folders,
     thumbs: context.thumbs,

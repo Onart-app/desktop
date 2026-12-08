@@ -191,6 +191,15 @@ function useDeadSearchKey(open: () => boolean): void {
   });
 }
 
+/** Esc pressed in a field of the crop tool's bar: it steps the tool back (shuts the sizes) though a field keeps its other keys. */
+function escapesCropBar(event: KeyboardEvent): boolean {
+  return (
+    isEscape(event) &&
+    event.target instanceof Element &&
+    event.target.closest('[data-crop-bar]') !== null
+  );
+}
+
 /**
  * The keys of the viewer, heard on the window in the capture phase before the page's own handlers (so the gallery never reacts twice):
  * the table of `preview-keys.ts` says which key a press is, `run` and `runAction` what it does. A closed viewer hears Space only.
@@ -224,7 +233,9 @@ export function usePreviewKeys(source: PreviewKeysSource) {
     }
     const typing = isEditable(event.target);
     const onButton = event.target instanceof HTMLButtonElement;
-    const mask = source.area.on() ? maskKeyOf(event, { typing, onButton }) : null;
+    const mask = source.area.on()
+      ? maskKeyOf(event, { typing: typing && !escapesCropBar(event), onButton })
+      : null;
     if (mask !== null) {
       // the strokes take Ctrl+Z before the action history, and Esc leaves the mode before it closes the viewer
       event.preventDefault();

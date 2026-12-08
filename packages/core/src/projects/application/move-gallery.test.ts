@@ -42,6 +42,7 @@ describe('gallery.move', () => {
     // the old gallery holds no file the copy proved, and the journal's entry ended
     expect([...t.files.disk.keys()].filter((path) => path.startsWith('e:\\gallery'))).toEqual([]);
     expect(t.disk.removed).toHaveLength(4);
+    expect(t.files.made).toEqual([NEW]); // the new gallery is made, and marked, before the first copy
     expect(t.journal.phases).toEqual(['filling', 'switched']);
     expect(t.journal.entry).toBeUndefined();
     expect(t.files.read('D:\\away\\t\\z.png')).toBe('z');

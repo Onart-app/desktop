@@ -14,4 +14,6 @@ export const cSettingsLlm = {
   notStarted: 'The model did not start',
   paramsNotSaved: 'Parameters not saved',
   paramsChanged: 'Assistant parameters changed',
+  quantChanged: 'Model quant changed',
+  quantNotSaved: 'Quant not saved',
 } satisfies Words<typeof ukSibling>;

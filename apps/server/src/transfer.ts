@@ -11,13 +11,7 @@ import {
   slugify,
   TRANSFER_EXTENSION,
 } from '@onart/contracts';
-import {
-  carriedSections,
-  exportSections,
-  freeName,
-  importSections,
-  PROGRESS_GAP_MS,
-} from '@onart/core';
+import { carriedSections, exportSections, freeName, importSections } from '@onart/core';
 import {
   addLibraries,
   collectGallery,
@@ -32,6 +26,8 @@ import {
 } from '@onart/infra';
 
 import { readConfigFile } from './config.ts';
+import { withServersListed } from './settings-llm-servers.ts';
+import { statusHolder } from './status-holder.ts';
 import { TRANSFER_TABLE } from './transfer-table.ts';
 
 import type { SettingsStore } from './settings.ts';
@@ -125,18 +121,11 @@ const freeBytesOf = async (folder: string): Promise<number | null> => {
 
 /** The one long act at a time (a gallery's export or import), its status and its stop. */
 const makeRunner = (deps: TransferDeps) => {
-  let status: TransferStatus = { state: 'idle' };
   let controller: AbortController | undefined;
-  let published = 0;
-  /** Takes the new status and tells it (`transfer.status`): a step of the copy at most once per gap, every other at once. */
-  const settle = (next: TransferStatus, step = false): void => {
-    status = next;
-    const now = systemClock.now().getTime();
-    if (!step || now - published >= PROGRESS_GAP_MS) {
-      published = now;
-      deps.bus.publish({ type: 'transfer.status', data: next });
-    }
-  };
+  // a step of the copy is told at most once per gap, every other change at once (`transfer.status`)
+  const { current, settle } = statusHolder<TransferStatus>({ state: 'idle' }, (data) => {
+    deps.bus.publish({ type: 'transfer.status', data });
+  });
   const start = (
     act: 'export' | 'import',
     file: string,
@@ -171,14 +160,14 @@ const makeRunner = (deps: TransferDeps) => {
       .finally(() => {
         controller = undefined;
       });
-    return status;
+    return current();
   };
   return {
     start,
-    status: () => status,
+    status: current,
     cancel: () => {
       controller?.abort();
-      return status;
+      return current();
     },
   };
 };
@@ -199,21 +188,26 @@ const addedKinds = (
   return [...(grew('profiles') ? (['profiles'] as const) : []), ...texts];
 };
 
+/** A settings file as it was read. */
+type SettingsRead = Awaited<ReturnType<typeof readSettingsFile>>;
+
 /** The settings file's side: export, the confirm's preview and the import. */
 const settingsActs = (deps: TransferDeps, made: () => Made, folderOf: (one?: string) => string) => {
   const stored = async (): Promise<Record<string, unknown>> => {
     const raw = await readConfigFile(join(deps.dataDir, 'config.json'));
     return isRecord(raw) ? raw : {};
   };
-  const planOf = async (file: string) => {
-    const read = await readSettingsFile(file);
-    const plan = importSections(
-      read.sections,
-      await stored(),
+  /** What the file would leave of the settings `here`; the assistant's one server of an older config, here or in the file, is read as the list first: the servers go only with the keys. */
+  const planFrom = (read: SettingsRead, here: Readonly<Record<string, unknown>>) =>
+    importSections(
+      withServersListed(read.sections, read.manifest.secrets),
+      withServersListed(here, true),
       TRANSFER_TABLE,
       read.manifest.sections,
     );
-    return { read, plan };
+  const planOf = async (file: string) => {
+    const read = await readSettingsFile(file);
+    return { read, plan: planFrom(read, await stored()) };
   };
   return {
     exportSettings: async ({ secrets = false, folder }: TransferSettingsExportInput) => {
@@ -221,7 +215,7 @@ const settingsActs = (deps: TransferDeps, made: () => Made, folderOf: (one?: str
       const bytes = await writeSettingsFile(file, made(), {
         secrets,
         names: carriedSections(TRANSFER_TABLE, secrets),
-        sections: exportSections(await stored(), TRANSFER_TABLE, secrets),
+        sections: exportSections(withServersListed(await stored(), true), TRANSFER_TABLE, secrets),
         libraries: readLibraries(deps.db),
       });
       return { file: pathPairFromWindows(file), bytes };
@@ -236,14 +230,20 @@ const settingsActs = (deps: TransferDeps, made: () => Made, folderOf: (one?: str
       };
     },
     importSettings: async ({ file }: TransferFileInput) => {
-      const { read, plan } = await planOf(file);
+      const read = await readSettingsFile(file);
       // the libraries first: their check and their one transaction refuse a file whole before any setting changes
       const libraries = addLibraries(deps.db, file, read.libraries, deps.ids);
-      await deps.settings.replaceSections(plan.next);
+      // the plan is made from the settings as they stand when the write takes its turn in the settings' queue: a write made before it is kept
+      let changes: readonly string[] = [];
+      await deps.settings.replaceSections((here) => {
+        const plan = planFrom(read, here);
+        changes = plan.changes;
+        return plan.next;
+      });
       for (const kind of addedKinds(read.libraries, libraries)) {
         deps.bus.publish({ type: 'library.changed', data: { kind } });
       }
-      return { changes: [...plan.changes], libraries };
+      return { changes: [...changes], libraries };
     },
   };
 };

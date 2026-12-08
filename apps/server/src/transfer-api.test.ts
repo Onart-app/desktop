@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { loadConfig } from './config.ts';
 import { createApp } from './create-app.ts';
+import { startFakeOpenAi } from './testing/fake-openai-server.ts';
 import { noGpu } from './testing/no-gpu.ts';
 import { refusalOf } from './testing/refusal.ts';
 import { clientFor } from './testing/studio-world.ts';
@@ -152,6 +153,85 @@ describe('the settings file', () => {
     expect(keyed.sourceKeys).toEqual({ civitai: 'civ-of-b', huggingface: 'hf_from_a_secret' });
     expect(JSON.stringify(keyed)).toContain('sk-from-a-secret');
     expect(JSON.stringify(keyed)).not.toContain('hash-from-a-secret');
+  });
+
+  it('keeps his one assistant server of an older config through a file without keys, and takes the server of an older file with keys', async () => {
+    const his = 'http://192.168.1.40:8080/v1';
+    const a = await start('a', {
+      llm: {
+        source: 'external',
+        servers: [{ id: 'llm-1', address: 'http://127.0.0.1:9/v1', key: 'sk-of-a' }],
+        active: 'llm-1',
+        serversMade: 1,
+      },
+    });
+    const b = await start('b', {
+      llm: { source: 'external', baseUrl: his, apiKey: 'sk-of-b', model: 'gemma' },
+    });
+    const old = await start('old', {
+      llm: { source: 'external', baseUrl: 'http://10.0.0.5:8080/v1', apiKey: 'sk-of-old' },
+    });
+    const folder = join(base, 'moved');
+
+    const plain = await a.client.transfer.exportSettings({ folder });
+    expect(readFileSync(plain.file.win).toString('latin1')).not.toContain('127.0.0.1:9');
+    await b.client.transfer.importSettings({ file: plain.file.win });
+    expect((await b.client.settings.get()).llm).toMatchObject({
+      baseUrl: his,
+      servers: [{ id: 'llm-1', address: his, keySet: true, model: 'gemma' }],
+      active: 'llm-1',
+    });
+    expect(JSON.stringify(configOf(b.dataDir))).toContain('sk-of-b');
+
+    // a file an older studio wrote with the keys holds its one server as `baseUrl` and `apiKey`: it comes in as the list
+    const keyed = await old.client.transfer.exportSettings({ folder, secrets: true });
+    await b.client.transfer.importSettings({ file: keyed.file.win });
+    const address = 'http://10.0.0.5:8080/v1';
+    expect((await b.client.settings.get()).llm).toMatchObject({
+      baseUrl: address,
+      servers: [{ id: 'llm-1', address, keySet: true }],
+      active: 'llm-1',
+    });
+    expect(JSON.stringify(configOf(b.dataDir))).toContain('sk-of-old');
+  });
+
+  it('puts the key a change took away on no other server once an import replaced the list: its undo is refused', async () => {
+    const mine = await startFakeOpenAi({ models: ['gemma'] });
+    try {
+      const a = await start('a', {
+        llm: {
+          source: 'external',
+          servers: [{ id: 'llm-1', address: 'http://127.0.0.1:9/v1', key: 'sk-of-a' }],
+          active: 'llm-1',
+          serversMade: 1,
+        },
+      });
+      const b = await start('b', {
+        llm: {
+          source: 'external',
+          servers: [{ id: 'llm-1', address: mine.baseUrl, key: 'sk-before' }],
+          active: 'llm-1',
+          serversMade: 1,
+        },
+      });
+      await b.client.settings.set({ llm: { serverKey: { id: 'llm-1', key: 'sk-after' } } });
+
+      // the file's list holds another server under the same id, with its key
+      const keyed = await a.client.transfer.exportSettings({
+        folder: join(base, 'moved'),
+        secrets: true,
+      });
+      await b.client.transfer.importSettings({ file: keyed.file.win });
+      const undo = await refusalOf(b.client.settings.set({ llm: { restoreApiKey: true } }));
+
+      expect(undo.code).toBe('INVALID_INPUT');
+      expect(JSON.stringify(configOf(b.dataDir))).not.toContain('sk-before');
+      expect(configOf(b.dataDir).llm).toMatchObject({
+        servers: [{ id: 'llm-1', address: 'http://127.0.0.1:9/v1', key: 'sk-of-a' }],
+      });
+    } finally {
+      await mine.close();
+    }
   });
 });
 

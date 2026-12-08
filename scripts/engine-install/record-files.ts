@@ -4,11 +4,11 @@
  * list (`engines/comfy/files/<commit12>.json`: each file's path, size and sha256) and the archive's own sha256 and size back
  * into the pins file. The installer then accepts an archive only when every file it unpacks is one of those listed.
  */
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  downloadArchive,
   EnginePinsSchema,
   fileListFile,
   hashTree,
@@ -18,6 +18,24 @@ import {
 import { nodeFetch } from '../../packages/infra/src/models/node-fetch.ts';
 
 import type { FileList, RunCommand } from '../../packages/infra/src/engine/install/index.ts';
+
+/**
+ * Downloads an archive not pinned yet (its sha256 and size are what this recording writes into the pins), whole, to `file`: the one
+ * fetch outside the studio's chain, for a pin made at development time and never run by the product.
+ */
+const fetchUnpinned = async (
+  fetcher: typeof fetch,
+  url: string,
+  file: string,
+): Promise<{ sha256: string; size: number }> => {
+  const response = await fetcher(url);
+  if (!response.ok) {
+    throw new Error(`${url} answered ${String(response.status)}`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  await writeFile(file, bytes);
+  return { sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length };
+};
 
 /** What the recording needs from the machine. */
 export interface RecordDeps {
@@ -68,7 +86,7 @@ export const recordFiles = async (deps: RecordDeps): Promise<number> => {
       await mkdir(folder, { recursive: true });
       const archive = join(folder, 'archive.tar.gz');
       deps.out(`- ${label} ${source.commit.slice(0, 8)}: downloading ${source.url}`);
-      const got = await downloadArchive(deps.fetch ?? nodeFetch, source, archive);
+      const got = await fetchUnpinned(deps.fetch ?? nodeFetch, source.url, archive);
       const tar = await unpackCommand(archive, join(folder, 'tree'), source);
       const result = await deps.run({ ...tar, cwd: folder, env });
       if (result.code !== 0)

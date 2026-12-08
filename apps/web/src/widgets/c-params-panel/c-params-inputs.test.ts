@@ -74,7 +74,9 @@ describe('files from the disk', () => {
     Object.defineProperty(input.element, 'files', { value: [picture('a.heic', 'image/heic')] });
     await input.trigger('change');
     await flushPromises();
-    expect(toastTexts()).toEqual([w().web.shared.lib.imageFiles.miss.format]);
+    expect(toastTexts()).toEqual([
+      w().web.shared.lib.imageFiles.missNamed('a.heic', w().web.shared.lib.imageFiles.miss.format),
+    ]);
     expect(studio.uploaded).toEqual([]);
     expect(refLabels(wrapper)).toEqual([]);
   });
@@ -91,7 +93,12 @@ describe('files from the disk', () => {
     Object.defineProperty(input.element, 'files', { value: [picture('broken.png')] });
     await input.trigger('change');
     await until(() => {
-      expect(toastTexts()).toContain(w().web.shared.lib.imageFiles.miss.unreadable);
+      expect(toastTexts()).toContain(
+        w().web.shared.lib.imageFiles.missNamed(
+          'broken.png',
+          w().web.shared.lib.imageFiles.miss.unreadable,
+        ),
+      );
     });
     expect(refLabels(wrapper)).toEqual([]);
   });
@@ -104,7 +111,9 @@ describe('files from the disk', () => {
     Object.defineProperty(input.element, 'files', { value: [picture('a.png')] });
     await input.trigger('change');
     await until(() => {
-      expect(toastTexts()).toContain(w().common.couldNotLoad);
+      expect(toastTexts()).toContain(
+        w().web.shared.lib.imageFiles.missNamed('a.png', w().common.couldNotLoad),
+      );
     });
   });
 });

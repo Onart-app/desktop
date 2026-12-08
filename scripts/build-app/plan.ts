@@ -11,6 +11,7 @@ import {
   REQUIRED_RESOURCES,
   RESOURCE_DIR,
   RESOURCE_FILES,
+  UV_PIN,
 } from '../../packages/infra/src/engine/install/pins.ts';
 import {
   LAYOUT_MARKER_FILE,
@@ -54,44 +55,6 @@ const SHELL_FOLDER = 'shell';
  */
 export const NODE_EXE_SHA256: Readonly<Record<string, string>> = {
   '26.12.0': '1a14457b043fe82fd2fc027959595e91d138a8185c7ca6c02c15c16632b51aa4',
-};
-
-/** A file fetched from `url` and kept only when its bytes hash to `sha256`. */
-export interface PinnedFile {
-  readonly url: string;
-  readonly sha256: string;
-}
-
-/** uv's release the bundle carries: the Windows x64 zip and the two licence texts of its tag, each by sha256. */
-export interface UvPin {
-  readonly version: string;
-  readonly zip: PinnedFile;
-  /** The licence files, kept beside `uv.exe` (redistribution keeps the notice), by their file name. */
-  readonly licences: Readonly<Record<string, PinnedFile>>;
-}
-
-const UV_VERSION = '0.13.7';
-
-/**
- * uv 0.13.7 as Astral publishes it (the release's own `.sha256` agrees with the zip's digest here). The engine install runs
- * this copy from `resources/uv`, so a PC needs no uv of its own. A new version is a new pin and a new line in the notice.
- */
-export const UV_PIN: UvPin = {
-  version: UV_VERSION,
-  zip: {
-    url: `https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-pc-windows-msvc.zip`,
-    sha256: '0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021',
-  },
-  licences: {
-    'LICENSE-MIT': {
-      url: `https://raw.githubusercontent.com/astral-sh/uv/${UV_VERSION}/LICENSE-MIT`,
-      sha256: '860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c',
-    },
-    'LICENSE-APACHE': {
-      url: `https://raw.githubusercontent.com/astral-sh/uv/${UV_VERSION}/LICENSE-APACHE`,
-      sha256: 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',
-    },
-  },
 };
 
 /** One file of a bundled package, or the whole package when `include` is absent. */

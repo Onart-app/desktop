@@ -17,6 +17,7 @@ import {
   CTooltip,
 } from '../../../shared/ui/index.ts';
 import { exportFoot, importFoot, settingsImportRows } from '../transfer-view.ts';
+import { useAskOpen } from '../use-ask-open.ts';
 
 import type { Ask } from '../transfer-ask.ts';
 import type { TransferWorkspace, WorkspaceColor, WorkspaceId } from '@onart/contracts';
@@ -37,13 +38,8 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: []; close: [] }>();
 
 const words = () => w().web.features.transfer;
-const open = computed({
-  get: () => true,
-  set: (now: boolean) => {
-    if (!now) {
-      emit('close');
-    }
-  },
+const open = useAskOpen(() => {
+  emit('close');
 });
 
 /** The ask as the fields write into it (the parent owns it; the fields are its drafts). */

@@ -5,7 +5,9 @@ import {
   downloadFeedOf,
   downloadKey,
   isStalled,
+  ownerFigure,
   ownerKey,
+  runningPercent,
   totalsOf,
 } from './downloads-model.ts';
 
@@ -18,12 +20,27 @@ const progress = {
   total: 100,
   percent: 0,
 } as const;
-const model: ActiveDownload = { catalog: 'models', target: 'qwen', role: 'vae', ...progress };
+const run = { received: 0, total: 100, percent: 0 };
+const model: ActiveDownload = {
+  catalog: 'models',
+  target: 'qwen',
+  role: 'vae',
+  ...progress,
+  run,
+};
 const lora: ActiveDownload = {
   catalog: 'loras',
   repo: 'acme/ink',
   path: 'a/b.safetensors',
   ...progress,
+  run,
+};
+const installer: ActiveDownload = {
+  catalog: 'update',
+  sha256: 'a'.repeat(64),
+  label: { what: 'installer', version: '0.8.5' },
+  ...progress,
+  run,
 };
 
 describe('downloadKey', () => {
@@ -32,14 +49,26 @@ describe('downloadKey', () => {
       target: 'qwen',
       role: 'vae',
       ...progress,
+      run,
     };
     expect(downloadKey({ catalog: 'models', event })).toBe(downloadKey(model));
     expect(
       downloadKey({
         catalog: 'loras',
-        event: { repo: 'acme/ink', path: 'a/b.safetensors', ...progress },
+        event: { repo: 'acme/ink', path: 'a/b.safetensors', ...progress, run },
       }),
     ).toBe(downloadKey(lora));
+    expect(
+      downloadKey({
+        catalog: 'update',
+        event: {
+          sha256: 'a'.repeat(64),
+          label: { what: 'installer', version: '0.8.5' },
+          ...progress,
+          run,
+        },
+      }),
+    ).toBe(downloadKey(installer));
   });
 
   it('tells apart two variants of one role and the same repo and path in two catalogs', () => {
@@ -49,16 +78,24 @@ describe('downloadKey', () => {
 });
 
 describe('downloadFeedOf', () => {
-  it('reads the three download events with their catalog, and nothing else', () => {
+  it('reads the download events of the catalogs and of the acts with their catalog, and nothing else', () => {
     const at = '2026-10-28T10:00:00.000Z';
     expect(
       downloadFeedOf({
         id: 1,
         type: 'loras.download',
         at,
-        data: { repo: 'acme/ink', path: 'x', ...progress },
+        data: { repo: 'acme/ink', path: 'x', ...progress, run },
       })?.catalog,
     ).toBe('loras');
+    expect(
+      downloadFeedOf({
+        id: 3,
+        type: 'llama.download',
+        at,
+        data: { sha256: 'b'.repeat(64), label: { what: 'llama' }, ...progress, run },
+      })?.catalog,
+    ).toBe('llama');
     expect(downloadFeedOf({ id: 2, type: 'queue.status', at, data: {} } as never)).toBeNull();
   });
 });
@@ -118,5 +155,25 @@ describe('the files of one owner', () => {
       { catalog: 'loras', repo: 'acme/ink', path: 'c/d.safetensors', model: undefined },
     ]);
     expect(cancelsOf([])).toEqual([]);
+  });
+
+  it('are one row and one stop for an act, whatever its files', () => {
+    const kept: ActiveDownload = { ...installer, sha256: 'c'.repeat(64) };
+    expect(ownerKey(installer)).toBe(ownerKey(kept));
+    expect(ownerKey(installer)).not.toBe(ownerKey({ ...installer, catalog: 'engine' }));
+    expect(cancelsOf([installer, kept])).toEqual([{ catalog: 'update' }]);
+  });
+});
+
+describe('ownerFigure', () => {
+  it('says the run the studio sent for the file that runs, never a sum of the files', () => {
+    const whole = { received: 70, total: 200, percent: 35 };
+    const files: ActiveDownload[] = [
+      { ...lora, state: 'queued', received: 0, total: 100, run: { ...whole, percent: 34 } },
+      { ...lora, path: 'c/d.safetensors', received: 60, total: 100, run: whole },
+    ];
+    expect(ownerFigure(files)).toEqual(whole);
+    expect(runningPercent(files)).toBe(35);
+    expect(runningPercent([{ ...lora, state: 'queued' }])).toBeNull();
   });
 });

@@ -11,10 +11,10 @@ import {
   CPageGroup,
   CPageRow,
   CSearchField,
-  CSecretField,
   CServerPage,
   CSettingRow,
 } from '../../../shared/ui/index.ts';
+import CCloudKey from '../c-cloud-key/index.vue';
 import { useConnectionPage } from '../use-cloud-connections.ts';
 
 /**
@@ -72,30 +72,7 @@ const problem = computed(() => {
       />
     </c-page-row>
     <c-page-row :cells="1">
-      <c-secret-field
-        v-model="keyField.draft.value"
-        v-model:revealed="keyField.shown.value"
-        :label="t().apiKey"
-        :placeholder="t().keySet"
-        :stored="false"
-        :forget-label="t().forgetKey"
-        :show-label="w().web.widgets.cSettingsSources.showKey"
-        :hide-label="w().web.widgets.cSettingsSources.hideKey"
-        test-id="connection-key"
-        @input="keyField.edit"
-        @focusout="keyField.onFocusOut"
-        @keydown="keyField.onKeydown"
-      >
-        <template #facts>
-          <span
-            v-if="keyField.refused.value"
-            class="c-cloud-connection__refused"
-            role="alert"
-            data-testid="connection-key-refused"
-            >{{ t().keyRefused }}</span
-          >
-        </template>
-      </c-secret-field>
+      <c-cloud-key :field="keyField" :placeholder="t().keySet" test-id="connection-key" />
     </c-page-row>
     <c-page-group v-if="state !== 'none'" :title="t().models">
       <c-page-row v-if="state === 'loading'" :cells="1">
@@ -217,8 +194,4 @@ const problem = computed(() => {
   +can-hover
     &:hover
       +tone(1)
-
-// a refused key on the field's label line, the refusal's own tone
-.c-cloud-connection__refused
-  +cell-facts(true)
 </style>

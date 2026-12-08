@@ -10,6 +10,7 @@ export const imageFiles = {
     'too-large': 'File too large',
     unreadable: 'File is damaged',
   },
+  missNamed: (name: string, reason: string): string => `${name}: ${reason}`,
   rejected: (n: number): string =>
     `${String(n)} ${count('en', n, { one: 'file', other: 'files' })} rejected`,
 } satisfies Words<typeof ukSibling>;

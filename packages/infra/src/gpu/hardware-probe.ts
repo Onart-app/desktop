@@ -69,6 +69,8 @@ export const mergeAdapters = (
 export interface HardwareProbeOptions {
   /** A path on the engine's drive (the engine folder, which may not exist yet). */
   readonly engineHome: () => string;
+  /** The studio's models folder (it may not exist yet); absent, the models' drive is not read. */
+  readonly modelsHome?: (() => string | undefined) | undefined;
   readonly memory: MemoryProbe;
   readonly disks: DiskProbe;
   /** Reports a source that failed; the read goes on with the others. */
@@ -79,9 +81,12 @@ export interface HardwareProbeOptions {
   readonly runNvidiaSmi?: RunNvidiaSmi;
 }
 
-/** The free space of the engine folder's drive; null when the folder is on no lettered drive or cannot be read. */
-const engineDisk = async (options: HardwareProbeOptions): Promise<HardwareFacts['engineDisk']> => {
-  const drive = driveOf(options.engineHome());
+/** The free space of the drive `path` is on; null when it is on no lettered drive or cannot be read. */
+const diskOf = async (
+  options: HardwareProbeOptions,
+  path: string | undefined,
+): Promise<HardwareFacts['engineDisk']> => {
+  const drive = path === undefined ? undefined : driveOf(path);
   if (drive === undefined) {
     return null;
   }
@@ -94,11 +99,22 @@ const engineDisk = async (options: HardwareProbeOptions): Promise<HardwareFacts[
   }
 };
 
+/** The free space of the engine's drive and of the models' drive (one read when they are the same drive). */
+const disksOf = async (
+  options: HardwareProbeOptions,
+): Promise<Pick<HardwareFacts, 'engineDisk' | 'modelsDisk'>> => {
+  const [engineDisk, modelsDisk] = await Promise.all([
+    diskOf(options, options.engineHome()),
+    diskOf(options, options.modelsHome?.()),
+  ]);
+  return { engineDisk, modelsDisk };
+};
+
 /**
  * Reads the PC: the adapters through one PowerShell call and nvidia-smi, the OS and RAM through `node:os`,
- * and the engine drive's free space. On Windows it is the 1-3 s of PowerShell, so it is asked in the background and not per
- * request. Off Windows there are no adapters to list. Null when no source could list the adapters: that is a failed read, not
- * a PC without a GPU.
+ * and the free space of the engine's drive and of the models' drive. On Windows it is the 1-3 s of PowerShell, so it is asked in
+ * the background and not per request. Off Windows there are no adapters to list. Null when no source could list the adapters:
+ * that is a failed read, not a PC without a GPU.
  */
 export const makeHardwareProbe = (options: HardwareProbeOptions): HardwareProbe => ({
   read: async () => {
@@ -107,17 +123,17 @@ export const makeHardwareProbe = (options: HardwareProbeOptions): HardwareProbe 
     const os = { platform, release, build: platform === 'win32' ? windowsBuild(release) : null };
     const ramMb = options.memory.read()?.totalMb ?? null;
     if (platform !== 'win32') {
-      return { gpus: [], ramMb, os, engineDisk: await engineDisk(options) };
+      return { gpus: [], ramMb, os, ...(await disksOf(options)) };
     }
-    const [windows, cards, disk] = await Promise.all([
+    const [windows, cards, disks] = await Promise.all([
       readWindowsAdapters(options.runPowerShell).catch((error: unknown) => {
         options.onError?.('adapters', error);
         return null;
       }),
       readNvidiaCards(options.runNvidiaSmi),
-      engineDisk(options),
+      disksOf(options),
     ]);
     const gpus = mergeAdapters(windows, cards);
-    return gpus === null ? null : { gpus, ramMb, os, engineDisk: disk };
+    return gpus === null ? null : { gpus, ramMb, os, ...disks };
   },
 });

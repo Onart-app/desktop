@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { AppError, INSTALL_FAILURE_KINDS } from '@onart/contracts';
 import { waitFor } from '@onart/contracts/testing';
 import { installedTorchOn } from '@onart/core/testing';
-import { fakeFetch, makeFakeMachine } from '@onart/infra/testing';
+import { makeFakeMachine } from '@onart/infra/testing';
 
 import type { InstallFailureKind } from '@onart/contracts';
 import type { InstallOverrides } from '../../environment.ts';
@@ -108,7 +108,8 @@ export const worldInstaller = (dataDir: string, switches: Switches): InstallOver
     freeSpace: () => 500 * GIB,
     processAlive: () => false,
     env: { Path: 'C:\\Windows' },
-    fetch: fakeFetch(),
+    // the world's builds stay in its own data dir, which goes with it: nothing reaches the PC's Recycle Bin
+    trash: () => Promise.resolve('kept'),
   };
 };
 

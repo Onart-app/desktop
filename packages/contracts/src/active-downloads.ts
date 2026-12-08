@@ -1,10 +1,18 @@
 import { z } from 'zod';
 
-import { BytesSchema, DOWNLOAD_PROGRESS, DownloadErrorSchema } from './download.ts';
+import {
+  BytesSchema,
+  DOWNLOAD_EVENT_FIELDS,
+  DOWNLOAD_PROGRESS,
+  DownloadErrorSchema,
+  DownloadRunSchema,
+} from './download.ts';
 import { HelperIdSchema } from './helper-hub.ts';
+import { Sha256Schema } from './ids.ts';
 import { HfRepoIdSchema } from './manifest-loras.ts';
 import { ModelIdSchema } from './manifest.ts';
 import { ModelVariantIdSchema } from './manifest-sources.ts';
+import { TorchBuildSchema } from './system.ts';
 
 /** What every active download carries: its catalog `name`, whether it waits or runs, and how far it is. */
 const ACTIVE_FIELDS = {
@@ -53,8 +61,55 @@ const HELPER_FILE_ID = { catalog: z.literal('helpers'), id: HelperIdSchema } as 
  */
 const SPLIT_SET_ID = { ...HUB_FILE_ID, catalog: z.literal('llm'), set: z.literal(true) } as const;
 
+/** The acts that fetch files of their own through the chain: the app's update, the engine's install, llama.cpp's install. */
+export const ACT_DOWNLOAD_KINDS = ['update', 'engine', 'llama'] as const;
+/** The schema of an act's row kind. */
+export const ActDownloadKindSchema = z.enum(ACT_DOWNLOAD_KINDS);
+/** An act's row kind: the catalog of its rows in «Завантаження». */
+export type ActDownloadKind = z.infer<typeof ActDownloadKindSchema>;
+
+/**
+ * What an act's file is, as its row names it (the SPA words it): the new version's installer, the running version's installer kept for
+ * the way back, ComfyUI's archive, a node pack's archive by its name, the engine's Python, a package of the engine's build, llama.cpp's
+ * zip, its CUDA runtime zip.
+ */
+export const ActDownloadLabelSchema = z.discriminatedUnion('what', [
+  z.object({ what: z.literal('installer'), version: z.string().min(1) }),
+  z.object({ what: z.literal('kept-installer'), version: z.string().min(1) }),
+  z.object({ what: z.literal('comfy') }),
+  z.object({ what: z.literal('nodes'), name: z.string().min(1) }),
+  z.object({ what: z.literal('python'), version: z.string().min(1) }),
+  z.object({ what: z.literal('packages'), build: TorchBuildSchema }),
+  z.object({ what: z.literal('llama') }),
+  z.object({ what: z.literal('cudart') }),
+]);
+/** What an act's file is. */
+export type ActDownloadLabel = z.infer<typeof ActDownloadLabelSchema>;
+
+/** A file an act fetches as `<kind>.download` names it: its act's kind and its pinned sha256, which no other file of the chain shares. */
+const ACT_FILE_ID = { catalog: ActDownloadKindSchema, sha256: Sha256Schema } as const;
+
+/**
+ * Data of an `update.download`, `engine.download` or `llama.download` event: one file of an act, its progress (throttled) and its end;
+ * `name` is its file name, `label` what it is, `run` how far the act's whole download is.
+ */
+export const ActDownloadEventSchema = z.object({
+  sha256: Sha256Schema,
+  label: ActDownloadLabelSchema,
+  ...DOWNLOAD_EVENT_FIELDS,
+  run: DownloadRunSchema,
+});
+/** Data of an act's download event. */
+export type ActDownloadEvent = z.infer<typeof ActDownloadEventSchema>;
+
 /** A file of the «Дифузія» catalog (or a post-processing model) that is queued or downloading: named as `models.download` names it. */
-const ActiveModelFileSchema = z.object({ ...MODEL_FILE_ID, ...MODEL_NAME, ...ACTIVE_FIELDS });
+const ActiveModelFileSchema = z.object({
+  ...MODEL_FILE_ID,
+  ...MODEL_NAME,
+  ...ACTIVE_FIELDS,
+  /** How far the whole download of the file's model is, the one figure every surface says for it. */
+  run: DownloadRunSchema,
+});
 
 /** A Hugging Face file (a LoRA or a GGUF) that is queued or downloading: named as `loras.download` and `llm.download` name it. */
 const ActiveHubFileSchema = z.object({
@@ -62,10 +117,27 @@ const ActiveHubFileSchema = z.object({
   ...HUB_ADAPTER,
   ...TITLE,
   ...ACTIVE_FIELDS,
+  /** How far the whole download of the file's repo is, the one figure every surface says for it. */
+  run: DownloadRunSchema,
 });
 
 /** A helper-model file (an upscaler, a cut-out, a decoder) that is queued or downloading: named as `helpers.download` names it. */
-const ActiveHelperFileSchema = z.object({ ...HELPER_FILE_ID, ...TITLE, ...ACTIVE_FIELDS });
+const ActiveHelperFileSchema = z.object({
+  ...HELPER_FILE_ID,
+  ...TITLE,
+  ...ACTIVE_FIELDS,
+  /** How far the whole download of the helper row is, the one figure every surface says for it. */
+  run: DownloadRunSchema,
+});
+
+/** A file an act (the update, the engine's install, llama.cpp's) awaits, queued or downloading: named as `<kind>.download` names it. */
+const ActiveActFileSchema = z.object({
+  ...ACT_FILE_ID,
+  label: ActDownloadLabelSchema,
+  ...ACTIVE_FIELDS,
+  /** How far the act's whole download is (every file it asked for), the one figure every surface says for it. */
+  run: DownloadRunSchema,
+});
 
 /**
  * One file the studio holds on its download chain right now: its identity as the matching `*.download` event names it
@@ -75,13 +147,15 @@ export const ActiveDownloadSchema = z.union([
   ActiveModelFileSchema,
   ActiveHubFileSchema,
   ActiveHelperFileSchema,
+  ActiveActFileSchema,
 ]);
 /** One file queued or downloading. */
 export type ActiveDownload = z.infer<typeof ActiveDownloadSchema>;
 
 /**
- * Output of `models.downloads`: every queued or running download of the four queues (`models`, `loras`, `llm`, `helpers`), each queue in
- * the order its files were queued. The chain runs one file at a time, so at most one is `downloading`.
+ * Output of `models.downloads`: every queued or running download of the chain (the catalogs `models`, `loras`, `llm`, `helpers` and the
+ * acts' files `update`, `engine`, `llama`), in the order the chain runs them. The chain runs one file at a time, so at most one is
+ * `downloading`.
  */
 export const ActiveDownloadsSchema = z.object({ downloads: z.array(ActiveDownloadSchema) });
 /** Output of `models.downloads`. */
@@ -97,12 +171,13 @@ export const DownloadFileRefSchema = z.union([
   z.strictObject(HUB_FILE_ID),
   z.strictObject(HELPER_FILE_ID),
   z.strictObject(SPLIT_SET_ID),
+  z.strictObject(ACT_FILE_ID),
 ]);
 /** One file of the download chain, by its identity. */
 export type DownloadFileRef = z.infer<typeof DownloadFileRefSchema>;
 
 /**
- * The one key of a file across the four queues, the same whether it came from a list or an event: its catalog and identity joined
+ * The one key of a file across the queues, the same whether it came from a list or an event: its catalog and identity joined
  * by a NUL. A model's file has no `variant` when it is a post-processing model's.
  */
 export const downloadFileKey = (file: DownloadFileRef): string => {
@@ -111,6 +186,9 @@ export const downloadFileKey = (file: DownloadFileRef): string => {
   }
   if (file.catalog === 'helpers') {
     return `helpers\u0000${file.id}`;
+  }
+  if ('sha256' in file) {
+    return `${file.catalog}\u0000${file.sha256}`;
   }
   const key = `${file.catalog}\u0000${file.repo}\u0000${file.path}`;
   return 'set' in file ? `${key}\u0000set` : key;
@@ -140,15 +218,23 @@ const FailedHubFileSchema = z.object({
 /** A helper-model file whose download failed. */
 const FailedHelperFileSchema = z.object({ ...HELPER_FILE_ID, ...TITLE, ...FAILED_FIELDS });
 
+/** A file of an act (the update, the engine's install, llama.cpp's install) whose download failed; the act's own retry fetches it again. */
+const FailedActFileSchema = z.object({
+  ...ACT_FILE_ID,
+  label: ActDownloadLabelSchema,
+  ...FAILED_FIELDS,
+});
+
 /**
  * A file whose download failed and has not been tried again or dismissed: its identity, how far it got and why it failed
  * (`error.reason` is the downloader's slug, `error.message` one line). The studio keeps the newest ones (a bounded list, gone when
- * the studio stops); queueing the file again or `models.dismissFailed` ends its row.
+ * the studio stops); queueing the file again (an act's file: its act run again) or `models.dismissFailed` ends its row.
  */
 export const FailedDownloadSchema = z.union([
   FailedModelFileSchema,
   FailedHubFileSchema,
   FailedHelperFileSchema,
+  FailedActFileSchema,
 ]);
 /** One failed download. */
 export type FailedDownload = z.infer<typeof FailedDownloadSchema>;

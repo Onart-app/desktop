@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path';
 
 import {
+  folderKey,
   makeRemoveBuild,
   makeStorageCount,
   makeTrashActs,
@@ -12,15 +13,18 @@ import {
   makeFolderMeter,
   removeEngineBuild,
   removeLlamaBuild,
+  removeWheels,
   systemClock,
   systemTimers,
+  wheelsFolderOf,
 } from '@onart/infra';
 
 import { storageFiles } from './deletion-inventory.ts';
-import { isComfyHomeName } from './engine-home.ts';
+import { engineHomeOf, isComfyHomeName } from './engine-home.ts';
 import { clearedAgainst } from './folder-move.ts';
 import { sweepAtStart } from './start-sweep.ts';
 import { listPlaces } from './storage-places.ts';
+import { makeWheelsSweep } from './wheels-sweep.ts';
 
 import type { OldBuilds } from './old-builds.ts';
 import type { InventoryContext } from './deletion-inventory.ts';
@@ -127,7 +131,13 @@ const RULES: { [T in EventType]?: (data: DataOf<T>) => readonly StorageKind[] } 
   'gallery.move': ({ state }) => (state === 'moving' ? [] : ['project', 'trash']),
   'transfer.status': (status) =>
     status.state === 'done' && status.act === 'import' ? ['project'] : [],
-  'environment.status': ({ state }) => (state === 'installed' ? ['engine'] : []),
+  // an install that ends well takes its wheels with it, one that stops leaves them
+  'environment.status': ({ state }) => {
+    if (state === 'installing') {
+      return [];
+    }
+    return state === 'installed' ? ['engine', 'cache'] : ['cache'];
+  },
 };
 
 /** The kinds an event asks to be counted again; none for an event that moves nothing on the disk. */
@@ -159,10 +169,16 @@ const countOnChanges = (
   });
 };
 
-/** The engines' own removal of a build: ComfyUI's by its install record (cleared against the resources it was copied from), llama.cpp's by its marker. */
+/**
+ * The engines' own removal of a build: ComfyUI's by its install record (cleared against the resources it was copied from), llama.cpp's by
+ * its marker; the wheels folder of the home in force is removed whole.
+ */
 const removerOf =
   (settings: Pick<SettingsStore, 'config'>, layout: RuntimeLayout): BuildRemover =>
   async (folder) => {
+    if (folderKey(folder) === folderKey(wheelsFolderOf(engineHomeOf(settings.config(), layout)))) {
+      return removeWheels(resolve(folder));
+    }
     if (isComfyHomeName(basename(folder))) {
       return removeEngineBuild(
         resolve(folder),
@@ -209,6 +225,32 @@ const trashOf = ({
   });
   return { acts, sweep };
 };
+
+/** The check that removes the wheels a stopped install of the home in force kept, once no install has used them for the set time. */
+const wheelsSweepOf = ({
+  settings,
+  layout,
+  engineBusy,
+  timers,
+  counted,
+  log,
+}: Pick<StorageContext, 'settings' | 'layout' | 'engineBusy' | 'log'> & {
+  counted: Pick<StorageCount, 'recount'>;
+  timers: Timers;
+}) =>
+  makeWheelsSweep({
+    home: () => engineHomeOf(settings.config(), layout),
+    busy: () => engineBusy?.() === true,
+    now: () => systemClock.now().getTime(),
+    timers,
+    onRemoved: () => {
+      log.info('the wheels of a stopped engine install went: no install used them for a while');
+      void counted.recount(['cache']);
+    },
+    onError: (error) => {
+      log.warn({ err: error }, 'the check of the engine install’s leftover wheels could not run');
+    },
+  });
 
 /**
  * Wires the disk usage (spec «Дисковий простір») and starts it: the count over the studio's places, kept in the studio and counted
@@ -276,6 +318,8 @@ export const buildStorage = ({
     }
   }
   sweep.start();
+  const wheels = wheelsSweepOf({ settings, layout, engineBusy, timers, counted, log });
+  wheels.start();
   return {
     routes: {
       storageUsage: () => count.usage(),
@@ -284,6 +328,7 @@ export const buildStorage = ({
     },
     stop: async () => {
       await sweep.stop();
+      await wheels.stop();
       await count.stop();
     },
   };

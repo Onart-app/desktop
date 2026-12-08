@@ -60,6 +60,7 @@ const event = (state: LoraDownloadEvent['state'], received = 0, repo = REPO) =>
       received,
       total: mib(295),
       percent: 42,
+      run: { received, total: mib(295), percent: 42 },
     },
   }) as never;
 
@@ -203,6 +204,7 @@ describe('useLoraDownloadsStore', () => {
     received: 0,
     total: 1,
     percent: 0,
+    run: { received: 0, total: 1, percent: 0 },
     ...(error === undefined ? {} : { error }),
   });
 

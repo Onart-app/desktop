@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { JobIdSchema } from './ids.ts';
+import { JobIdSchema, Sha256Schema } from './ids.ts';
 import { PRODUCT_REPO_URL } from './product.ts';
 
 /** The repository the studio reads its releases from while `update.repo` is not set: the product's home (`owner/name`), the one place its address is written. */
@@ -43,11 +43,15 @@ export const UpdateFileSchema = z.strictObject({
 /** The update settings as `config.json` holds them. */
 export type UpdateFile = z.infer<typeof UpdateFileSchema>;
 
-/** One file of a release the studio will need to install it: its name, the address that serves its bytes and its size. */
+/**
+ * One file of a release the studio will need to install it: its name, the address that serves its bytes, its size and the SHA-256 the
+ * release states for it (GitHub's digest of the asset; absent when it states none: the act then fails `hash-missing`).
+ */
 export const UpdateAssetSchema = z.object({
   name: z.string().min(1),
   url: z.string().min(1),
   bytes: z.number().int().nonnegative(),
+  sha256: Sha256Schema.optional(),
 });
 /** One file of a release. */
 export type UpdateAsset = z.infer<typeof UpdateAssetSchema>;
@@ -62,7 +66,7 @@ export const UpdateReleaseSchema = z.object({
   publishedAt: z.string().nullable(),
   /** The installer (`.exe`). */
   installer: UpdateAssetSchema,
-  /** The file that holds the installer's SHA-256. */
+  /** The `<installer>.sha256` file the release publishes beside it: it marks the release installable and is never fetched. */
   hash: UpdateAssetSchema,
 });
 /** A release newer than the running version. */
@@ -103,7 +107,7 @@ export type UpdateWait = z.infer<typeof UpdateWaitSchema>;
 /**
  * Where the act stood when it failed, and why. Every failure before the stop changes nothing: the studio goes on as it was.
  * `download-failed` (the installer could not be fetched), `hash-differs` (its SHA-256 is not the one the release names),
- * `hash-missing` (the hash file could not be read), `no-room` (the disk has no room for the installer or a copy), `copy-failed`
+ * `hash-missing` (the release states no SHA-256 for the installer), `no-room` (the disk has no room for the installer or a copy), `copy-failed`
  * (a copy of the database or the config could not be made), `no-shell` (no app window took over to stop the studio and run the
  * installer).
  */

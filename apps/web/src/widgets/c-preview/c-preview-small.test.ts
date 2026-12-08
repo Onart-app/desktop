@@ -25,17 +25,22 @@ const actualItem = (opened: ZoomOpened) =>
   opened.wrapper.findAll('.c-image-stage__foot .c-segmented button')[1];
 
 describe('a frame that fits at more than 100%', () => {
-  it('dims «100%» and keeps every route to it inert, instead of a live control that does nothing', async () => {
+  it('tells the drawn scale at fit, and «100%» and Shift+0 go down to the true size', async () => {
     const opened = await openSmall();
-    expect(actualItem(opened)?.attributes('aria-disabled')).toBe('true');
+    expect(lit(opened)).toEqual([w().web.shared.ui.fit]);
+    expect(level(opened)).toBe('108%');
+    expect(actualItem(opened)?.attributes('aria-disabled')).toBeUndefined();
     await actualItem(opened)?.trigger('click');
+    expect(lit(opened)).toEqual(['100%']);
+    expect(picturePx(opened, '--zoom-s')).toBe(1);
+    await opened.wrapper.find('.c-segmented button').trigger('click');
+    expect(picturePx(opened, '--zoom-s')).toBeCloseTo(552 / 512);
     press('Digit0', { shiftKey: true });
     await nextTick();
-    expect(lit(opened)).toEqual([w().web.shared.ui.fit]);
-    expect(picturePx(opened, '--zoom-s')).toBeCloseTo(552 / 512);
+    expect(picturePx(opened, '--zoom-s')).toBe(1);
   });
 
-  it('turns «100%» live again when a resize makes room for it, and a double-click goes to 200 % at fit', async () => {
+  it('goes to 200 % on a double-click at fit and back to fit on the next', async () => {
     const opened = await openSmall();
     vi.useFakeTimers();
     try {
@@ -49,11 +54,6 @@ describe('a frame that fits at more than 100%', () => {
       vi.useRealTimers();
     }
     expect(lit(opened)).toEqual([w().web.shared.ui.fit]);
-    opened.view.resize(400, 300);
-    await nextTick();
-    expect(actualItem(opened)?.attributes('aria-disabled')).toBeUndefined();
-    await actualItem(opened)?.trigger('click');
-    expect(lit(opened)).toEqual(['100%']);
   });
 
   it('keeps «100%» live and the double-click at 100 % for a frame that fits below it', async () => {

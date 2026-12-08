@@ -6,9 +6,11 @@ import { makeHoldingFolder, systemTimers } from '@onart/infra';
 
 import { makeCleanup } from './deletion-cleanup.ts';
 import { buildInventory, slashed } from './deletion-inventory.ts';
+import { quantMove, releaseQuant } from './llm-quant-move.ts';
 import { downloadRoot } from './model-roots.ts';
 
 import type { CleanupContext } from './deletion-cleanup.ts';
+import type { WiredLlm } from './llm-runtime.ts';
 import type { ModelFilesRoutes } from './model-files.ts';
 import type { Stores } from './stores.ts';
 import type {
@@ -44,6 +46,8 @@ const NO_RECYCLER: Recycler = {
 
 /** What {@link buildModelDeletion} is built from. */
 export interface ModelDeletionContext extends CleanupContext {
+  /** The «LLM» catalog, and the runtime whose server a delete ends and whose installed models a moved choice is judged over. */
+  llm: CleanupContext['llm'] & Pick<WiredLlm, 'runtime'>;
   bus: EventBus;
   stores: Pick<Stores, 'jobs' | 'profiles'>;
   modelFiles: Pick<ModelFilesRoutes, 'inventory' | 'presence' | 'roots' | 'forgetHashes'>;
@@ -171,7 +175,8 @@ function fileNamed(
 
 /**
  * The deletes of downloaded model files: core's plan over an inventory built at each call
- * (`deletion-inventory.ts`), the holding folder under each writable model root with its 60 s undo, and — when a hold is purged —
+ * (`deletion-inventory.ts`), the holding folder under each writable model root with its 60 s undo, an «LLM» quant's server ended and
+ * its model's choice moved in the same act (`llm-quant-move.ts`, put back by the undo), and — when a hold is purged —
  * the cleanup of what grew from the files (`deletion-cleanup.ts`).
  */
 export function buildModelDeletion(context: ModelDeletionContext): ModelDeletionRoutes {
@@ -191,6 +196,8 @@ export function buildModelDeletion(context: ModelDeletionContext): ModelDeletion
     onError: (error, what) => {
       log.error({ err: error }, `cannot ${what}`);
     },
+    release: (files) => releaseQuant(context.llm, files),
+    choices: (files) => quantMove(context, files),
   });
   const swapOf = (kind: 'llm' | 'lora'): HubSwap => ({
     check: (name) => deletion.checkReplace(kind, name),

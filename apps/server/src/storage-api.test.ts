@@ -97,14 +97,19 @@ describe('engine builds in the rows', () => {
     mkdirSync(folder('llama-b11000'), { recursive: true });
     writeFileSync(join(folder('llama-b11000'), '.onart-llama.json'), '{"build":11000}\n');
     mkdirSync(folder('llama-b12000.part'), { recursive: true });
-    const walker = makeFakeDiskWalker(
-      Object.fromEntries(
+    // the wheels a stopped install of the home in force kept
+    const wheels = join(folder('comfy'), 'cache', 'tmp', 'wheels');
+    mkdirSync(wheels, { recursive: true });
+    writeFileSync(join(wheels, 'torch.whl'), 'wheel');
+    const walker = makeFakeDiskWalker({
+      ...Object.fromEntries(
         ['comfy', 'llama', 'llama-b11000', 'llama-b12000.part'].map((name) => [
           folder(name),
           { bytes: 100, files: 1, complete: true },
         ]),
       ),
-    );
+      [wheels]: { bytes: 50, files: 1, complete: true },
+    });
     const layout = {
       ...runtimeLayout(),
       engineHome: () => folder('comfy'),
@@ -119,8 +124,8 @@ describe('engine builds in the rows', () => {
     apps.push(app);
     const studio = await app.start();
     const lead = clientFor(studio.url);
-    await waitFor(async () => (await lead.storage.usage()).items.length === 4, 'the rows are cut');
-    return { studio, lead, folder };
+    await waitFor(async () => (await lead.storage.usage()).items.length === 5, 'the rows are cut');
+    return { studio, lead, folder, wheels };
   };
 
   it('reads the build in force and llama.cpp’s as in use, an old build of ours as free, a work folder as updating', async () => {
@@ -135,7 +140,19 @@ describe('engine builds in the rows', () => {
       llama: 'in-use',
       'llama-b11000': 'engine-build',
       'llama-b12000.part': 'updating',
+      wheels: 'engine-cache',
     });
+  });
+
+  it('lists the wheels of a stopped install as a cache that the user deletes', async () => {
+    const { lead, wheels } = await startWithBuilds();
+    const row = (await lead.storage.usage()).items.find((item) => item.label === 'wheels');
+
+    const removed = await lead.storage.removeBuild({ key: row?.key ?? '' });
+
+    expect(row).toMatchObject({ kind: 'cache', bytes: 50 });
+    expect(removed.freedBytes).toBe(50);
+    expect(existsSync(wheels)).toBe(false);
   });
 
   it('removes a free build for the user, refuses the one in force and a work folder, and refuses an agent', async () => {

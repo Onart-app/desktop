@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 
+import { sniffPicture } from '@onart/contracts';
+
 import { loadSharp } from './sharp-resizer.ts';
 import { pictureGround } from './sharp-pixel-steps.ts';
 
 import type { ImageInfo } from '@onart/core';
-import type { ImportRefusalReason } from '@onart/contracts';
+import type { ImportRefusalReason, PictureFormat } from '@onart/contracts';
 import type { Metadata, Sharp } from 'sharp';
 
 /** Why an image was not accepted: the reason an upload is refused with, and sharp's own words. */
@@ -18,48 +20,6 @@ export class ImageRefusal extends Error {
 }
 
 type SniffedFormat = ImageInfo['format'];
-
-/** A format of a picture the studio reads: the stored ones, and those an import converts to PNG (`image-normalize.ts`). */
-export type PictureFormat = SniffedFormat | 'gif' | 'tiff' | 'avif';
-
-const ascii = (text: string): number[] => Array.from(text, (char) => char.charCodeAt(0));
-
-/** The magic bytes of each format: pieces `[offset, bytes]` that must all match (AVIF: an `ftyp` box of brand `avif` or `avis`). */
-const SIGNATURES: readonly (readonly [PictureFormat, readonly (readonly [number, number[]])[]])[] =
-  [
-    ['png', [[0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]]]],
-    ['jpeg', [[0, [0xff, 0xd8, 0xff]]]],
-    [
-      'webp',
-      [
-        [0, ascii('RIFF')],
-        [8, ascii('WEBP')],
-      ],
-    ],
-    ['gif', [[0, ascii('GIF8')]]],
-    ['tiff', [[0, [0x49, 0x49, 0x2a, 0x00]]]],
-    ['tiff', [[0, [0x4d, 0x4d, 0x00, 0x2a]]]],
-    [
-      'avif',
-      [
-        [4, ascii('ftyp')],
-        [8, ascii('avif')],
-      ],
-    ],
-    [
-      'avif',
-      [
-        [4, ascii('ftyp')],
-        [8, ascii('avis')],
-      ],
-    ],
-  ];
-
-/** The format the magic bytes claim among all the studio reads, or undefined for anything else. */
-export const sniffPicture = (bytes: Uint8Array): PictureFormat | undefined =>
-  SIGNATURES.find(([, pieces]) =>
-    pieces.every(([at, magic]) => magic.every((byte, i) => bytes[at + i] === byte)),
-  )?.[0];
 
 /** The format the magic bytes claim among those the studio stores (PNG, JPEG, WebP), or undefined for anything else. */
 export const sniffFormat = (bytes: Uint8Array): SniffedFormat | undefined => {

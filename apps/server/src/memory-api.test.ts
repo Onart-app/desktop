@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -54,8 +54,14 @@ const start = async (
     duringSubmit?: () => Promise<void>;
     /** The failure the stub plays for a job (see `memoryRig`). */
     fail?: Parameters<typeof memoryRig>[2];
+    /** A cut-out model file the user picked: without one no cut-out would run, so the memory lists no cut-out part. */
+    cutout?: true;
   } = {},
 ) => {
+  if (options.cutout === true) {
+    mkdirSync(join(dataDir, 'models', 'background_removal'), { recursive: true });
+    writeFileSync(join(dataDir, 'models', 'background_removal', 'mine.pth'), 'weights');
+  }
   const { card, gpu, engines } = memoryRig(options.afterStep, options.duringSubmit, options.fail);
   const files = options.files ?? { missing: undefined };
   const app = createApp(await loadConfig({ dataDir, port: 0 }), {
@@ -68,6 +74,9 @@ const start = async (
   const link = (client: string) => clientFor(studio.url, { [CLIENT_HEADER]: client });
   const lead = link('web');
   const agent = link('test');
+  if (options.cutout === true) {
+    await lead.settings.set({ helpers: { cutout: 'mine.pth' } });
+  }
   const [project] = await lead.projects.list();
   const thread = await lead.threads.ensure({
     projectId: project?.id ?? 'prj_0000000000',
@@ -100,6 +109,7 @@ const codeOfError = (error: unknown): string | undefined =>
 const startWithFrameRunning = async (
   to: 'vram' | 'auto',
   fail?: Parameters<typeof memoryRig>[2],
+  cutout?: true,
 ) => {
   let letGo: () => void = () => undefined;
   const frameHeld = new Promise<void>((resolve) => {
@@ -108,6 +118,7 @@ const startWithFrameRunning = async (
   const { lead, card, submit } = await start({
     afterStep: (step) => (step === 1 ? frameHeld : Promise.resolve()),
     fail,
+    ...(cutout === undefined ? {} : { cutout }),
   });
   await lead.memory.load({ targets: [{ model: 'stub' }], to });
   await waitFor(
@@ -202,7 +213,7 @@ describe('the model memory over the typed client', () => {
   });
 
   it('a cancel of a load that waits for the frame is no failure, and a load not cancelled still ends loaded', async () => {
-    const { lead, letGo } = await startWithFrameRunning('vram');
+    const { lead, letGo } = await startWithFrameRunning('vram', undefined, true);
 
     const [dropped, kept] = [
       await lead.memory.load({ targets: [{ postprocess: 'upscale-2048' }], to: 'vram' }),
@@ -388,12 +399,12 @@ describe('the model memory over the typed client', () => {
     const ours = reading.parts.filter((part) => part.models.includes(QWEN));
     expect(ours.map((part) => part.role).sort()).toEqual(['diffusion', 'textEncoder', 'vae']);
     expect(ours.map((part) => [part.chosen, part.state])).toEqual(ours.map(() => [true, 'absent']));
-    // the procedures belong to every chosen set, on the chosen model's engine
+    // the procedures a press would run belong to every chosen set, on the chosen model's engine: the cut-out's crown is not on this PC,
+    // so no cut-out would run and none is listed
     const procedures = reading.parts.filter((part) => ['upscaler', 'cutout'].includes(part.role));
-    expect(procedures).toHaveLength(2);
-    // each runs on a model file of its own, so its row carries that file's weight
+    expect(procedures.map((part) => part.role)).toEqual(['upscaler']);
+    // it runs on a model file of its own, so its row carries that file's weight
     expect(procedures.map((part) => [part.sizeFrom, (part.sizeMb ?? 0) > 0])).toEqual([
-      ['file', true],
       ['file', true],
     ]);
   }, 60_000);

@@ -196,7 +196,7 @@ const checkInstallRecord = (run: Run): void => {
 
 /** A silent install into the scratch folder; false when it did not produce a usable install. */
 const checkInstall = (run: Run): boolean => {
-  const code = run.ports.run(run.options.installer, installArgs(run.layout.installDir));
+  const code = run.ports.run(run.options.installer, installArgs(run.layout.onartDir));
   const complete =
     existsSync(run.exe) && existsSync(join(run.layout.installDir, 'resources', 'app.asar'));
   run.note(
@@ -226,7 +226,7 @@ const plant = (run: Run): string => {
 /** An upgrade (`--updated`) runs the old uninstaller first; the data, the Run value and the foreign file must survive. */
 const checkUpgrade = (run: Run, data0: TreeHash): void => {
   const pointer0 = readFileSync(run.pointer, 'utf8');
-  const code = run.ports.run(run.options.installer, installArgs(run.layout.installDir, true));
+  const code = run.ports.run(run.options.installer, installArgs(run.layout.onartDir, true));
   run.note(
     'an upgrade over the install keeps the data, the autostart value and the foreign file',
     code === 0 &&
@@ -283,7 +283,7 @@ const checkUninstall = (run: Run, data0: TreeHash, notes0: string, pointer0: str
 const checkReinstall = (run: Run, pointer0: string): void => {
   const { layout, ports } = run;
   rmSync(run.notes, { force: true });
-  const code = ports.run(run.options.installer, installArgs(layout.installDir));
+  const code = ports.run(run.options.installer, installArgs(layout.onartDir));
   run.note(
     'a reinstall into the folder an uninstall left is accepted',
     code === 0 && existsSync(run.exe) && existsSync(run.uninstaller),

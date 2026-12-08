@@ -156,7 +156,8 @@ export type RoomHolder = z.infer<typeof RoomHolderSchema>;
 /**
  * The room a load needs: what it needs, what is free, who holds the VRAM (`holders`), and whether an LLM load could make the room by stepping our parts to RAM
  * (`canOffload`). `note` says why no room exists at all: `no-ram` (RAM cannot take the part), `no-vram` (a part fixed to VRAM does
- * not fit even with the room that can be made), `no-reading` (no nvidia-smi, so VRAM loads are refused).
+ * not fit even with the room that can be made), `no-reading` (no nvidia-smi, so VRAM loads are refused), `no-fit` (a frame's working
+ * room that nothing the studio holds can make: other programs hold the rest, or the frame's own model does).
  */
 export const RoomSchema = z.object({
   needMb: z.int(),
@@ -164,8 +165,11 @@ export const RoomSchema = z.object({
   holders: z.array(RoomHolderSchema),
   /** An LLM load: our engine parts not in use would make the room by stepping to RAM. */
   canOffload: z.boolean().default(false),
-  /** `no-ram`: RAM cannot take the part; `no-vram`: a fixed place on the card cannot; `no-reading`: no nvidia-smi, VRAM loads refused. */
-  note: z.enum(['no-ram', 'no-vram', 'no-reading']).optional(),
+  /**
+   * `no-ram`: RAM cannot take the part; `no-vram`: a fixed place on the card cannot; `no-reading`: no nvidia-smi, VRAM loads refused;
+   * `no-fit`: a frame's gate is short by more than the studio can free (only other programs closing, or its model moved to RAM, mends it).
+   */
+  note: z.enum(['no-ram', 'no-vram', 'no-reading', 'no-fit']).optional(),
   /** The refused load asked for a fixed place: an explicit error, so a job that needs the part fails instead of waiting. */
   fixed: z.boolean().optional(),
 });

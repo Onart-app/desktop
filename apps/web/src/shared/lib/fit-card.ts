@@ -1,4 +1,4 @@
-import { ramSpillMb, VRAM_RESERVE_MB } from '@onart/contracts';
+import { fitSplit } from '@onart/contracts';
 import { UNIT } from '@onart/i18n';
 
 import { f, w } from '../i18n/index.ts';
@@ -67,7 +67,7 @@ export interface FitCard {
 /**
  * The figures of the fit mark's card for a tier and the memory the judgement compared: the VRAM bar's scale is the card's total (the reserve is not the model's, the need takes
  * what the card's budget holds, the rest is free) and the RAM bar's is the PC's RAM (the half the model may spill into is its room; the other half is not the model's). The figures are
- * the ones contracts' `fitTier` used (`VRAM_RESERVE_MB`, `ramSpillMb`), never a live reading. Undefined for `unknown` and when the need or the card's total is not known: the mark keeps its words.
+ * the split contracts' `fitSplit` gives, the one `fitTier` judges by, never a live reading and never a second division of the need. Undefined for `unknown` and when the need or the card's total is not known: the mark keeps its words.
  */
 export function fitCard(tier: FitTier, numbers: FitNumbers): FitCard | undefined {
   const { needMb, gpuTotalMb, ramMb } = numbers;
@@ -80,12 +80,8 @@ export function fitCard(tier: FitTier, numbers: FitNumbers): FitCard | undefined
   ) {
     return undefined;
   }
-  const reserve = Math.min(VRAM_RESERVE_MB, gpuTotalMb);
-  const budget = gpuTotalMb - reserve;
-  const vramNeed = Math.min(needMb, budget);
-  const room = ramSpillMb(ramMb);
-  const ramNeed = Math.min(needMb - vramNeed, room);
-  const short = needMb - vramNeed - ramNeed;
+  const split = fitSplit({ needMb, gpuTotalMb, ramTotalMb: ramMb });
+  const { reserveMb, budgetMb, vramNeedMb, ramRoomMb, ramNeedMb, shortMb } = split;
   const bar = (kind: FitBar['kind'], others: number, need: number, free: number): FitBar => ({
     kind,
     others,
@@ -99,11 +95,13 @@ export function fitCard(tier: FitTier, numbers: FitNumbers): FitCard | undefined
     needLabel: fit().needLabel,
     need: `≈ ${gb(needMb)}`,
     bars: [
-      bar('vram', reserve, vramNeed, budget - vramNeed),
-      ...(room > 0 && ramMb !== null ? [bar('ram', ramMb - room, ramNeed, room - ramNeed)] : []),
+      bar('vram', reserveMb, vramNeedMb, budgetMb - vramNeedMb),
+      ...(ramRoomMb > 0 && ramMb !== null
+        ? [bar('ram', ramMb - ramRoomMb, ramNeedMb, ramRoomMb - ramNeedMb)]
+        : []),
     ],
-    ...(tier === 'none' && short > 0
-      ? { short: { mb: short, word: fit().lacks(gb(short)), note: fit().lacksNote } }
+    ...(tier === 'none' && shortMb > 0
+      ? { short: { mb: shortMb, word: fit().lacks(gb(shortMb)), note: fit().lacksNote } }
       : {}),
   };
 }

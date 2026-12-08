@@ -7,8 +7,12 @@ import {
   freeableOf,
   headOf,
   isTickable,
+  largestOf,
+  oldRowsOf,
   readOnlyOf,
   rowsOf,
+  shareOf,
+  tickedOf,
   useDiskSelection,
   useEmptyTrash,
   useStorageUsage,
@@ -30,10 +34,10 @@ import type { DiskFilter } from '../../entities/storage/index.ts';
 
 /**
  * `<c-settings-disk />` — the section «Дисковий простір» (the page: what to free). From the top: the head (`c-disk-head`: what Onart takes, the drive's free room, the bar by kind, and «Можна звільнити» with
- * «Старі збірки» and «Кошик»), the period of the automatic emptying right under it (`c-disk-period`), the list «Що займає місце» with its filter (Усе, Моделі, Рушії, Колекції, Кеш; a filter with no row is not drawn, and with only «Усе» left none) and every row Onart keeps from the
+ * «Старі збірки» and «Кошик»), after it the one row of moving to another PC (`c-transfer-block`: «Налаштування | Галерея», each with «Експорт» and «Імпорт»), the period of the automatic emptying right under it (`c-disk-period`), the list «Що займає місце» with its filter (Усе, Моделі, Рушії, Колекції, Кеш; a filter with no row is not drawn, and with only «Усе» left none) and every row Onart keeps from the
  * largest (`c-disk-row`: a press ticks a row he can delete, a trash row's press asks to empty it, a locked row says why), and the folded group of the read-only folders (`c-disk-readonly`). While rows are ticked the bar at the foot (`c-disk-bar`) deletes them at once through each row's own delete, with one toast and one «Скасувати» (`useDiskDelete`); an
  * engine build asks first. Before the first count the head says «Рахується…» and the list is a skeleton. Deleting is this PC's: another device reads the same rows with no tick, no bar and no
- * button. The rows come from `storage.usage` (the studio's snapshot, patched by `storage.changed`), never from a walk here.
+ * button. The rows come from `storage.usage` (the studio's snapshot, patched by `storage.changed`), never from a walk here; every disk figure the page shows (the ticked sum, a row's share) is the storage view's.
  */
 const usage = useStorageUsage();
 // the device decides, never the width: a delete is the PC's own
@@ -53,10 +57,9 @@ const readOnly = computed(() =>
 );
 const filters = computed(() => filtersOf(items.value));
 const rows = computed(() => rowsOf(items.value, filter.value));
-const largest = computed(() => rows.value[0]?.bytes ?? 1);
+const largest = computed(() => largestOf(rows.value));
 const counting = computed(() => countingPlaces(places.value));
-const ticked = computed(() => items.value.filter((item) => selection.picked.has(item.key)));
-const tickedBytes = computed(() => ticked.value.reduce((sum, item) => sum + item.bytes, 0));
+const ticked = computed(() => tickedOf(items.value, selection.picked));
 
 // a filter that lost its rows falls back to «Усе»; a tick whose row went (a recount) or cannot be ticked is dropped
 watch(filters, (list) => {
@@ -80,9 +83,9 @@ const filterOptions = computed(() =>
   filters.value.map((one) => ({ value: one, label: w().web.widgets.cSettingsDisk.filters[one] })),
 );
 
-/** «Старі збірки»: ticks every engine build that is not in force. */
+/** «Старі збірки та кеш»: ticks every engine build that is not in force and the wheels a stopped install keeps. */
 function tickBuilds(): void {
-  selection.add(freeable.value.builds.map((item) => item.key));
+  selection.add(oldRowsOf(freeable.value).map((item) => item.key));
 }
 
 /** A press on a row: ticks the one he can delete, asks to empty the trash for the trash row. */
@@ -118,10 +121,10 @@ const buildTitle = computed(() => {
         :pc="pc"
         @tick-builds="tickBuilds"
         @empty-trash="trash.empty(freeable.trashBytes)"
-      >
-        <template #transfer><c-transfer-block /></template>
-      </c-disk-head>
+      />
       <div class="c-settings-disk__list">
+        <c-transfer-block />
+        <c-divider />
         <c-disk-period />
         <c-divider />
         <div class="c-settings-disk__head">
@@ -156,7 +159,7 @@ const buildTitle = computed(() => {
           :line="lineOf(item, counting)"
           :holders="item.usedBy"
           :bytes="item.bytes"
-          :share="item.bytes / largest"
+          :share="shareOf(item.bytes, largest)"
           :ticked="selection.picked.has(item.key)"
           @press="press(item.key)"
         />
@@ -166,11 +169,11 @@ const buildTitle = computed(() => {
         </template>
         <c-disk-bar
           v-if="pc"
-          :count="ticked.length"
-          :bytes="tickedBytes"
+          :count="ticked.items.length"
+          :bytes="ticked.bytes"
           :busy="deletion.busy.value"
           @clear="selection.clear()"
-          @delete="deletion.run(ticked)"
+          @delete="deletion.run(ticked.items)"
         />
       </div>
       <c-empty-trash-ask :ask="trash.ask" />
@@ -189,7 +192,6 @@ const buildTitle = computed(() => {
 .c-settings-disk
   display: flex
   flex-direction: column
-  gap: space(3)
 
 .c-settings-disk__list
   display: flex

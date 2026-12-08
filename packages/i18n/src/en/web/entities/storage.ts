@@ -34,7 +34,13 @@ export const storage = {
   countingRow: 'counting',
   freeable: 'Can be freed',
   nothing: 'nothing',
-  oldBuilds: (size: string): string => `Old builds · ${size}`,
+  oldBuilds: (size: string): string => `Old builds and cache · ${size}`,
+  places: {
+    wheels: 'Engine downloads',
+    cache: 'Studio cache',
+    logs: 'Logs',
+    backups: 'Database backups',
+  },
   trashButton: (size: string): string => `Trash · ${size}`,
   emptyTitle: (size: string): string =>
     `Delete everything in the trashes permanently? ${size} will be freed`,

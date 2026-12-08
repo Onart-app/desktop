@@ -18,6 +18,7 @@ import { basename, join, relative } from 'node:path';
 import { DEFAULT_PROJECT_NAME } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { OWNED_FOLDER_FILE } from '@onart/infra';
 import { flatPng } from '@onart/infra/testing';
 import { generate, useProjectsWorld } from './testing/projects-world.ts';
 import { refusalOf } from './testing/refusal.ts';
@@ -144,7 +145,7 @@ describe('projects.delete', () => {
     expect(there(w.second.files.sidecar.win)).toBe(true);
     expect(there(w.asset.path.win)).toBe(false);
     expect(there(join(root, '.onart'))).toBe(false);
-    expect(readdirSync(root)).toEqual(['notes.txt']);
+    expect(readdirSync(root)).toEqual([OWNED_FOLDER_FILE, 'notes.txt']);
     expect(thumbs()).toEqual([`${w.other.id}_256.webp`, `${w.second.id}_256.webp`].sort());
     // the other project: files, rows, previews
     expect(otherFiles.every(there)).toBe(true);

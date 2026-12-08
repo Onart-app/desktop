@@ -9,12 +9,14 @@ import {
   freeableOf,
   freeLine,
   headOf,
+  oldBytesOf,
   oldestTrash,
+  oldRowsOf,
   useDiskSelection,
   useEmptyTrash,
   useStorageUsage,
 } from '../../../entities/storage/index.ts';
-import { modelNames, totalsOf, useDownloadsRun } from '../../../entities/downloads/index.ts';
+import { modelNames, totalsOf } from '../../../entities/downloads/index.ts';
 import { useSettingsNav } from '../../../features/settings-nav/index.ts';
 import { useStudioApi } from '../../../shared/api/index.ts';
 import { f, w } from '../../../shared/i18n/index.ts';
@@ -28,8 +30,8 @@ import type { ActiveDownload } from '@onart/contracts';
 
 /**
  * `<c-disk-popover v-model:open :anchor :files />` — the disk window off the top bar's disk pill (a bottom sheet on the phone): «Onart займає» with the total and the drive's free room (the orange mark when it is short),
- * the bar by kind with its legend of the four largest, then under a hairline «Можна звільнити · N» with the two things that can go without choosing a file: «Старі збірки рушіїв» (their count and size; a press opens
- * «Дисковий простір» with those builds ticked) and «Кошик» (its size and the oldest frame's day, with «Спорожнити», which asks first; the PC's act); with nothing to free the head says «нічого». While files download,
+ * the bar by kind with its legend of the four largest, then under a hairline «Можна звільнити · N» with the two things that can go without choosing a file: «Старі збірки та кеш рушія» (their size, and the builds' count; a press opens
+ * «Дисковий простір» with those builds and the wheels ticked) and «Кошик» (its size and the oldest frame's day, with «Спорожнити», which asks first; the PC's act); with nothing to free the head says «нічого». While files download,
  * «Завантаження · ще N» lists them as the downloads window does, with «лишиться N» in the warning tone when the downloads would leave under a tenth of the drive free. The last row, «Дисковий простір»,
  * opens the section. The pill owns `open` and `files`; the window reads `storage.usage` itself.
  */
@@ -46,7 +48,6 @@ const LEGEND_KINDS = 4;
 
 const { orpc } = useStudioApi();
 const usage = useStorageUsage();
-const run = useDownloadsRun();
 const settings = useSettingsNav();
 const selection = useDiskSelection();
 const trash = useEmptyTrash();
@@ -69,17 +70,17 @@ const rows = computed(() =>
     rate: null,
     stalled: false,
     canCancel: false,
+    canStopActs: false,
     open: new Set(),
-    done: run.doneByOwner,
     failed: [],
     leftovers: [],
   }),
 );
 
-/** «Старі збірки рушіїв»: the section opens with those builds ticked (on the PC; another device only reads). */
+/** «Старі збірки та кеш рушія»: the section opens with those builds and wheels ticked (on the PC; another device only reads). */
 function openBuilds(): void {
   if (pc) {
-    selection.add(freeable.value.builds.map((item) => item.key));
+    selection.add(oldRowsOf(freeable.value).map((item) => item.key));
   }
   openSection();
 }
@@ -127,7 +128,7 @@ function openSection(): void {
         </span>
       </div>
       <button
-        v-if="freeable.buildBytes > 0"
+        v-if="oldBytesOf(freeable) > 0"
         class="c-disk-popover__row"
         type="button"
         data-testid="disk-popover-builds"
@@ -136,9 +137,11 @@ function openSection(): void {
         <c-icon class="c-disk-popover__icon" name="engine" />
         <span class="c-disk-popover__main">
           <span class="c-disk-popover__name">{{ words().oldBuilds }}</span>
-          <span class="c-disk-popover__hint">{{ words().builds(freeable.builds.length) }}</span>
+          <span v-if="freeable.builds.length > 0" class="c-disk-popover__hint">{{
+            words().builds(freeable.builds.length)
+          }}</span>
         </span>
-        <span class="c-disk-popover__size">{{ f().gb(freeable.buildBytes) }}</span>
+        <span class="c-disk-popover__size">{{ f().gb(oldBytesOf(freeable)) }}</span>
         <c-icon class="c-disk-popover__icon" name="chevron-right" />
       </button>
       <div

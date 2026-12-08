@@ -76,7 +76,7 @@ const behind = computed(() => {
 // the same word as the queue row's (entities/frame): one job, one word
 const state = computed(() =>
   jobStateWord(
-    { state: props.entry.state, loading: props.entry.loading },
+    { state: props.entry.state, loading: props.entry.loading, noFit: props.entry.noFit },
     { paused: props.paused, engineState: props.engineState, failure: props.failure },
   ),
 );

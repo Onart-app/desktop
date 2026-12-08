@@ -7,11 +7,15 @@ import type { DeleteKind } from './delete-words.ts';
 import type { Deleted } from '@onart/contracts';
 import type { QueryClient } from '@tanstack/vue-query';
 
-/** What one `remove` may be told besides the ids: one file of «Файли» (`file`), one vision file (`vision`), the models that need that file (`usedBy`). */
+/**
+ * What one `remove` may be told besides the ids: one file of «Файли» (`file`), one vision file (`vision`), the models that need that file (`usedBy`),
+ * and the toast's words when the delete did more than its kind says (`text`: a quant's moved choice).
+ */
 export interface DeleteOptions {
   file?: boolean;
   vision?: boolean;
   usedBy?: readonly string[];
+  text?: string;
 }
 
 /** What {@link makeDeleteEach} acts through. */

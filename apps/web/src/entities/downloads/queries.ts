@@ -3,6 +3,8 @@ import { computed } from 'vue';
 
 import { useStudioApi } from '../../shared/api/index.ts';
 
+import type { ActiveDownload } from '@onart/contracts';
+
 /**
  * Every file on the studio's download chain now (`models.downloads`): the first answer is the list for the first paint,
  * and `app/event-cache.ts` patches the three `*.download` events into it, so it needs no refetch of its own; a reconnect refetches.
@@ -24,7 +26,8 @@ export function useModelDownloads(modelId: () => string | undefined) {
     return id === undefined
       ? []
       : (downloads.data.value?.downloads ?? []).filter(
-          (file) => file.catalog === 'models' && file.target === id,
+          (file): file is Extract<ActiveDownload, { catalog: 'models' }> =>
+            file.catalog === 'models' && file.target === id,
         );
   });
 }

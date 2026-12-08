@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 import { w } from '../../../shared/i18n/index.ts';
 import { shortcutKeys } from '../../../shared/lib/index.ts';
@@ -32,6 +32,28 @@ const hovered = ref(false);
 const focused = ref(false);
 const tapped = ref(false);
 const open = computed(() => hovered.value || focused.value || tapped.value);
+const root = ref<HTMLElement | null>(null);
+
+// the mode learns whether its sizes are up: Esc shuts them first and the tool stays with what was typed
+watch(
+  open,
+  (up) => {
+    props.crop.setPanelOpen(up);
+  },
+  { immediate: true },
+);
+watch(props.crop.panelShut, () => {
+  hovered.value = false;
+  focused.value = false;
+  tapped.value = false;
+  const inside = document.activeElement;
+  if (inside instanceof HTMLElement && root.value?.contains(inside) === true) {
+    inside.blur();
+  }
+});
+onBeforeUnmount(() => {
+  props.crop.setPanelOpen(false);
+});
 
 /** A mouse over the bar opens it; a finger does not (it taps the size). */
 function enter(event: PointerEvent): void {
@@ -48,9 +70,11 @@ const applyHint = computed(() =>
 
 <template>
   <div
+    ref="root"
     class="c-preview-crop-bar"
     :class="{ 'c-preview-crop-bar_stacked': stacked }"
     data-testid="crop-bar"
+    data-crop-bar
     @pointerenter="enter"
     @pointerleave="hovered = false"
     @focusin="focused = true"

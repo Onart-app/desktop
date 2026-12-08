@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ActDownloadEventSchema } from './active-downloads.ts';
 import { AgentCallSchema, AgentStatusSchema } from './agent.ts';
 import { BoardChangeSchema } from './board.ts';
 import { CollectionChangeSchema } from './collection.ts';
@@ -21,6 +22,7 @@ import { LoraDownloadEventSchema, LoraHubChangedSchema } from './lora-hub.ts';
 import { ModelDownloadEventSchema, ModelFilesChangedSchema } from './model-files.ts';
 import { PickChangeSchema } from './pick.ts';
 import { ProjectDeletedSchema, ProjectSchema } from './project.ts';
+import { ReportStatusSchema } from './report.ts';
 import { SettingsSchema } from './settings.ts';
 import { StorageChangedSchema } from './storage.ts';
 import { EngineStatusSchema, GpuStatusSchema } from './system.ts';
@@ -31,8 +33,8 @@ import { UiCommandEventSchema } from './ui.ts';
 import { UpdateStatusSchema } from './update.ts';
 import { WorkspaceChangeSchema } from './workspace.ts';
 
-/** The event types of the one SSE stream. */
-export const EVENT_TYPES = [
+/** The events of the work itself: jobs, frames, turns, the queue and the status of the parts that run it. */
+const WORK_EVENTS = [
   'job.updated',
   'frame.created',
   'frame.updated',
@@ -46,6 +48,10 @@ export const EVENT_TYPES = [
   'environment.status',
   'update.status',
   'gpu.status',
+] as const;
+
+/** The events of the model catalogs and of every long download. */
+const DOWNLOAD_EVENTS = [
   'models.download',
   'models.files',
   'models.catalog-changed',
@@ -56,10 +62,18 @@ export const EVENT_TYPES = [
   'llm.hub',
   'helpers.download',
   'helpers.hub',
+  'update.download',
+  'engine.download',
+  'llama.download',
+] as const;
+
+/** The events of the studio's own state: memory, moves, the agent, projects, settings, libraries. */
+const STUDIO_EVENTS = [
   'memory.changed',
   'gallery.move',
   'folders.move',
   'transfer.status',
+  'report.status',
   'agent.mcp',
   'agent.call',
   'project.created',
@@ -75,6 +89,9 @@ export const EVENT_TYPES = [
   'ui.command',
   'stream.reset',
 ] as const;
+
+/** The event types of the one SSE stream. */
+export const EVENT_TYPES = [...WORK_EVENTS, ...DOWNLOAD_EVENTS, ...STUDIO_EVENTS] as const;
 
 /** One event type. */
 export type EventType = (typeof EVENT_TYPES)[number];
@@ -150,6 +167,12 @@ export const StudioEventSchema = z.discriminatedUnion('type', [
   envelope('helpers.download', HelperDownloadEventSchema),
   /** The lists of helper models or the files in their folders changed (throttled to one per 2 s). */
   envelope('helpers.hub', HelperHubChangedSchema),
+  /** One file of the app's update (an installer, its checksum file): progress (throttled) and its end. */
+  envelope('update.download', ActDownloadEventSchema),
+  /** One archive of the engine's install (ComfyUI, a node pack): progress (throttled) and its end. */
+  envelope('engine.download', ActDownloadEventSchema),
+  /** One zip of llama.cpp's install: progress (throttled) and its end. */
+  envelope('llama.download', ActDownloadEventSchema),
   /** The model memory changed: the whole status and the transition it made. */
   envelope('memory.changed', MemoryChangedEventSchema),
   /** The gallery move's progress (throttled) and its end. */
@@ -158,6 +181,8 @@ export const StudioEventSchema = z.discriminatedUnion('type', [
   envelope('folders.move', FolderMoveStatusSchema),
   /** A gallery's export or import moved on (throttled) or ended: `transfer.status` as it stands; an import's end tells the lists it added to. */
   envelope('transfer.status', TransferStatusSchema),
+  /** The support report moved on (throttled) or ended: `report.status` as it stands. */
+  envelope('report.status', ReportStatusSchema),
   /** The MCP server's state changed: off, starting, listening or failed; the data is `agent.status`'s answer. */
   envelope('agent.mcp', AgentStatusSchema),
   /**

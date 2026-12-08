@@ -16,7 +16,7 @@ import {
 import { llmFlagsToStart } from './settings-llm.ts';
 
 import type { LlamaEngine } from '@onart/contracts';
-import type { LlmRuntime, ManageLlamaEngine, Scheduler } from '@onart/core';
+import type { ActFiles, LlmRuntime, ManageLlamaEngine, Scheduler } from '@onart/core';
 import type { EngineFlagNames, LlamaPin, LlamaProbe } from '@onart/infra';
 import type { Logger } from 'pino';
 import type { StudioConfig } from './config.ts';
@@ -33,7 +33,6 @@ export interface LlamaSideOverrides {
   readonly enginesDir?: string | undefined;
   readonly flags?: (() => Promise<EngineFlagNames | undefined>) | undefined;
   readonly pin?: (() => Promise<LlamaPin | undefined>) | undefined;
-  readonly fetch?: typeof fetch | undefined;
   readonly probeBuilt?: LlamaProbe | undefined;
   /** Reads the build of the exe; the real `--version` where a launcher is wired, none otherwise. */
   readonly build?: (() => Promise<number | undefined>) | undefined;
@@ -47,6 +46,8 @@ export interface LlamaLink {
   exclusive: (() => string | undefined) | undefined;
   /** Told the folder the build in use was renamed to after a switch: its removal waits for the new build's first `ready`. */
   switched: ((previous: string) => void) | undefined;
+  /** The acts' file source over the studio's download chain: the pinned zips come through it, a row each in «Завантаження». */
+  files: ActFiles | undefined;
 }
 
 /**
@@ -186,7 +187,7 @@ const makeLlamaUpdate = (context: LlamaUpdateContext): ManageLlamaEngine => {
         signal,
         onStep,
         vcDir: layout.vcDir,
-        fetch: overrides.fetch,
+        files: context.link.files,
         probe: overrides.probeBuilt,
       });
       onStep({ step: 'switch', index: 4, total: 4 });
@@ -226,7 +227,12 @@ export interface LlamaSideContext {
 /** Puts llama-server's flags, build and update together over one exe. */
 export const makeLlamaSide = (context: LlamaSideContext): LlamaSide => {
   const { overrides, exe } = context;
-  const link: LlamaLink = { announce: undefined, exclusive: undefined, switched: undefined };
+  const link: LlamaLink = {
+    announce: undefined,
+    exclusive: undefined,
+    switched: undefined,
+    files: undefined,
+  };
   const flags = makeLlamaFlags({
     ...context,
     running: () => {

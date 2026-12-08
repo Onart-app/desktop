@@ -376,6 +376,8 @@ describe('the rows', () => {
       total: q4.bytes,
       percent: 50,
     });
+    // the queue's own figure for the repo: a second file of the run is done, so it is not the file's own
+    world.downloads.runs.set(QWEN, { received: 7, total: q4.bytes + 6, percent: 3 });
     await world.list({});
     await world.filler.settled();
     const detail = await world.detail({ repo: QWEN });
@@ -391,7 +393,7 @@ describe('the rows', () => {
     });
     const [row] = (await world.list({})).items;
     expect(row?.installed).toBe(true);
-    expect(row?.download).toEqual({ received: 1, total: q4.bytes, percent: 0 });
+    expect(row?.download).toEqual({ received: 7, total: q4.bytes + 6, percent: 3 });
   });
 
   it('flags the repo installed from the origin alone', async () => {

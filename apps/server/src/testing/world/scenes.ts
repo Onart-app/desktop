@@ -7,6 +7,7 @@
 import { qwenHeader, stubHeader } from '../lora-headers.ts';
 import { galleryScene } from './gallery-scene.ts';
 import { hubDiffusionScene } from './hub-diffusion-scene.ts';
+import { HUB_DIFFUSION_SEED } from './hub-diffusion-seed.ts';
 import { LOCAL_SEED, localScene } from './local-scene.ts';
 import { cloudScene } from './cloud-scene.ts';
 import { memoryScene } from './memory-scene.ts';
@@ -197,7 +198,7 @@ export const sceneHasNoStub = (scene: Scene): boolean =>
 
 /** The entries a scene's catalog of templates starts from: the model files of his own are matched to families among them; the other scenes start empty. */
 export const sceneSeed = (scene: Scene): readonly TemplateEntry[] =>
-  scene === 'local' || scene === 'hub-diffusion' ? LOCAL_SEED : [];
+  scene === 'local' ? LOCAL_SEED : scene === 'hub-diffusion' ? HUB_DIFFUSION_SEED : [];
 
 /** Puts the world in a scene's starting state. */
 export const prepare = (world: World, scene: Scene): Promise<void> => PREPARE[scene](world);

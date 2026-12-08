@@ -27,6 +27,7 @@ const queued = (path: string): ActiveDownload => ({
   received: 0,
   total: 100,
   percent: 0,
+  run: { received: 0, total: 100, percent: 0 },
 });
 
 /** The ended-downloads routes over a catalog that answers the set's row and records the deletes it was asked for. */

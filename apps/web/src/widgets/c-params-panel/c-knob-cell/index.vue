@@ -20,6 +20,13 @@ const emit = defineEmits<{ set: [value: KnobValue] }>();
 
 const root = ref<HTMLElement | null>(null);
 
+/** A number knob's slider values as numbers: the value now, the knob's default and the graph's own value (the notch). */
+const slider = computed(() => ({
+  value: Number(props.value),
+  default: Number(props.knob.default),
+  notch: Number(props.knob.recommended),
+}));
+
 /** The menu row that returns a select to the knob's default. */
 const RESET = 'reset';
 
@@ -53,15 +60,15 @@ function pick(value: string | readonly string[] | null): void {
   <div ref="root" class="c-knob-cell" :data-knob="knob.name">
     <c-slider
       v-if="knob.kind === 'number'"
-      :model-value="Number(value)"
+      :model-value="slider.value"
       :label="label"
       :min="knob.track[0]"
       :max="knob.track[1]"
       :step="knob.step"
       :floor="knob.min"
       :limit="knob.max"
-      :default-value="Number(knob.default)"
-      :notch="Number(knob.recommended)"
+      :default-value="slider.default"
+      :notch="slider.notch"
       @update:model-value="(next) => emit('set', next)"
     />
     <c-cell-select

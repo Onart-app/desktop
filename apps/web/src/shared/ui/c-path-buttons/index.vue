@@ -15,7 +15,8 @@ import type { MenuEntry } from '../c-menu/menu-model.ts';
  * (`settings.openFolder`; a folder that is not there is a toast, «Теку не відкрито»), «change» asks the parent to pick another one. `change` is drawn only
  * where the parent can answer it (the Electron shell's folder dialog). With both, they fold into ONE folder button whose menu holds the two acts
  * (`<test-id>-menu`, the rows «Відкрити теку» and «Обрати теку»); with one, that act is its own icon button (`<test-id>-open` or `<test-id>-pick`).
- * `changeLabel` words «change» when «Обрати теку» is not what it does (the root's «Змінити»); `changeReason` refuses it with the reason beside its row (the row stays, dimmed).
+ * `changeLabel` words «change» when «Обрати теку» is not what it does (the root's «Змінити»); `changeReason` refuses it with the reason beside its row (the row stays, dimmed);
+ * `changeBusy` makes a lone «change» breathe while its dialog is open and the pick is judged.
  * A device that is not this PC draws no picker at all.
  */
 const props = defineProps<{
@@ -28,6 +29,8 @@ const props = defineProps<{
   changeLabel?: string | undefined;
   /** Why «change» cannot work now: it is refused, and the reason stands beside its row. */
   changeReason?: string | undefined;
+  /** The dialog «change» opened is still open, or what it brought is being judged: the button breathes (a lone «change» only). */
+  changeBusy?: boolean | undefined;
 }>();
 const emit = defineEmits<{ change: [] }>();
 const { client } = useStudioApi();
@@ -106,6 +109,7 @@ function onAction(value: string): void {
       icon="folder-gear"
       :label="changeName"
       :reason="changeReason"
+      :busy="changeBusy === true"
       :data-testid="`${testId}-pick`"
       @click="emit('change')"
     />

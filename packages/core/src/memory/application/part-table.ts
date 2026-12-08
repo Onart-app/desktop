@@ -76,7 +76,7 @@ const newTracked = (ctx: TableContext, spec: EnginePart): Tracked => ({
   key: spec.key,
   role: spec.role,
   spec,
-  name: spec.class,
+  name: ctx.deps.nameOf?.(spec.key) ?? spec.class,
   file: spec.file,
   models: [],
   device: 'gpu',

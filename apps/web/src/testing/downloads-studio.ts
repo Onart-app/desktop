@@ -5,6 +5,7 @@ import { makeQueueScene } from './queue-scene.ts';
 import type { StudioClient } from '../shared/api/index.ts';
 import type { FakeStudio } from './fake-studio.ts';
 import type {
+  ActDownloadKind,
   ActiveDownload,
   DownloadFileRef,
   EndedDownloads,
@@ -13,7 +14,7 @@ import type {
 } from '@onart/contracts';
 
 /** The catalogs whose downloads ride the one chain. */
-type DownloadCatalog = 'models' | 'loras' | 'llm' | 'helpers';
+type DownloadCatalog = 'models' | 'loras' | 'llm' | 'helpers' | ActDownloadKind;
 
 /** The handles a test of the top bar's downloads has on its studio. */
 interface DownloadsHandles {
@@ -28,12 +29,16 @@ interface DownloadsHandles {
   /** Every `models.dismissFailed` and `models.deleteLeftover` input, in order; each takes the file out of `ended`. */
   removed: { call: 'dismissFailed' | 'deleteLeftover'; input: DownloadFileRef }[];
   /** Sends the download event of `file` in the state `state` (the progress fields come from the file) to the SPA. */
-  send: (file: ActiveDownload, state: ModelDownloadEvent['state']) => void;
+  send: (
+    file: ActiveDownload,
+    state: ModelDownloadEvent['state'],
+    run?: ModelDownloadEvent['run'],
+  ) => void;
 }
 
 /** `ActiveDownload` of the «Моделі зображень» catalog with sensible defaults. */
 export function modelFile(extra: Partial<Extract<ActiveDownload, { catalog: 'models' }>> = {}) {
-  return {
+  const file = {
     catalog: 'models',
     target: 'qwen-image-2.1',
     role: 'diffusion',
@@ -43,6 +48,11 @@ export function modelFile(extra: Partial<Extract<ActiveDownload, { catalog: 'mod
     total: 1000,
     percent: 0,
     ...extra,
+  } as const;
+  // the model's whole download is this one file unless the test says more (`run`)
+  return {
+    run: { received: file.received, total: file.total, percent: file.percent },
+    ...file,
   } satisfies ActiveDownload;
 }
 
@@ -51,7 +61,7 @@ export function hubFile(
   catalog: 'loras' | 'llm',
   extra: Partial<Extract<ActiveDownload, { catalog: 'loras' | 'llm' }>> = {},
 ) {
-  return {
+  const file = {
     catalog,
     repo: 'acme/ink',
     path: 'ink.safetensors',
@@ -61,12 +71,17 @@ export function hubFile(
     total: 1000,
     percent: 0,
     ...extra,
+  } as const;
+  // the repo's whole download is this one file unless the test says more (`run`)
+  return {
+    run: { received: file.received, total: file.total, percent: file.percent },
+    ...file,
   } satisfies ActiveDownload;
 }
 
 /** `ActiveDownload` of the helper-model catalog with sensible defaults. */
 export function helperFile(extra: Partial<Extract<ActiveDownload, { catalog: 'helpers' }>> = {}) {
-  return {
+  const file = {
     catalog: 'helpers',
     id: 'upscaler:4x_foolhardy_Remacri.pth',
     name: '4x_foolhardy_Remacri.pth',
@@ -75,17 +90,48 @@ export function helperFile(extra: Partial<Extract<ActiveDownload, { catalog: 'he
     total: 1000,
     percent: 0,
     ...extra,
+  } as const;
+  return {
+    run: { received: file.received, total: file.total, percent: file.percent },
+    ...file,
   } satisfies ActiveDownload;
 }
 
-/** The `*.download` event of `file` in `state`, with the progress the file carries. */
-function downloadEvent(file: ActiveDownload, state: ModelDownloadEvent['state'], id: number) {
+/** `ActiveDownload` of an act's file (`update`, `engine`, `llama`) with sensible defaults: the new version's installer. */
+export function actFile(
+  extra: Partial<Extract<ActiveDownload, { catalog: ActDownloadKind }>> = {},
+) {
+  const file = {
+    catalog: 'update',
+    sha256: 'a'.repeat(64),
+    label: { what: 'installer', version: '0.8.5' },
+    name: 'Onart-Setup-0.8.5.exe',
+    state: 'queued',
+    received: 0,
+    total: 1000,
+    percent: 0,
+    ...extra,
+  } as const;
+  return {
+    run: { received: file.received, total: file.total, percent: file.percent },
+    ...file,
+  } satisfies ActiveDownload;
+}
+
+/** The `*.download` event of `file` in `state`, with the progress the file carries; `run` is the file's own unless the test says how far the whole download is. */
+function downloadEvent(
+  file: ActiveDownload,
+  state: ModelDownloadEvent['state'],
+  id: number,
+  run?: ModelDownloadEvent['run'],
+) {
   const common = {
     name: file.name,
     state,
     received: file.received,
     total: file.total,
     percent: file.percent,
+    run: run ?? file.run,
   };
   const [type, data] =
     file.catalog === 'models'
@@ -100,15 +146,17 @@ function downloadEvent(file: ActiveDownload, state: ModelDownloadEvent['state'],
         ]
       : file.catalog === 'helpers'
         ? ['helpers.download', { id: file.id, ...common }]
-        : [
-            `${file.catalog}.download`,
-            {
-              repo: file.repo,
-              path: file.path,
-              ...(file.catalog === 'llm' ? { role: 'model' } : { model: file.model }),
-              ...common,
-            },
-          ];
+        : 'label' in file
+          ? [`${file.catalog}.download`, { sha256: file.sha256, label: file.label, ...common }]
+          : [
+              `${file.catalog}.download`,
+              {
+                repo: file.repo,
+                path: file.path,
+                ...(file.catalog === 'llm' ? { role: 'model' } : { model: file.model }),
+                ...common,
+              },
+            ];
   return { id, type, at: '2026-10-28T10:00:00.000Z', data };
 }
 
@@ -160,9 +208,9 @@ function withDownloads(studio: FakeStudio, files: ActiveDownload[] = []): Downlo
     queued: [],
     ended: { failed: [], leftovers: [] },
     removed: [],
-    send: (file, state) => {
+    send: (file, state, run) => {
       eventId += 1;
-      studio.emit(downloadEvent(file, state, eventId));
+      studio.emit(downloadEvent(file, state, eventId, run));
     },
   };
   const shell = studio.client as unknown as Record<string, Record<string, unknown>>;
@@ -207,6 +255,26 @@ function withDownloads(studio: FakeStudio, files: ActiveDownload[] = []): Downlo
         cancelled: [(input as { id: string }).id],
       })),
       download: recorded(queued, 'helpers', () => ({})),
+    },
+    // an act's files stop with the act: its own cancel is the stop of their row
+    // and run again by the act's own start: the update's apply, the engine's install or sync
+    update: {
+      ...shell.update,
+      cancel: recorded(cancels, 'update', () => ({})),
+      apply: recorded(queued, 'update', () => ({})),
+    },
+    // an engine that idles is stopped before its install is run again
+    system: { ...shell.system, stopEngine: () => Promise.resolve({ stopped: [] }) },
+    environment: {
+      ...shell.environment,
+      install: (input?: { engine?: 'comfy' | 'llama' }) => {
+        queued.push({ catalog: input?.engine === 'llama' ? 'llama' : 'engine', input });
+        return Promise.resolve({});
+      },
+      cancel: (input?: { engine?: 'comfy' | 'llama' }) => {
+        cancels.push({ catalog: input?.engine === 'llama' ? 'llama' : 'engine', input });
+        return Promise.resolve({});
+      },
     },
   } as unknown as StudioClient;
   return handles;

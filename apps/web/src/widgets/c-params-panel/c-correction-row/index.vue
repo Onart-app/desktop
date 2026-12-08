@@ -16,7 +16,9 @@ import {
   helperSamplingOf,
   llmFix,
   llmFixIsPcOnly,
+  missingWord,
   quiet,
+  useAssistantGap,
   useComposer,
   useDraftStore,
   useHelperPhase,
@@ -41,10 +43,15 @@ import { w } from '../../../shared/i18n/index.ts';
 import { CButton, CField, CIcon, CTooltip, showToast } from '../../../shared/ui/index.ts';
 
 import type { PromptCorrection } from '@onart/contracts';
+import type { AssistantGap } from '../../../features/compose/index.ts';
 const t = () => w().web.widgets.cParamsPanel;
 
 /** The most characters of the model's note a toast shows. */
 const NOTE_MAX = 120;
+
+/** Why the assistant's square stands close beside «Згенерувати» (`rig gaps` skips a box that wears it). */
+const BAR_GAP_REASON =
+  'the assistant’s square and the generate button are one bar: a square and the main button at the bar’s own gap, by design';
 
 /** The items of a comma list, trimmed and lower-cased, without empty ones. */
 const itemsOf = (list: string): Set<string> =>
@@ -116,6 +123,8 @@ const onPc = isLoopbackHost(window.location.hostname);
 const noAssistant = computed(
   () => helperCell.saved.value !== null && helperCell.cell.value.empty !== null,
 );
+/** Why the assistant cannot answer now (a start that failed, no model, no engine, out of memory by hand), read once for the press. */
+const gap = useAssistantGap();
 /** The «Задум» as it stands: the square is white with text in it. */
 const hasIdea = computed(() => draft.idea.trim() !== '');
 
@@ -133,12 +142,9 @@ const helperPart = computed(() => memory.data.value?.parts.find((part) => part.r
 const helperOut = computed(() => helperOutOf(helperPart.value));
 const label = computed(() => {
   // the control that owns the state says why it cannot work: no model, no connection, a start that failed
-  const empty = helperCell.cell.value.empty;
-  if (noAssistant.value && empty !== null) {
-    // «Асистент не налаштовано» already names the assistant
-    return helperCell.cell.value.notSetUp
-      ? empty
-      : `${w().common.assistant}: ${empty.charAt(0).toLowerCase()}${empty.slice(1)}`;
+  const missing = missingWord(helperCell.cell.value);
+  if (noAssistant.value && missing !== null) {
+    return missing;
   }
   const hint = helperCell.cell.value.reason ?? helperHintOf(helperPart.value, phase.value);
   if (hint !== null) {
@@ -304,6 +310,19 @@ function door(): void {
   });
 }
 
+/**
+ * The press on an assistant whose start failed or that has no model or engine: nothing is sent, the toast says why in the assistant's own
+ * words (the bell keeps a failure) and on the PC offers «Асистент», the section where it is fixed; another device gets the fact and «Лише з ПК».
+ */
+function cannot(why: AssistantGap): void {
+  const open = llmOpener();
+  showToast({
+    text: open === undefined ? w().common.withPcOnly(why.text) : why.text,
+    failed: why.failed,
+    ...(open === undefined ? {} : { action: { label: w().common.assistant, run: open } }),
+  });
+}
+
 /** A press on the grey field is the door too. */
 function onIdeaClick(): void {
   if (noAssistant.value) {
@@ -334,6 +353,10 @@ async function correct(): Promise<boolean> {
   if (sent.prompt.trim() === '' && brief === '') {
     showToast({ text: nothingWritten() });
     field.value?.focus();
+    return false;
+  }
+  if (gap.value !== null && gap.value.kind !== 'absent' && gap.value.kind !== 'unset') {
+    cannot(gap.value);
     return false;
   }
   // memory.status says the helper is out of a manual type's memory: the studio would refuse with a typed 409 (a red console
@@ -440,6 +463,7 @@ defineExpose({ correct });
         :aria-busy="phase === 'idle' ? undefined : 'true'"
         :aria-label="label"
         :aria-disabled="gate.refused ? 'true' : undefined"
+        :data-gap-free="BAR_GAP_REASON"
         data-testid="idea-write"
         @click="onWrite"
       >

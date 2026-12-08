@@ -18,7 +18,12 @@ const FILES: Readonly<Record<'comfy' | 'llama', string>> = { comfy: comfyui, lla
 
 <template>
   <span class="c-engine-logo" :class="{ 'c-engine-logo_block': block }" :data-engine="engine">
-    <img class="c-engine-logo__image" :src="FILES[engine]" alt="" />
+    <img
+      class="c-engine-logo__image"
+      :src="FILES[engine]"
+      alt=""
+      data-icon-free="an engine's own logo"
+    />
   </span>
 </template>
 

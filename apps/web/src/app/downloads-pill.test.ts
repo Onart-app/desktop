@@ -1,8 +1,15 @@
+import { PRODUCT_NAME } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { w } from '../shared/i18n/index.ts';
 import { useActStore } from '../shared/lib/index.ts';
-import { helperFile, hubFile, makeDownloadsScene, modelFile } from '../testing/downloads-studio.ts';
+import {
+  actFile,
+  helperFile,
+  hubFile,
+  makeDownloadsScene,
+  modelFile,
+} from '../testing/downloads-studio.ts';
 import { setHost } from '../testing/host.ts';
 import { until } from '../testing/until.ts';
 import {
@@ -118,14 +125,30 @@ describe('the downloads icon in the top bar', () => {
 
   it('follows the events: progress moves the percent, and a file that ends leaves the list', async () => {
     const { root, downloads } = await open([
-      { ...running, target: 'stub', received: 0, percent: 0, total: 1000 },
+      {
+        ...running,
+        target: 'stub',
+        received: 0,
+        percent: 0,
+        total: 1000,
+        run: { received: 0, total: 1000, percent: 0 },
+      },
       { ...waitingLora, total: 1000 },
     ]);
     await until(() => {
       expect(percentOf(root)).toBe('0%');
     });
 
-    downloads.send({ ...running, received: 500, total: 1000, percent: 50 }, 'downloading');
+    downloads.send(
+      {
+        ...running,
+        received: 500,
+        total: 1000,
+        percent: 50,
+        run: { received: 500, total: 1000, percent: 50 },
+      },
+      'downloading',
+    );
     await until(() => {
       // the pill says the running model's percent, as its row does; the whole run (a queued model too) is in the tooltip
       expect(percentOf(root)).toBe('50%');
@@ -191,6 +214,37 @@ describe('the × of a download row', () => {
         { catalog: 'loras', input: { repo: 'acme/ink', path: 'ink.safetensors' } },
         { catalog: 'llm', input: { repo: 'unsloth/gemma-GGUF', path: 'gemma-Q4.gguf' } },
         { catalog: 'helpers', input: { id: 'upscaler:4x_foolhardy_Remacri.pth' } },
+      ]);
+    });
+  });
+
+  it('stops the rows of an act by the act’s own cancel: the update, the engine’s install, llama.cpp’s install', async () => {
+    const words = w().web.entities.downloads;
+    const update = actFile({ state: 'downloading' });
+    const engine = actFile({
+      catalog: 'engine',
+      sha256: 'b'.repeat(64),
+      label: { what: 'comfy' },
+      name: 'comfy.zip',
+    });
+    const llama = actFile({
+      catalog: 'llama',
+      sha256: 'c'.repeat(64),
+      label: { what: 'llama' },
+      name: 'llama.zip',
+    });
+    const { root, downloads } = await open([update, engine, llama]);
+    const popover = await openPopover(root);
+
+    click(cancelOf(popover, words.updateInstaller({ product: PRODUCT_NAME, version: '0.8.5' })));
+    click(cancelOf(popover, words.engineComfy));
+    click(cancelOf(popover, words.llamaBuild));
+
+    await until(() => {
+      expect(downloads.cancels).toEqual([
+        { catalog: 'update', input: undefined },
+        { catalog: 'engine', input: {} },
+        { catalog: 'llama', input: { engine: 'llama' } },
       ]);
     });
   });

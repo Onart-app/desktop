@@ -66,7 +66,11 @@ const hasSlot = computed(() => slots.default !== undefined);
   >
     <c-icon class="c-nav-row__icon" :name="icon" />
     <slot>
-      <span class="c-nav-row__name">{{ label }}</span>
+      <span
+        class="c-nav-row__name"
+        data-cut-ok="a long name in a one-line list row ends in an ellipsis"
+        >{{ label }}</span
+      >
       <span v-if="count" class="c-nav-row__count" data-testid="count">{{ count }}</span>
     </slot>
     <c-icon v-if="chevron" class="c-nav-row__chevron" name="chevron-right" />

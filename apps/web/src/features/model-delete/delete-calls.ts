@@ -47,10 +47,13 @@ export function deleteFileCall(
   });
 }
 
-/** The studio call that removes the engine build a row of «Дисковий простір» names (`storage.removeBuild`): it cannot be undone. */
+/**
+ * The studio call that removes the engine build, or the wheels of a stopped install, that a row of «Дисковий простір» names
+ * (`storage.removeBuild`): it cannot be undone.
+ */
 export const removeBuildCall = (
   client: StudioClient,
-  file: Extract<StorageFree, { via: 'engine-build' }>,
+  file: Extract<StorageFree, { via: 'engine-build' | 'engine-cache' }>,
 ): Promise<StorageBuildRemoved> => client.storage.removeBuild({ key: file.key });
 
 /** The studio call that brings hold `holdId` of the catalog `kind` back. */

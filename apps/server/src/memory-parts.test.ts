@@ -272,14 +272,14 @@ describe('the parts of a hand-placed pick', () => {
 
 describe('the cut-out part with nothing picked', () => {
   const FEYNOBG_FILE = 'hf/feyninc/FeyNobg/model.safetensors';
-  const buildersOver = async (running: PartBuildersDeps['running']) => {
+  const buildersOver = async (running: PartBuildersDeps['running'], usesGpu = true) => {
     const graphs = makeHeldGraph(loaderTableOf(await loadEngineObjectInfo()));
     const partsOf = (job: EnginePostJob): EnginePart[] =>
       graphs.partsOf(buildPostProcessJob(job).payload);
     const builders = makePartBuilders({
       bridge: { noteParts: (_kind: string, parts: readonly EnginePart[]) => parts },
       adapters: { get: () => flux, list: () => [flux] },
-      setup: { registry: { get: () => ({ usesGpu: true, engine: { parts: partsOf } }) } },
+      setup: { registry: { get: () => ({ usesGpu, engine: { parts: partsOf } }) } },
       settings: {
         config: () => ({ devices: {}, queue: { idleFreeMinutes: 5, idleStopMinutes: 30 } }),
       },
@@ -327,14 +327,35 @@ describe('the cut-out part with nothing picked', () => {
     );
   });
 
-  it('is the default graph, named by its catalog row, when no model is picked or installed', async () => {
+  it('is no part on an engine that loads weights when no model is picked or installed: no press would run', async () => {
     const { builders } = await buildersOver((kind) =>
-      kind === 'cutout' ? { name: 'InSPyReNet' } : undefined,
+      kind === 'cutout' ? { name: 'InSPyReNet', noDefault: true } : undefined,
+    );
+
+    expect(builders.postProcessParts('cutout', 'flux1-dev')).toEqual([]);
+  });
+
+  it('is the default graph, named by its catalog row, on an engine that loads no weights', async () => {
+    const { builders } = await buildersOver(
+      (kind) => (kind === 'cutout' ? { name: 'InSPyReNet', noDefault: true } : undefined),
+      false,
     );
 
     const parts = builders.postProcessParts('cutout', 'flux1-dev');
 
     expect(parts.map((part) => part.name)).toEqual(['InSPyReNet']);
+  });
+
+  it('names the part of a helper a job carries by the helper, though our node names no file, and remembers the name by key', async () => {
+    const { builders } = await buildersOver(() => undefined);
+    const carried = {
+      helper: { file: 'ckpt_base.pth', runner: 'inspyrenet' as const, name: 'InSPyReNet base' },
+    };
+
+    const [part] = builders.postProcessParts('cutout', 'flux1-dev', carried);
+
+    expect(part?.name).toBe('InSPyReNet base');
+    expect(builders.nameOfKey(part?.spec.key ?? 'cutout:none')).toBe('InSPyReNet base');
   });
 });
 

@@ -1,8 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { makeEnsureSandboxProject, makeEnsureWorkspaceFolders, SANDBOX_SLUG } from '@onart/core';
-import { randomIds, systemClock } from '@onart/infra';
+import { ownedFolder, randomIds, systemClock } from '@onart/infra';
 
 import { buildEnsureCollection } from './build-router-gallery.ts';
 import { galleryFolder } from './trash.ts';
@@ -25,7 +24,9 @@ const ensureSandbox = async (live: StudioConfig, stores: Stores, log: Logger): P
     root,
   })();
   if (sandbox !== undefined) {
-    mkdirSync(root, { recursive: true });
+    // the gallery and the project folder, each marked when made now; a folder that was there gets none
+    await ownedFolder(galleryFolder(live));
+    await ownedFolder(root);
     log
       .child({ module: 'projects' })
       .info({ projectId: sandbox.id, root }, 'sandbox project created');

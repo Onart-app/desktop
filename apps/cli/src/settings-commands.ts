@@ -16,6 +16,13 @@ import type { CliOutcome, StudioContext } from './studio-call.ts';
 /** The keys that hold a secret: never printed, only said to be set. */
 const SECRET_KEY = /(^|\.)(apiKey|password|secret|token|hash)$/i;
 
+/** The keys whose value carries a key typed with it (a server's, a service's, a source's): a refusal never repeats the value. */
+const CARRIES_KEY =
+  /^(llm\.(connect|serverKey)|cloud\.(connect|connectionKey|keys\..+)|sourceKeys\..+)$/;
+
+/** Whether what is typed for `key` is, or holds, a secret. */
+const typedSecret = (key: string): boolean => SECRET_KEY.test(key) || CARRIES_KEY.test(key);
+
 /** The flags that say whether a secret is stored: the settings answer them in place of the secret. */
 const SET_FLAGS = ['llm.apiKeySet', 'sourceKeys.huggingfaceSet', 'sourceKeys.civitaiSet'] as const;
 
@@ -88,21 +95,30 @@ const patchOf = (key: string, value: unknown): Record<string, unknown> =>
 /**
  * The failure of a value `settings.set` would refuse: a value outside its range (or a rule the schema words, as a reserved port)
  * answers with the key, the value and the schema's own words for the range (`Too small: expected number to be >=15`); any
- * other fault is a value of the wrong kind, and the answer says what the key takes.
+ * other fault is a value of the wrong kind, and the answer says what the key takes. A key that holds a secret names the field and
+ * never what was typed.
  */
 function refusedValue(key: string, text: string, issues: readonly SchemaIssue[]): CliFailure {
+  const secret = typedSecret(key);
   const range = issues.filter(isRangeIssue);
   if (range.length > 0) {
     const why = range.map((issue) => issue.message).join('; ');
-    return invalidInput(`${key} cannot be ${text}: ${why}`, {
+    return invalidInput(`${key} ${secret ? 'is refused' : `cannot be ${text}`}: ${why}`, {
       key,
       issues: range.map((issue) => issue.message),
     });
   }
   const takes = inputTypeAt('settings.set', key.split('.'));
-  return takes === undefined
-    ? invalidSchema(`Invalid value for ${key}`, issues)
-    : invalidInput(`${key} takes ${takes}; "${text}" is not one`, { key, takes });
+  if (takes === undefined) {
+    return invalidSchema(`Invalid value for ${key}`, issues);
+  }
+  return invalidInput(
+    `${key} takes ${takes}; ${secret ? 'what was typed' : `"${text}"`} is not one`,
+    {
+      key,
+      takes,
+    },
+  );
 }
 
 /**

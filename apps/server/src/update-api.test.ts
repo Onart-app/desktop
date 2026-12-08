@@ -101,8 +101,15 @@ describe('update.status', () => {
   });
 });
 
-/** A release of `tag` with its installer and the hash file of it, as GitHub serves them; `body` is the installer's bytes. */
-const installable = (tag: string, body: string) => {
+/**
+ * A release of `tag` with its installer and the hash file beside it, as GitHub serves them; `body` is the installer's bytes, and
+ * `digests` what GitHub states for an asset instead of its bytes' own (`null`: nothing).
+ */
+const installable = (
+  tag: string,
+  body: string,
+  digests?: Readonly<Record<string, string | null>>,
+) => {
   const installer = `Onart-Setup-${tag.replace(/^v/, '')}.exe`;
   const hash = `${installer}.sha256`;
   return {
@@ -112,6 +119,7 @@ const installable = (tag: string, body: string) => {
       [installer]: body,
       [hash]: `${createHash('sha256').update(body).digest('hex')}  ${installer}\n`,
     },
+    ...(digests === undefined ? {} : { digests }),
     installer,
   };
 };
@@ -216,17 +224,128 @@ describe('update.apply', () => {
     expect(recordOf()).toMatchObject({ state: 'handed', previous: null });
   });
 
-  it('goes on with no way back when the running version’s installer does not match its hash file, and keeps no file of it', async () => {
+  it('goes on with no way back when the running version’s installer does not match the digest its release states, and keeps no file of it', async () => {
     const { version } = runtimeLayout();
-    const own = installable(`v${version}`, 'the installer of the version that runs');
-    const files = { ...own.files, [`${own.installer}.sha256`]: `${'0'.repeat(64)}  x\n` };
+    const own = installable(`v${version}`, 'the installer of the version that runs', {
+      [`Onart-Setup-${version}.exe`]: '0'.repeat(64),
+    });
     await applied({
       release: installable('v99.0.0', 'the installer of a newer version'),
-      earlier: [{ ...own, files }],
+      earlier: [own],
     });
 
     expect(recordOf()).toMatchObject({ previous: null });
     expect(readdirSync(join(base, 'updates'))).not.toContain(own.installer);
+  });
+});
+
+/** Presses «Оновити» on a release whose installer stays open after its first half: the download is in flight. */
+const downloading = async () => {
+  const release = installable(
+    'v99.0.0',
+    'the installer of a newer version, in two halves '.repeat(500),
+  );
+  const world = await start({ release });
+  world.fake.hold.add(release.installer);
+  await waitFor(
+    async () => (await world.lead.update.status()).available !== null,
+    'the check at start',
+  );
+  await world.lead.update.apply();
+  return { ...world, release };
+};
+
+/** The row of the update's installer in «Завантаження», once it has bytes. */
+const installerRow = async (lead: Awaited<ReturnType<typeof start>>['lead']) =>
+  (await lead.models.downloads()).downloads.find(
+    (row) => row.catalog === 'update' && row.received > 0,
+  );
+
+describe('the update’s installer on the download chain', () => {
+  it('is a row of «Завантаження» with its progress and its run, and the hash text of the release is never fetched', async () => {
+    const { fake, studio, lead, release } = await downloading();
+
+    await waitFor(async () => (await installerRow(lead)) !== undefined, 'the installer row');
+
+    expect(await installerRow(lead)).toMatchObject({
+      catalog: 'update',
+      label: { what: 'installer', version: '99.0.0' },
+      name: release.installer,
+      state: 'downloading',
+      run: { total: Buffer.byteLength(release.files[release.installer] ?? '') },
+    });
+    expect(studio.events.readAfter(0).some((event) => event.type === 'update.download')).toBe(true);
+    expect(fake.requests.filter((request) => request.url.startsWith('/assets/'))).toHaveLength(1);
+  });
+
+  it('ends the act cancelled when the update is stopped, takes its row away and leaves no .part', async () => {
+    const { lead } = await downloading();
+    await waitFor(async () => (await installerRow(lead)) !== undefined, 'the installer row');
+
+    await lead.update.cancel();
+
+    await waitFor(async () => (await lead.update.status()).act.state === 'idle', 'the cancel');
+    await waitFor(
+      async () => (await lead.models.downloads()).downloads.length === 0,
+      'the row is gone',
+    );
+    expect((await lead.update.status()).act).toEqual({ state: 'idle' });
+    // the act is idle at once; the cut download clears its own file as it ends
+    await waitFor(
+      () =>
+        Promise.resolve(
+          readdirSync(join(base, 'updates')).every((name) => !name.endsWith('.part')),
+        ),
+      'no .part left',
+    );
+  });
+
+  it('leaves an ended row of kind update with its reason when the installer fails its check', async () => {
+    const release = installable('v99.0.0', 'the installer of a newer version', {
+      'Onart-Setup-99.0.0.exe': '0'.repeat(64),
+    });
+    const { lead } = await start({ release });
+    await waitFor(
+      async () => (await lead.update.status()).available !== null,
+      'the check at start',
+    );
+
+    await lead.update.apply();
+
+    await waitFor(
+      async () => (await lead.update.status()).act.state === 'failed',
+      'the failed act',
+    );
+    const { failed } = await lead.models.endedDownloads();
+    expect(failed).toMatchObject([
+      {
+        catalog: 'update',
+        sha256: '0'.repeat(64),
+        label: { what: 'installer', version: '99.0.0' },
+        name: release.installer,
+        error: { reason: 'integrity' },
+      },
+    ]);
+  });
+
+  it('fails hash-missing at once, fetching nothing, for a release that states no digest for its installer', async () => {
+    const release = installable('v99.0.0', 'the installer of a newer version', {
+      'Onart-Setup-99.0.0.exe': null,
+    });
+    const { fake, lead } = await start({ release });
+    await waitFor(
+      async () => (await lead.update.status()).available !== null,
+      'the check at start',
+    );
+
+    await lead.update.apply();
+
+    await waitFor(
+      async () => (await lead.update.status()).act.state === 'failed',
+      'the failed act',
+    );
+    expect((await lead.update.status()).act).toMatchObject({ reason: 'hash-missing' });
+    expect(fake.requests.some((request) => request.url.startsWith('/assets/'))).toBe(false);
   });
 });
 

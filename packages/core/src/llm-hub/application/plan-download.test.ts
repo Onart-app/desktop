@@ -275,7 +275,7 @@ describe('planning a download', () => {
       });
       for (const [reason, expected] of [
         ['outdated', 'outdated'],
-        ['active-llm', 'active-llm'],
+        ['busy', 'busy'],
       ] as const) {
         const world = makeLlmHubWorld({ installed: [OLD], swap: refuse(reason) });
         seedQwen(world, [{ path: 'M-Q6_K.gguf', bytes: 3.5 * GB }]);

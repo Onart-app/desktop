@@ -4,7 +4,13 @@ import { computed, onMounted, ref } from 'vue';
 
 import { fileNameOf, isDownloaded, modelCard, overviewFacts } from '../../../entities/llm/index.ts';
 import { useSettingsReadOnly } from '../../../entities/settings/index.ts';
-import { CDeleteAsks, removeVision, useModelDelete } from '../../../features/model-delete/index.ts';
+import {
+  CDeleteAsks,
+  fateHint,
+  fateToast,
+  removeVision,
+  useModelDelete,
+} from '../../../features/model-delete/index.ts';
 import {
   actsShown,
   formatFileSize,
@@ -24,6 +30,7 @@ import {
 import CLlmParams from '../c-llm-params/index.vue';
 
 import type { Refusal } from '../../../entities/llm/index.ts';
+import type { QuantFate } from '../../../features/model-delete/index.ts';
 import type { DoorState } from '../../../shared/lib/index.ts';
 import type { HubFileRow, PageHeadSpec } from '../../../shared/ui/index.ts';
 import type { LlmInstalled, LlmModelOverrides } from '@onart/contracts';
@@ -35,8 +42,8 @@ import type { ComponentPublicInstance } from 'vue';
  * architecture, «до 262k контексту», «покладено вручну», «≈ 4,4GB VRAM» for the context set now, how it fits), the status row (`c-hub-installed`: ✓ «Встановлено» · the size on disk · «Налаштувати» ·
  * «Відкрити теку» … «Видалити»; the page picks no helper) and «Файли» — the model and its projector in 36 px rows, the id on hover. «Налаштувати» (pressed while `tab` is `params`) puts `c-llm-params` in place of «Файли», as on every model page. Focus goes to ← on open; the card
  * is `tabindex="-1"`, so a press on its text keeps the keys in the section. A damaged file keeps «Налаштувати» (the user may still set the context). A file here has «Показати в теці» (the PC) and «Видалити» on its line, a model he placed wears the hand after its name. The status row's «Видалити» (a text button;
- * whoever placed the file) deletes the model and its projector at once, the toast «Модель видалено» [Скасувати] brings them back, and the card closes (`removed`: the model is not in the list any more); it is disabled with
- * «Модель асистента» on the helper's active model (`activeLlm`). «Відкрити теку» is the PC's. Test ids: `llm-card`, `llm-configure`, `llm-installed-row`, `llm-folder`, `llm-delete`.
+ * whoever placed the file) deletes the model and its projector at once, the toast «Модель видалено» [Скасувати] brings them back, and the card closes (`removed`: the model is not in the list any more); on the helper's
+ * active model (`activeLlm`) the trash says beforehand and the toast after that the assistant is left with no model. «Відкрити теку» is the PC's. Test ids: `llm-card`, `llm-configure`, `llm-installed-row`, `llm-folder`, `llm-delete`.
  */
 const t = () => w().web.widgets.cSettingsLlm;
 const props = defineProps<{
@@ -47,7 +54,7 @@ const props = defineProps<{
   door?: DoorState | undefined;
   /** Sends one patch of the model's own values (the sliders'); null when it went through, else the refusal. */
   commit: (patch: LlmModelOverrides) => Promise<Refusal | null>;
-  /** The installed id of the helper's active model while the helper is the studio's own. */
+  /** The installed id of the helper's active model while the helper is the studio's own: its delete leaves the assistant with none. */
   activeLlm: string | undefined;
 }>();
 const emit = defineEmits<{
@@ -95,12 +102,15 @@ const stateRow = computed(() =>
     ),
     fetch: { size: '', word: null, action: null, running: false },
     removable: actsShown(props),
-    blocked: refusedBy(props) ?? deletion.block('llm', props.model.id, props.activeLlm),
+    blocked: refusedBy(props) ?? deletion.block('llm', props.model.id),
   }),
 );
+/** What the delete of the model does to the assistant: a file placed by hand is a model of its own, so the helper's is left with none. */
+const fate = computed<QuantFate>(() => (props.activeLlm === props.model.id ? 'none' : null));
 
 async function remove(): Promise<void> {
-  if (await deletion.remove('llm', [props.model.id])) {
+  const text = fateToast(fate.value);
+  if (await deletion.remove('llm', [props.model.id], text === undefined ? {} : { text })) {
     emit('removed');
   }
 }
@@ -111,17 +121,14 @@ const projectorId = computed(() =>
     : `${props.model.id.slice(0, props.model.id.lastIndexOf('/') + 1)}${props.model.projector.name}`,
 );
 /**
- * The trailing buttons of a file that is here (`id`; `active` is the helper's active file): «Показати в теці» on the PC, «Видалити» while the door is there;
+ * The trailing buttons of a file that is here (`id`; `hint`: what its delete does beyond deleting): «Показати в теці» on the PC, «Видалити» while the door is there;
  * a row with neither keeps no mark.
  */
-function actsOf(
-  id: string,
-  active: string | undefined,
-): Pick<HubFileRow, 'action' | 'reveal' | 'remove'> {
+function actsOf(id: string, hint?: string): Pick<HubFileRow, 'action' | 'reveal' | 'remove'> {
   const acts = {
     ...(props.phone ? {} : { reveal: true }),
     ...(actsShown(props)
-      ? { remove: { blocked: refusedBy(props) ?? deletion.block('llm', id, active) } }
+      ? { remove: { blocked: refusedBy(props) ?? deletion.block('llm', id), hint } }
       : {}),
   };
   return { ...acts, action: Object.keys(acts).length > 0 ? 'installed' : null };
@@ -137,7 +144,7 @@ const files = computed<HubFileRow[]>(() => {
       hint: undefined,
       size: formatFileSize(props.model.bytes),
       label: '',
-      ...actsOf(props.model.id, props.activeLlm),
+      ...actsOf(props.model.id, fateHint(fate.value)),
       ...(isDownloaded(props.model) ? {} : { placed: true }),
     },
     ...(props.model.projector === undefined || vision === undefined
@@ -150,7 +157,7 @@ const files = computed<HubFileRow[]>(() => {
             hint: undefined,
             size: formatFileSize(props.model.projector.bytes),
             label: '',
-            ...actsOf(vision, props.activeLlm === props.model.id ? vision : undefined),
+            ...actsOf(vision),
           } satisfies HubFileRow,
         ]),
   ];

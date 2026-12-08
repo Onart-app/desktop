@@ -14,13 +14,15 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
 import { UPDATE_HASH_SUFFIX } from '../../packages/contracts/src/update.ts';
+import { engineFolderLimits } from '../../packages/infra/src/engine/install/deepest-path.ts';
 import { sha256OfFile } from '../../packages/infra/src/files/sha256-of-file.ts';
 import { OUT_FOLDERS } from '../build-app/plan.ts';
 
+import { drawSidebar } from './banner.ts';
 import {
   MIN_INSTALLER_BYTES,
   hashFileContent,
@@ -45,9 +47,11 @@ import {
   pnpmExe,
   pnpmVersion,
 } from './plan.ts';
-import { unlistedEntries } from './guards.ts';
+import { installedFiles, unlistedEntries } from './guards.ts';
+import { INSTALLER_WRITTEN_PATHS, longestOnartFolder } from './packed-paths.ts';
 
 import type { InstallerPlan, WatchedDir } from './plan.ts';
+import type { PackedPaths } from './packed-paths.ts';
 
 /**
  * The pinned pnpm's exe (`packageManager` of `repoDir`'s package.json) under `corepackHome`: a Node
@@ -89,12 +93,16 @@ export const listTree = (dir: string, prefix: string, folders: boolean): Map<str
   return listing;
 };
 
-/** The listing of the watched folders on C:, every folder and file of them (read only). */
+/** The listing of the watched folders on C:, every folder and file of them but the subfolders each skips (read only). */
 export const snapshotWatched = (dirs: readonly WatchedDir[]): Map<string, number> => {
   const all = new Map<string, number>();
-  for (const { label, dir } of dirs) {
+  for (const { label, dir, skip = [] } of dirs) {
     all.set(label, existsSync(dir) ? -1 : -2); // -2: the folder itself is absent
-    for (const [path, size] of listTree(dir, label, true)) all.set(path, size);
+    const skipped = skip.map((name) => `${label}/${name}`);
+    for (const [path, size] of listTree(dir, label, true)) {
+      if (!skipped.some((root) => path === root || path.startsWith(`${root}/`)))
+        all.set(path, size);
+    }
   }
   return all;
 };
@@ -125,17 +133,86 @@ export const prepareOutDir = (plan: InstallerPlan): void => {
   rmSync(plan.distDir, { recursive: true, force: true });
 };
 
-/** Writes the app stub (`package.json`, `main.mjs`), the config file, and creates both cache folders. */
-export const writeStage = (plan: InstallerPlan): void => {
+/**
+ * The paths of `listing` ({@link listTree} with folders) as {@link PackedPaths} relative to the program folder, each below `under`
+ * (a path relative to the program folder with backslashes, `''` for the program folder itself).
+ */
+const packedOf = (listing: ReadonlyMap<string, number>, under: string): PackedPaths => {
+  const files: string[] = [];
+  const folders: string[] = [];
+  for (const [path, size] of listing) {
+    const relative = `${under}${path.replaceAll('/', '\\')}`.replace(/^\\/, '');
+    (size === -1 ? folders : files).push(relative);
+  }
+  return { files, folders };
+};
+
+/** Joins lists of packed paths. */
+const joinPacked = (lists: readonly PackedPaths[]): PackedPaths => ({
+  files: lists.flatMap(({ files }) => files),
+  folders: lists.flatMap(({ folders }) => folders),
+});
+
+/**
+ * What the install writes in the program folder, from the packed sources: the bundle's folders (`OUT_FOLDERS`), the uninstall
+ * wizard's script and its hashes in `resources`, Electron's files ({@link installedFiles}, `resources\app.asar`) and
+ * {@link INSTALLER_WRITTEN_PATHS}.
+ */
+export const packedPaths = (plan: InstallerPlan): PackedPaths =>
+  joinPacked([
+    ...OUT_FOLDERS.map((folder) =>
+      packedOf(listTree(join(plan.bundleDir, folder), '', true), `resources\\${folder}`),
+    ),
+    packedOf(listTree(UNINSTALL_SCRIPTS, '', true), `resources\\${UNINSTALL_RESOURCES}`),
+    {
+      files: [
+        ...installedFiles(PRODUCT_NAME),
+        'resources\\app.asar',
+        `resources\\${UNINSTALL_RESOURCES}\\${basename(plan.pinnedFile)}`,
+        ...INSTALLER_WRITTEN_PATHS,
+      ],
+      folders: [`resources\\${UNINSTALL_RESOURCES}`],
+    },
+  ]);
+
+/** What the finished build writes in the program folder: `win-unpacked` whole and {@link INSTALLER_WRITTEN_PATHS}. */
+const unpackedPaths = (plan: InstallerPlan): PackedPaths =>
+  joinPacked([
+    packedOf(listTree(plan.unpackedDir, '', true), ''),
+    { files: INSTALLER_WRITTEN_PATHS, folders: [] },
+  ]);
+
+/**
+ * The longest folder for engines and models, in characters: what the deepest path the engine writes under it allows, from the
+ * engine files of the repo (`engines/comfy`).
+ * @throws Error when the engine files are missing or are not what they say they are
+ */
+export const engineHeavyLongest = async (plan: InstallerPlan): Promise<number> =>
+  (await engineFolderLimits(join(plan.repoDir, 'engines', 'comfy'))).local;
+
+/**
+ * Writes the app stub (`package.json`, `main.mjs`), the config file, the NSIS include with the longest Onart folder the packed
+ * files allow ({@link packedPaths}) and the longest folder for engines and models (`heavyLongest`, from the engine's file lists:
+ * {@link engineHeavyLongest}), and creates both cache folders.
+ */
+export const writeStage = (plan: InstallerPlan, heavyLongest: number): void => {
   mkdirSync(plan.stageDir, { recursive: true });
   writeFileSync(join(plan.stageDir, 'package.json'), stagePackageJson(plan.version));
   writeFileSync(join(plan.stageDir, 'main.mjs'), STAGE_MAIN);
   writeFileSync(plan.configFile, configContent(plan));
-  writeFileSync(plan.includeFile, includeContent());
+  writeFileSync(
+    plan.includeFile,
+    includeContent(longestOnartFolder(packedPaths(plan)), heavyLongest),
+  );
   mkdirSync(dirname(plan.pinnedFile), { recursive: true });
   writeFileSync(plan.pinnedFile, pinnedHashesContent(readFileSync(plan.catalogFile, 'utf8')));
   mkdirSync(plan.builderCache, { recursive: true });
   mkdirSync(plan.electronCache, { recursive: true });
+};
+
+/** Draws the welcome and finish pages' band into the output folder, from the first wallpaper ({@link drawSidebar}). */
+export const writeSidebar = async (plan: InstallerPlan): Promise<void> => {
+  writeFileSync(plan.sidebarFile, await drawSidebar(plan.repoDir));
 };
 
 /** Runs the bundle script on this Node, its output on ours. Throws when it fails. */
@@ -195,6 +272,13 @@ export const verifyInstaller = (plan: InstallerPlan): { file: string; bytes: num
         `win-unpacked/resources/${UNINSTALL_RESOURCES}/${name} is missing: the uninstall wizard needs it`,
       );
     }
+  }
+  const allowed = longestOnartFolder(packedPaths(plan));
+  const needed = longestOnartFolder(unpackedPaths(plan));
+  if (needed < allowed) {
+    throw new Error(
+      `win-unpacked holds a path deeper than the packed files: the folder page allows an Onart folder of ${String(allowed)} characters, the install needs one of at most ${String(needed)}`,
+    );
   }
   const unlisted = unlistedEntries(readdirSync(plan.unpackedDir), PRODUCT_NAME);
   if (unlisted.length > 0) {

@@ -6,7 +6,7 @@ import { formatFileSize } from '../../shared/lib/index.ts';
 import { serverName } from '../../shared/ui/index.ts';
 import { startFailureWord } from './failures.ts';
 import { notAssistantWord } from './hub-view.ts';
-import { formatNeed, optionWord } from './size.ts';
+import { contextWord, formatNeed } from './size.ts';
 
 import type { LlmInstalled, LlmServerStatus, LlmSource } from '@onart/contracts';
 
@@ -70,7 +70,7 @@ export function installedFacts(model: LlmInstalled): { parts: string[]; marks: n
     ...marks,
     ...(model.quant === '' ? [] : [model.quant]),
     ...(model.vision ? [w().web.entities.llm.hub.vision] : []),
-    optionWord(model.effective.context),
+    contextWord(model.effective.context),
     ...(Object.keys(model.overrides).length > 0 ? [w().web.entities.llm.installed.changed] : []),
     ...(model.origin === undefined ? [w().web.shared.lib.hubWords.placedByHand] : []),
   ];

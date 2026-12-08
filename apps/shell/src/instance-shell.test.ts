@@ -173,20 +173,6 @@ describe('startShell as an app instance', () => {
     ).toEqual([{ url: 'https://example.com/a' }, { url: 'https://example.com/b' }]);
   });
 
-  it('reports its data folder to the page, pinned: it cannot be changed', async () => {
-    const { ports, ipc } = fakeInstanceShell();
-    await startShell(ports, config());
-    expect(await ipc.invoke(BRIDGE_CHANNELS.getDataFolder, `${ORIGIN}/app/`)).toEqual({
-      path: DATA,
-      changeable: false,
-      root: null,
-    });
-    expect(await ipc.invoke(BRIDGE_CHANNELS.setDataFolder, `${ORIGIN}/app/`, 'F:\\Art')).toEqual({
-      ok: false,
-      reason: 'unavailable',
-    });
-  });
-
   it('places the window past the virtual screen of several displays and clamps a size to the display next to it', async () => {
     const { ports, screen, windows, agent } = fakeInstanceShell();
     screen.displaysNow = [
@@ -236,17 +222,6 @@ describe('startShell as an app instance', () => {
       enabled: true,
     });
     expect(loginItem.enabled).toBe(false);
-  });
-
-  it('has no data-folder pointer: the bridge cannot change the folder', async () => {
-    const fake = fakeInstanceShell();
-    await startShell(fake.ports, config({ pointer: 'E:\\x\\onart-data.json' }));
-    expect(await fake.ipc.invoke(BRIDGE_CHANNELS.setDataFolder, `${ORIGIN}/`, 'E:\\other')).toEqual(
-      { ok: false, reason: 'unavailable' },
-    );
-    expect(
-      fake.files.log.filter((entry) => entry.startsWith('write:') && !entry.endsWith('look.json')),
-    ).toEqual([]);
   });
 
   it('closing the window is quitting: it leaves, the API stops, and the studio is left running', async () => {

@@ -57,7 +57,7 @@ export {
 export { skipOffered } from './skip-window.ts';
 export type { JobCount } from './job-labels.ts';
 export type { JobWordContext } from './job-labels.ts';
-export { inQueueOrder, pendingEntries, placed, workOf } from './pending-entries.ts';
+export { inQueueOrder, pendingEntries, placed, requestTotal, workOf } from './pending-entries.ts';
 export type { PendingEntry } from './pending-entries.ts';
 export { PROCEDURE_KINDS, VERSION_WORDS, versionKindWord } from './version-words.ts';
 export {
@@ -88,7 +88,7 @@ export {
   stepsLabel,
 } from './frame-params.ts';
 export type { FrameCard, InfoNames } from './frame-params.ts';
-export { longSideLabel } from './frame-size.ts';
+export { longSideLabel, longSideOf } from './frame-size.ts';
 export { useHoveredFrame } from './hovered-frame.ts';
 export { markedFrame } from './marks.ts';
 export { bringBackVersions, trashVersions } from './version-calls.ts';

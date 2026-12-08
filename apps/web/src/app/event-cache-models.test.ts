@@ -32,6 +32,7 @@ const download = (
   received,
   total: gib(9.5),
   percent: Math.floor((received / gib(9.5)) * 100),
+  run: { received, total: gib(9.5), percent: Math.floor((received / gib(9.5)) * 100) },
 });
 const event = (data: ModelDownloadEvent) =>
   ({ id: 1, type: 'models.download', at: AT, data }) as never;
@@ -48,6 +49,7 @@ describe('applyEvent: models.download', () => {
       received: gib(4.75),
       total: gib(9.5),
       percent: 50,
+      run: { received: gib(4.75), total: gib(9.5), percent: 50 },
     });
     expect(files?.[1]?.variant?.id).toBe('int8_convrot');
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);

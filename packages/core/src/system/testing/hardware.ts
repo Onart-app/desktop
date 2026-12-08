@@ -46,6 +46,7 @@ const pc = (gpus: readonly HardwareGpu[], build = 26_300): HardwareFacts => ({
   ramMb: 65_536,
   os: { platform: 'win32', release: `10.0.${String(build)}`, build },
   engineDisk: { drive: 'E:', freeMb: 500_000 },
+  modelsDisk: { drive: 'E:', freeMb: 500_000 },
 });
 
 /** The hardware classes the spec names, as whole PCs; the edges are the rows of the build table that sit on a line. */

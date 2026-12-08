@@ -22,9 +22,14 @@ export function useHelper() {
   const saved = computed(() => settings.data.value?.llm ?? null);
   const source = computed(() => saved.value?.source ?? 'external');
   const activeId = computed(() => saved.value?.local?.active);
+  /** The quant each model runs where it departs from the studio's own pick (`llm.local.quants`). */
+  const quants = computed(() => saved.value?.local?.quants ?? {});
   const models = computed(() => installed.data.value?.models ?? []);
   // one query with the section's own check: nothing is asked of a server until the settings say it is the helper
-  const check = useLlmCheck(() => saved.value !== null && source.value === 'external');
+  const check = useLlmCheck(
+    () => saved.value !== null && source.value === 'external',
+    () => saved.value?.active,
+  );
   const cell = computed(() =>
     helperCell(models.value, {
       source: source.value,
@@ -33,6 +38,7 @@ export function useHelper() {
       check: checkLine(check.data.value, check.isError.value),
       listed: check.data.value?.ok === true ? (check.data.value.models ?? []) : [],
       model: saved.value?.model,
+      quants: quants.value,
     }),
   );
   const choice = useHelperChoice();
@@ -44,6 +50,7 @@ export function useHelper() {
     saved,
     source,
     activeId,
+    quants,
     models,
     cell,
     commit: choice.commit,
@@ -53,7 +60,12 @@ export function useHelper() {
     disconnect: choice.disconnect,
     /** Makes `id` the model the other server answers with. */
     pickServerModel: choice.pickServerModel,
-    /** Makes the installed model `id` the helper. */
-    choose: (id: string): Promise<void> => choice.choose(id, models.value),
+    /** Puts the assistant on the connected server `id`, named `host` in its toast (`llm.active`, the key the servers page's «Для асистента» writes too). */
+    useServer: choice.useServer,
+    /** Makes the model `key` of the cell's list the helper: its chosen quant. */
+    choose: (key: string): Promise<void> => {
+      const file = cell.value.choices.find((one) => one.id === key)?.file;
+      return file === undefined ? Promise.resolve() : choice.choose(file, models.value);
+    },
   };
 }

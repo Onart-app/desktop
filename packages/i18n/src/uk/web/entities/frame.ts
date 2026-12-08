@@ -43,6 +43,8 @@ export const frame = {
       modelNotInMemory,
       paused: 'пауза',
       waitingGpu: 'чекає GPU',
+      // A frame that waits for VRAM no wait will free (other programs hold it): its toast says the way out.
+      noFit: 'не вміщається у VRAM',
       queued: 'у черзі',
       waitingEngine: 'чекає рушія',
       starting: 'запуск',

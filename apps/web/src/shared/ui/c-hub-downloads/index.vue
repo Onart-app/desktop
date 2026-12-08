@@ -60,7 +60,6 @@ const on = (group: string) => ({
     <section
       v-if="parts.here.length > 0"
       class="c-hub-downloads__block"
-      :class="{ 'c-hub-downloads__block_open': parts.rest.length > 0 }"
       :data-testid="`${testPrefix}-downloaded`"
     >
       <h4 class="c-hub-downloads__label">{{ w().web.shared.lib.hubWords.downloadedFiles }}</h4>
@@ -83,12 +82,7 @@ const on = (group: string) => ({
         :class="{ 'c-hub-downloads__columns_two': parts.rest.length > 1 }"
         :data-columns="parts.rest.length"
       >
-        <div
-          v-for="group in parts.rest"
-          :key="group.key"
-          class="c-hub-downloads__column"
-          :class="{ 'c-hub-downloads__column_below': parts.here.length > 0 }"
-        >
+        <div v-for="group in parts.rest" :key="group.key" class="c-hub-downloads__column">
           <c-hub-section :title="group.title" :count="group.count" :divider="false">
             <template v-if="$slots.meta" #meta><slot name="meta" :group="group" /></template>
             <c-hub-files :test-prefix="group.prefix" :files="group.files" v-on="on(group.key)">
@@ -108,16 +102,9 @@ const on = (group: string) => ({
 
 // the block of the files that are here: the main block's look, the lines carry their own inset
 .c-hub-downloads__block
-  margin: space(3) 0
+  margin-top: space(3)
   +page-block
   padding-block: space(3)
-
-// the part below starts at the block's bottom edge: the gap is the columns' padding
-.c-hub-downloads__block_open
-  margin-bottom: 0
-
-.c-hub-downloads__column_below
-  padding-top: space(3)
 
 .c-hub-downloads__label
   margin: 0

@@ -45,7 +45,7 @@ interface Row {
   readonly request: RoomRequest;
   readonly snapshot: RoomSnapshot;
   readonly go: boolean;
-  readonly note?: 'no-ram' | 'no-vram' | 'no-reading';
+  readonly note?: Room['note'];
   /** The refusal is of a fixed place (`vram` or `ram`): an explicit error for a job, not a wait. */
   readonly fixed?: boolean;
   readonly holders?: readonly string[];
@@ -213,11 +213,29 @@ const ROWS: Row[] = [
     holders: ['others'],
   },
   {
-    name: 'a job gate asks max(floor, work)',
+    name: 'a job gate asks max(floor, work); other programs hold the lack, so nothing the studio frees makes it',
     request: { kind: 'gate', floorMb: 4096, workMb: 1536 },
     snapshot: snap({ gpu: { totalMb: 24576, freeMb: 3000 } }),
     go: false,
+    note: 'no-fit',
     holders: ['others'],
+  },
+  {
+    name: 'a gate short by no more than the helper holds waits for the helper, with no no-fit',
+    request: { kind: 'gate', floorMb: 4096, workMb: 1536 },
+    snapshot: snap({
+      gpu: { totalMb: 24576, freeMb: 3000 },
+      llm: { name: 'gemma', vramMb: 4588, parkable: false },
+    }),
+    go: false,
+    holders: ['others', 'llm'],
+  },
+  {
+    name: "a gate counts the engine's allocator cache as free, as the engine does",
+    request: { kind: 'gate', floorMb: 4096, workMb: 1536 },
+    snapshot: snap({ gpu: { totalMb: 24576, freeMb: 3000 }, engineMb: 2000, engineCacheMb: 1200 }),
+    go: true,
+    figures: { needMb: 4096, freeMb: 4200 },
   },
   {
     name: 'a cut-out needs its 3 GB of work',
@@ -236,7 +254,31 @@ const ROWS: Row[] = [
       ],
     }),
     go: false,
+    note: 'no-fit',
     holders: ['others', 'ours'],
+  },
+  {
+    name: 'a frame whose largest part is wholly on the card needs only its working room beside it, not the floor',
+    request: { kind: 'gate', floorMb: 4096, workMb: 1536 },
+    snapshot: snap({
+      gpu: { totalMb: 24576, freeMb: 2000 },
+      ours: [{ ...idle('Qwen-Image', 13571, 'diffusion:0123456789abcdef'), inUse: true }],
+    }),
+    go: true,
+    figures: { needMb: 1536, freeMb: 2000 },
+  },
+  {
+    name: 'a frame whose largest part still has to load keeps the floor',
+    request: { kind: 'gate', floorMb: 4096, workMb: 1536 },
+    snapshot: snap({
+      gpu: { totalMb: 24576, freeMb: 2000 },
+      ours: [
+        { ...idle('Qwen-Image', 5000, 'diffusion:0123456789abcdef'), sizeMb: 13571, inUse: true },
+      ],
+    }),
+    go: false,
+    note: 'no-fit',
+    figures: { needMb: 4096, freeMb: 2000 },
   },
   {
     name: 'a frame whose own encoder fills the VRAM goes: the engine moves it aside for the diffusion stage',
@@ -329,8 +371,8 @@ describe('shouldParkHelper', () => {
     expect(at(8000, frame(13824, 4900), { ...helper, parkable: false })).toBe(false);
     // other programs hold the card: even without the helper the gate stays short, the helper stays
     expect(at(1000, frame(1000, 0), { ...helper, vramMb: 1000 })).toBe(false);
-    // the gate's own 4 GB short and the helper's VRAM covers it: the old rule still parks
-    expect(at(2000, frame(1000, 1000))).toBe(true);
+    // the gate's own 4 GB short for a part still to load, and the helper's VRAM covers it: the old rule still parks
+    expect(at(2000, frame(1000, 0))).toBe(true);
   });
 
   it('counts the encoder a fix run left on the card as held, not free: the helper parks for the diffusion model that follows', () => {

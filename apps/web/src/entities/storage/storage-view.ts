@@ -36,9 +36,36 @@ export const KIND_ICONS: Readonly<Record<StorageKind, IconName>> = {
 /** The name of a kind as the legend and a row's second line say it. */
 export const kindName = (kind: StorageKind): string => w().web.entities.storage.kinds[kind];
 
+/** Anything that weighs bytes: a row, a kind, a place's count, a workspace, a delete's result. */
+interface Weighs {
+  readonly bytes: number;
+}
+
+/** The one sum of bytes every figure of the disk page is made of: the head, what can be freed, what is ticked, what a delete freed, what a transfer moves. */
+export const sumBytes = (list: readonly Weighs[]): number =>
+  list.reduce((sum, one) => sum + one.bytes, 0);
+
 /** What Onart's own files take, in bytes: the kinds' own bytes (the read-only places are not Onart's). */
-const onartBytes = (usage: StorageUsage): number =>
-  usage.kinds.reduce((sum, one) => sum + one.bytes, 0);
+const onartBytes = (usage: StorageUsage): number => sumBytes(usage.kinds);
+
+/** The rows ticked for a delete and what they weigh together («Виділено 2 · 4,9GB»). */
+export interface Ticked {
+  items: StorageItem[];
+  bytes: number;
+}
+
+/** The rows of the list that are ticked (by the row's `key`) and their sum. */
+export function tickedOf(items: readonly StorageItem[], picked: ReadonlySet<string>): Ticked {
+  const chosen = items.filter((item) => picked.has(item.key));
+  return { items: chosen, bytes: sumBytes(chosen) };
+}
+
+/** A row's share of the largest row, 0 to 1 (the bar of the list; the rows come from the largest, so the first row is the whole). */
+export const shareOf = (bytes: number, largest: number): number =>
+  largest <= 0 ? 0 : Math.min(1, bytes / largest);
+
+/** The largest row's bytes, 1 when the list is empty (a share never divides by nothing). */
+export const largestOf = (rows: readonly StorageItem[]): number => rows[0]?.bytes ?? 1;
 
 /** The drive that holds most of Onart's bytes, or null when no drive holds any. */
 export function headDrive(usage: StorageUsage): StorageDrive | null {
@@ -203,23 +230,55 @@ export function headOf(usage: StorageUsage | undefined): DiskHead {
   };
 }
 
-/** What can be freed without choosing a file: the engine builds not in force and the trashes. */
+/** What can be freed without choosing a file: the engine builds not in force, the wheels a stopped install keeps, and the trashes. */
 export interface Freeable {
   builds: StorageItem[];
   buildBytes: number;
+  /** The wheels a stopped engine install keeps (a row whose `free` says `engine-cache`). */
+  caches: StorageItem[];
+  cacheBytes: number;
   trashBytes: number;
-  /** The builds' and the trashes' bytes together. */
+  /** The builds', the wheels' and the trashes' bytes together. */
   total: number;
 }
 
-/** The engine builds that may go (`free` says `engine-build`) and the trash rows, with their bytes. */
+/** The engine builds that may go (`free` says `engine-build`), the wheels that may go (`engine-cache`) and the trash rows, with their bytes. */
 export function freeableOf(items: readonly StorageItem[]): Freeable {
   const builds = items.filter((item) => item.free?.via === 'engine-build');
-  const buildBytes = builds.reduce((sum, item) => sum + item.bytes, 0);
-  const trashBytes = items
-    .filter((item) => item.lock === 'trash')
-    .reduce((sum, item) => sum + item.bytes, 0);
-  return { builds, buildBytes, trashBytes, total: buildBytes + trashBytes };
+  const caches = items.filter((item) => item.free?.via === 'engine-cache');
+  const buildBytes = sumBytes(builds);
+  const cacheBytes = sumBytes(caches);
+  const trashBytes = sumBytes(items.filter((item) => item.lock === 'trash'));
+  return {
+    builds,
+    buildBytes,
+    caches,
+    cacheBytes,
+    trashBytes,
+    total: buildBytes + cacheBytes + trashBytes,
+  };
+}
+
+/** The rows «Старі збірки» ticks: the builds and the wheels, in one list. */
+export const oldRowsOf = (freeable: Freeable): StorageItem[] => [
+  ...freeable.builds,
+  ...freeable.caches,
+];
+
+/** What «Старі збірки» frees: the builds' and the wheels' bytes. */
+export const oldBytesOf = (freeable: Freeable): number => freeable.buildBytes + freeable.cacheBytes;
+
+/** The folders of the data folder, and the engine's wheels, that a cache row names by their folder: the words of each. */
+const PLACE_NAMES: Readonly<Record<string, () => string>> = {
+  wheels: () => w().web.entities.storage.places.wheels,
+  cache: () => w().web.entities.storage.places.cache,
+  logs: () => w().web.entities.storage.places.logs,
+  backups: () => w().web.entities.storage.places.backups,
+};
+
+/** A place's name as the count gave it, in words: the cache places (`wheels`, `cache`, `logs`, `backups`) are folders of the studio, every other name is the thing's own. */
+export function placeName(kind: StorageKind, name: string): string {
+  return (kind === 'cache' ? PLACE_NAMES[name]?.() : undefined) ?? name;
 }
 
 /** When the oldest frame of any trash went in, or null with no trash that says it. */
@@ -261,7 +320,7 @@ export function readOnlyOf(usage: StorageUsage): ReadOnlyGroup {
   const places = usage.places
     .filter((place) => place.readOnly)
     .sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
-  return { places, bytes: places.reduce((sum, place) => sum + (place.bytes ?? 0), 0) };
+  return { places, bytes: sumBytes(places.map((place) => ({ bytes: place.bytes ?? 0 }))) };
 }
 
 /** Whether a row can be ticked: it has a delete (`free`) and the device is the PC. */

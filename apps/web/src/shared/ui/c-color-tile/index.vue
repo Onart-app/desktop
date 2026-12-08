@@ -23,7 +23,12 @@ withDefaults(
 </script>
 
 <template>
-  <span class="c-color-tile" :class="`c-color-tile_hue_${color}`" aria-hidden="true">
+  <span
+    class="c-color-tile"
+    :class="`c-color-tile_hue_${color}`"
+    aria-hidden="true"
+    data-icon-free="a workspace's mark: its glyph in black on its colour"
+  >
     <c-icon v-if="icon" :name="icon" />
   </span>
 </template>

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { AGENT_HEADER, CALL_HEADER, CLIENT_HEADER, parseCallHeader } from '@onart/contracts';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
@@ -79,6 +81,16 @@ const identities = () =>
 
 const structured = (result: { structuredContent?: unknown }): Record<string, unknown> =>
   result.structuredContent as Record<string, unknown>;
+
+describe('serverInfo', () => {
+  it('reports the version of the app, the one the studio itself carries', async () => {
+    const studioPackage = JSON.parse(
+      readFileSync(new URL('../../../server/package.json', import.meta.url), 'utf8'),
+    ) as { version: string };
+    const client = await connect(await studio());
+    expect(client.getServerVersion()?.version).toBe(studioPackage.version);
+  });
+});
 
 describe('the identity headers of a tool call', () => {
   it('sends the tool and its action as the call, the author as the agent, one id per call', async () => {

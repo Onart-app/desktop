@@ -132,8 +132,8 @@ describe('a file placed by hand that the hub names as a quant of a repo', () => 
     await until(() => {
       expect(menuLabels()).toContain(w().common.openFolder);
     });
-    // the studio deletes only what it downloaded: nothing of this repo to delete
-    expect(menuLabels()).not.toContain(w().common.delete);
+    // a file he placed is deleted the same way, on his act (to the Recycle Bin), even while the assistant runs it
+    expect(menuLabels().at(-1)).toBe(w().common.delete);
   });
 });
 
@@ -153,13 +153,12 @@ describe('the status line and the active card', () => {
     expect(llmWordOf(QWEN_ID)).toBe('');
     rightClick(llmRowOf(QWEN_ID));
     await until(() => {
-      // the assistant's own model keeps its «Видалити», disabled with the reason as the row's meta
-      const { delete: remove, assistantModel } = w().common;
+      // the assistant's own model keeps its «Видалити», which works: the delete moves the choice
       expect(menuLabels()).toEqual([
         w().common.parameters,
         w().common.retry,
         w().common.openFolder,
-        `${remove} ${assistantModel}`,
+        w().common.delete,
       ]);
     });
     click(onPage('[data-menu-row]:nth-child(2)'));

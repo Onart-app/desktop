@@ -14,7 +14,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 import { ELEMENTS, POLICIES } from './eslint-boundaries.config.ts';
-import { bareStringRules, webComponentRules } from './eslint-web.config.ts';
+import { bareStringRules, templateFigureRules, webComponentRules } from './eslint-web.config.ts';
 import { testLintConfig, testLintLocks } from './scripts/checks/test-lint/index.ts';
 import { checkedScopes } from './scripts/checks/words-scope.ts';
 
@@ -214,6 +214,7 @@ export default defineConfig([
     },
   },
   ...webComponentRules,
+  ...templateFigureRules,
   ...bareStringRules(checkedScopes()),
 
   // A wait in tests never counts milliseconds of wall clock: `vi.waitFor`, `vi.waitUntil` and `expect.poll` give up after 1000 ms, which a

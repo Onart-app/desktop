@@ -278,6 +278,29 @@ describe('the disk usage', () => {
     expect(items[1]?.free).toEqual({ via: 'engine-build', key: items[1]?.key });
   });
 
+  it('offers the wheels a stopped install keeps as a cache row with a delete, held while an install runs', async () => {
+    const wheels = (state: 'free' | 'updating'): PlaceSpec => ({
+      kind: 'cache',
+      label: 'wheels',
+      path: 'E:\\Engines\\comfy\\cache\\tmp\\wheels',
+      readOnly: false,
+      owner: 'studio',
+      build: { state },
+    });
+    const free = world([wheels('free')]);
+    free.walker.set(wheels('free').path, { bytes: 10, files: 1, complete: true });
+    const held = world([wheels('updating')]);
+    held.walker.set(wheels('updating').path, { bytes: 10, files: 1, complete: true });
+
+    await free.count.recount();
+    await held.count.recount();
+    const [row] = (await free.count.usage()).items;
+    const [lockedRow] = (await held.count.usage()).items;
+
+    expect(row?.free).toEqual({ via: 'engine-cache', key: row?.key });
+    expect(lockedRow?.lock).toBe('updating');
+  });
+
   it('does not wait for a drive that stops answering: its last room stands', async () => {
     let answering = true;
     const drives: DriveProbe = {

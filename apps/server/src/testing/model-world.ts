@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { ModelDownloadEventSchema } from '@onart/contracts';
 import { makeAdapterRegistry } from '@onart/core';
 import { makeFakeRecycler } from '@onart/core/testing';
-import { ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE } from '@onart/infra';
+import { ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE, OWNED_FOLDER_FILE } from '@onart/infra';
 import { beforeEach } from 'vitest';
 
 import { buildAdapterRegistry } from '../adapters.ts';
@@ -286,7 +286,7 @@ export const tree = (root: string): string[] =>
   readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter(
       (path) =>
-        ![ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE].some((record) =>
+        ![ENGINES_ROOT_RECORD_FILE, MODELS_ROOT_RECORD_FILE, OWNED_FOLDER_FILE].some((record) =>
           path.startsWith(record),
         ),
     )

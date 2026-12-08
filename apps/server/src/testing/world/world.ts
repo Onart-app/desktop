@@ -30,7 +30,7 @@ import { startWorldFal, startWorldOpenAiImages, startWorldOpenRouter } from './c
 import { diffusionCardRepos, diffusionEntries } from './diffusion-entries.ts';
 import { worldInstaller } from './environment-presets.ts';
 import { worldEngineResources, writeConfig, writeInstall } from './world-config.ts';
-import { worldLlamaEngine } from './llama-presets.ts';
+import { worldDownloader, worldLlamaEngine } from './llama-presets.ts';
 import { gpuOf, worldEngineSetup } from './world-engines.ts';
 import { initialSwitches, makeFetches, startModelHost } from './fake-network.ts';
 import { makeWorldHelperWeb } from './helper-web.ts';
@@ -138,8 +138,8 @@ export interface World {
   readonly update: WorldUpdateFeed;
   /** The scaled Qwen manifest the registry and the file listing use. */
   readonly manifest: Manifest;
-  /** Every model file the host serves, by file name. */
-  readonly blobs: ReadonlyMap<string, Blob>;
+  /** Every model file the host serves, by file name: a scene that pins a family's files to small ones adds them here. */
+  readonly blobs: Map<string, Blob>;
   /** The repo → path → bytes of the fake Hugging Face: a scene that adds a repo puts its files here, so the downloader serves them. */
   readonly repoFiles: Map<string, Record<string, Buffer>>;
   /** Writes (or removes) a known model file in the models folder. */
@@ -371,7 +371,8 @@ const createWorldApp = async (
         // every registered model but the stub, which has no files: the catalog's entries join the made-up ones once refreshed
         without: [stubAdapter.manifest.id],
         postprocess: fakes.postprocess,
-        downloader: { fetch: fakes.downloadFetch, maxAttempts: 1, retryBaseMs: 1 },
+        // the engine's archives come through the chain too: the fake ones are served beside the world's network
+        downloader: worldDownloader(switches, fakes.downloadFetch),
         opener: { open: () => Promise.resolve() },
       },
       // OpenModelDB and GitHub are never reached: the helper catalog lists its seed, offline (until `helpers/openmodeldb`), by the world's own files' sizes and hashes,

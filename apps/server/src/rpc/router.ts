@@ -21,6 +21,7 @@ import { boardRouter } from './board-router.ts';
 import { collectionsRouter } from './collections-router.ts';
 import { storageRouter } from './storage-router.ts';
 import { transferRouter } from './transfer-router.ts';
+import { reportRouter } from './report-router.ts';
 import { updateRouter } from './update-router.ts';
 import { draftRouter } from './draft-router.ts';
 import { uiRouter } from './ui-router.ts';
@@ -49,8 +50,6 @@ import type {
   ShutdownInput,
   ShutdownResult,
   StudioEvent,
-  SwitchDataFolderInput,
-  SwitchDataFolderResult,
 } from '@onart/contracts';
 import type { Context, Router } from '@orpc/server';
 import type { BoardRoutes } from '../board.ts';
@@ -76,6 +75,7 @@ import type { SettingsRoutes } from './settings-router.ts';
 import type { ModelServicesRoutes } from './model-services-router.ts';
 import type { StorageRoutes } from './storage-router.ts';
 import type { TransferRoutes } from '../transfer.ts';
+import type { ReportRoutes } from '../report.ts';
 import type { UpdateRoutes } from './update-router.ts';
 import type { CloudRoutes } from './cloud-router.ts';
 import type { LooksRoutes, WorkspaceRoutes } from './workspaces-router.ts';
@@ -114,6 +114,7 @@ export interface RouterDeps
     ModelServicesRoutes,
     StorageRoutes,
     TransferRoutes,
+    ReportRoutes,
     UpdateRoutes,
     CloudRoutes,
     LooksRoutes,
@@ -124,8 +125,6 @@ export interface RouterDeps
   readHardware: ReadHardware['report'];
   /** Answers at once and stops the studio right after (`studio down`). */
   shutdown: (input: ShutdownInput) => ShutdownResult | Promise<ShutdownResult>;
-  /** `system.switchDataFolder`: the studio serves another data folder in this process (the shell's call only). */
-  switchDataFolder: (input: SwitchDataFolderInput) => Promise<SwitchDataFolderResult>;
   /** What an agent may not reach: the anonymous session's ids, queue entries and events. */
   scope: AnonymousScope;
   /** The model memory: `memory.*`, and the `system.load` / `system.free` aliases. */
@@ -265,6 +264,7 @@ export const createRouter = (deps: RouterDeps): StudioRouter => {
     ...collectionsRouter(os, deps),
     ...storageRouter(os, deps),
     ...transferRouter(os, deps),
+    ...reportRouter(os, deps),
     ...updateRouter(os, deps),
     ...cloudRouter(os, deps),
     ...boardRouter(os, deps),
@@ -286,7 +286,7 @@ export const createRouter = (deps: RouterDeps): StudioRouter => {
 /** What `buildRouter` builds: every use case but `https.status` (the doors it reads are `wire`'s) and the `storage` group (it calls the router's own guarded purge, so `wire` wires it after). */
 export type BuiltRouterDeps = Omit<
   RouterDeps,
-  'https' | keyof StorageRoutes | keyof UpdateRoutes | keyof TransferRoutes
+  'https' | keyof StorageRoutes | keyof UpdateRoutes | keyof TransferRoutes | keyof ReportRoutes
 >;
 
 /**

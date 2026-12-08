@@ -22,17 +22,34 @@ export interface DownloadLedger {
   adapterOf(file: DownloadFileRef): string | undefined;
 }
 
-/** The download events the ledger reads. */
+/** The download events the ledger reads: the four catalogs' and the acts'. */
 type DownloadEvent = Extract<
   StudioEvent,
-  { type: 'models.download' | 'loras.download' | 'llm.download' | 'helpers.download' }
+  {
+    type:
+      | 'models.download'
+      | 'loras.download'
+      | 'llm.download'
+      | 'helpers.download'
+      | 'update.download'
+      | 'engine.download'
+      | 'llama.download';
+  }
 >;
+
+/** The act a `<kind>.download` event belongs to. */
+const ACT_OF_EVENT = {
+  'update.download': 'update',
+  'engine.download': 'engine',
+  'llama.download': 'llama',
+} as const;
 
 const isDownloadEvent = (event: StudioEvent): event is DownloadEvent =>
   event.type === 'models.download' ||
   event.type === 'loras.download' ||
   event.type === 'llm.download' ||
-  event.type === 'helpers.download';
+  event.type === 'helpers.download' ||
+  Object.hasOwn(ACT_OF_EVENT, event.type);
 
 /** `Omit` on each member of a union, so the members stay told apart. */
 type EachWithout<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -58,6 +75,14 @@ const fileOf = (event: DownloadEvent): StoppedFile => {
   if (event.type === 'helpers.download') {
     return { catalog: 'helpers', id: event.data.id, name, received, total };
   }
+  if (
+    event.type === 'update.download' ||
+    event.type === 'engine.download' ||
+    event.type === 'llama.download'
+  ) {
+    const { sha256, label } = event.data;
+    return { catalog: ACT_OF_EVENT[event.type], sha256, label, name, received, total };
+  }
   const { repo, path } = event.data;
   return {
     catalog: event.type === 'loras.download' ? 'loras' : 'llm',
@@ -82,7 +107,7 @@ const keepNewest = <V>(map: Map<string, V>, key: string, value: V): void => {
 };
 
 /**
- * The studio's list of failed downloads, read off the four `*.download` events: a `failed` event adds the file with
+ * The studio's list of failed downloads, read off the `*.download` events of the four catalogs and of the acts: a `failed` event adds the file with
  * its reason, and the next event of that file (it is queued again, runs, lands or is stopped) takes it off. The newest
  * {@link LEDGER_DEPTH} are kept, in memory, so the list is gone when the studio stops; it is the page-independent copy of what
  * the window used to hold for itself. `label` names a model's file in `models.list`'s words.

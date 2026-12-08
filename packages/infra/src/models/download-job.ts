@@ -34,6 +34,8 @@ export interface Job {
   readonly deps: JobDeps;
   readonly source: DownloadSource;
   readonly name: string;
+  /** The models folder the file goes into. */
+  readonly root: string;
   readonly dir: string;
   readonly target: string;
   readonly part: string;

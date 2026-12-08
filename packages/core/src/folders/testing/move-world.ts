@@ -1,13 +1,15 @@
+import { AppError } from '@onart/contracts';
+
 import { eventsOfType, makeMemoryEventBus } from '../../events/testing/index.ts';
 import { makeMemoryGalleryFiles } from '../../projects/testing/index.ts';
 import { makeFixedClock } from '../../system/testing/index.ts';
 import { makeMoveFolder } from '../application/move-folder.ts';
 import { makeMemoryFolderDisk, makeMemoryMoveJournal } from './index.ts';
 
-import type { MoveGallery } from '../../projects/index.ts';
+import type { FolderRefusal, MoveGallery } from '../../projects/index.ts';
 import type { FolderKindRow } from '../application/move-folder.ts';
 import type { EngineMove, Ends, MoveJournalEntry } from '../application/ports.ts';
-import type { StudioEvent } from '@onart/contracts';
+import type { FolderRoomRefusal, StudioEvent } from '@onart/contracts';
 
 export const OLD = 'E:\\Models';
 export const NEW = 'F:\\Models';
@@ -29,11 +31,17 @@ const makeState = () => ({
   engineHeld: true,
   /** The engine's switch is refused. */
   engineSwitchFails: false,
+  /** What the engine's clear throws: none installed (no install record to clear by), or a real failure. */
+  engineClear: undefined as 'not-installed' | 'fails' | undefined,
   /** Runs when the engine is rebuilt at the target. */
   onRebuild: undefined as (() => void) | undefined,
   gate: undefined as Promise<void> | undefined,
   onSwitch: undefined as (() => void) | undefined,
   galleryMoving: false,
+  /** The folder rules refuse the models' place (what `judge` of a row answers). */
+  ruleRefusal: undefined as FolderRefusal | undefined,
+  /** What the folder's own place says against the engines and the models (what `fit` answers). */
+  fit: undefined as FolderRoomRefusal | undefined,
 });
 type State = ReturnType<typeof makeState>;
 
@@ -51,7 +59,7 @@ const makeRow = (
   engine?: EngineMove,
 ): FolderKindRow => ({
   folder,
-  judge: () => undefined,
+  judge: () => state.ruleRefusal,
   busy: () => state.busy,
   notOwned: () => state.notOwned,
   sharedWith: () => Promise.resolve(state.sharedBy),
@@ -82,7 +90,16 @@ const makeEngine = (state: State, calls: string[]): EngineMove => ({
   },
   clear: (from) => {
     calls.push(`clear ${from}`);
-    return Promise.resolve(2);
+    if (state.engineClear === 'not-installed') {
+      return Promise.reject(
+        new AppError('ENGINE_UNAVAILABLE', 'The engine is not installed', {
+          details: { reason: 'not-installed' },
+        }),
+      );
+    }
+    return state.engineClear === 'fails'
+      ? Promise.reject(new Error('the engine home could not be cleared'))
+      : Promise.resolve(2);
   },
   alongside: () => (state.llama ? { from: LLAMA_OLD, to: LLAMA_NEW } : undefined),
 });
@@ -172,6 +189,7 @@ export const world = (options: { journal?: MoveJournalEntry } = {}) => {
       },
     },
     files,
+    fit: () => Promise.resolve(state.fit),
     disk,
     journal,
     bus,

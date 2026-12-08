@@ -16,6 +16,7 @@ export * from './agent.ts';
 // Everything device-password.ts exports is part of the contract (the password for other devices, the unlock call's shapes): one line.
 export * from './device-password.ts';
 export * from './asset.ts';
+export * from './picture-sniff.ts';
 export { AppError } from './app-error.ts';
 export { canonicalJson } from './canonical-json.ts';
 export { dataKeyOfPath } from './data-key.ts';
@@ -34,6 +35,7 @@ export {
 } from './api.ts';
 export type { ApiContract, CancelResult, QueueClearResult, SubmitResult } from './api.ts';
 export * from './constants.ts';
+export * from './install-folders.ts';
 export * from './onart-root.ts';
 export * from './process-identity.ts';
 export {
@@ -207,6 +209,8 @@ export * from './engine-sampling.ts';
 // Everything fit.ts and llm-hub.ts export is part of the contract (the fit judgement and the LLM catalog shapes): one line each.
 export * from './fit.ts';
 export * from './llm-hub.ts';
+// Everything llm-quants.ts exports is part of the contract (a model's quants: the one it runs and where the choice goes on a delete): one line.
+export * from './llm-quants.ts';
 // Everything lora-chain.ts exports is part of the contract (the LoRA chain of a ComfyUI graph, shared by the adapters): one line.
 export * from './lora-chain.ts';
 // Everything graph-recipes.ts exports is part of the contract (the start image, area edit and references recipes over a graph's anchors, shared by the adapters and the catalog): one line.
@@ -427,11 +431,12 @@ export * from './settings.ts';
 export * from './storage.ts';
 // Everything transfer.ts exports is part of the contract (the settings and gallery files' shapes, the export's status): one line.
 export * from './transfer.ts';
+// Everything report.ts exports is part of the contract (the support report's shapes, bounds and status): one line.
+export * from './report.ts';
 // Everything size-at-area.ts exports is part of the contract: the one size formula of «Розмір» and the grid math around it.
 export * from './size-at-area.ts';
 // What a saved profile means on a model (the panel and `onart run --profile` both call it).
 export * from './profile-expansion.ts';
-export * from './data-folder.ts';
 export * from './third-party.ts';
 export * from './job-settled.ts';
 // Everything prompt.ts exports is part of the contract (the helper's procedures and their shapes): one line, as for settings.ts.

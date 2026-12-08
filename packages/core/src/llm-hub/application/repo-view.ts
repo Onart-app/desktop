@@ -1,10 +1,4 @@
-import {
-  licenseClassField,
-  needsKeyField,
-  repoDownloadOf,
-  repoName,
-  timestampOf,
-} from '../../hub/index.ts';
+import { licenseClassField, needsKeyField, repoName, timestampOf } from '../../hub/index.ts';
 import { curatedOf, isTrustedAuthor, paramsLabel } from '../domain/catalog.ts';
 import { engineRuns, estimateNeedMb, notAssistantOf } from '../../llm-runtime/index.ts';
 import { classifyGguf } from '../domain/files.ts';
@@ -212,7 +206,7 @@ function judgedView(
       quantCount: files.models.length,
       ...maybe('recommended', recommended),
       ...maybe('smallest', smallest),
-      ...maybe('download', repoDownloadOf([...quants, ...projectors])),
+      ...maybe('download', env.downloads?.runOf(listed.id)),
       fit: judged.fit,
       installed: env.view.hasRepo(listed.id) || here.length > 0,
       here,

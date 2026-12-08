@@ -1,18 +1,16 @@
 import { createHash } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
 import { lstat, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { Readable, Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
 
 import { AppError } from '@onart/contracts';
 
 import { renameRetrying } from '../../files/rename-retrying.ts';
-import { nodeFetch } from '../../models/node-fetch.ts';
 
 import { readFileList } from './engine-pins.ts';
 import { entryProblem, readTarGz, strippedPath } from './tar-entries.ts';
 
+import type { ActDownloadLabel } from '@onart/contracts';
+import type { ActFile } from '@onart/core';
 import type { InstallContext } from './context.ts';
 import type { FileList, PinnedSource } from './engine-pins.ts';
 import type { TarEntry } from './tar-entries.ts';
@@ -37,88 +35,78 @@ export interface FileFacts {
   readonly size: number;
 }
 
-/** Streams a response body to `file`, counting and hashing it on the way. */
-const saveBody = async (
-  stream: NonNullable<Response['body']>,
-  file: string,
-  {
-    signal,
-    maxBytes = Number.POSITIVE_INFINITY,
-    onBytes,
-  }: {
-    signal?: AbortSignal | undefined;
-    maxBytes?: number | undefined;
-    onBytes?: ((received: number) => void) | undefined;
-  },
-): Promise<FileFacts> => {
-  const hash = createHash('sha256');
-  let size = 0;
-  const counter = new Transform({
-    transform(chunk: Buffer, _encoding, done) {
-      hash.update(chunk);
-      size += chunk.length;
-      onBytes?.(size);
-      if (size > maxBytes) {
-        done(supplyError('refused', `the archive is larger than ${String(maxBytes)} bytes`));
-        return;
-      }
-      done(null, chunk);
-    },
-  });
-  const body = Readable.fromWeb(stream);
-  await pipeline(body, counter, createWriteStream(file), signal === undefined ? {} : { signal });
-  return { sha256: hash.digest('hex'), size };
+/** The supply failure of each downloader reason a file of the chain can end with; any other stays the downloader's. */
+const SUPPLY_OF_REASON: Readonly<Record<string, SupplyKind>> = {
+  network: 'offline',
+  http: 'refused',
+  denied: 'refused',
+  gated: 'refused',
+  integrity: 'hash',
 };
 
 /**
- * The most bytes an install reads for `source`'s archive: twice its pinned size and a megabyte (a repack of the same commit
- * differs by little), so a server that streams on never fills the disk.
+ * What a fetch through the act's file source threw, as a source that could not be had: a network that did not answer is `offline`, a
+ * server that said no is `refused`, a file that is not the pinned one is `hash`. A cancel and any other failure (the disk) stay as they are.
  */
-export const archiveCeiling = (source: PinnedSource): number => source.size * 2 + 1024 ** 2;
+export const supplyOf = (error: unknown, source: string): unknown => {
+  if (!(error instanceof AppError) || error.code === 'CANCELLED') return error;
+  const reason = error.details?.reason;
+  const supply = typeof reason === 'string' ? SUPPLY_OF_REASON[reason] : undefined;
+  return supply === undefined
+    ? error
+    : new AppError('ENGINE_SUPPLY', error.message, {
+        cause: error,
+        details: { ...error.details, why: 'supply', supply, source },
+      });
+};
+
+/** The engine archive of `source` as the act's file source takes it: a row «Рушій ComfyUI» or «Вузли <назва>» of the install. */
+const archiveFileOf = (
+  ctx: InstallContext,
+  spec: Pick<SourceSpec, 'label' | 'source'>,
+): ActFile => {
+  const label: ActDownloadLabel =
+    spec.source === ctx.pinned().comfyui ? { what: 'comfy' } : { what: 'nodes', name: spec.label };
+  return {
+    kind: 'engine',
+    label,
+    url: spec.source.url,
+    sha256: spec.source.sha256,
+    bytes: spec.source.size,
+    name: 'archive.tar.gz',
+    owner: `sources-${ctx.pinned().comfyui.commit}`,
+  };
+};
 
 /**
- * Downloads `source`'s archive to `file`, at most `maxBytes` of it.
- * @throws AppError `ENGINE_SUPPLY` (`offline`: no answer or a cut body; `refused`: the server said no or sent more than
- * `maxBytes`), `CANCELLED`
+ * Has `spec.source`'s archive lie in `work` through the act's file source (the studio's download chain: a row of «Завантаження», its
+ * size and sha256 checked against the pin), the bytes told to the install's meter.
+ * @throws AppError `ENGINE_SUPPLY` (`offline`, `refused`, `hash`), `CANCELLED`
  */
-export const downloadArchive = async (
-  fetcher: typeof fetch,
-  source: Pick<PinnedSource, 'url' | 'repo'>,
-  file: string,
-  limits: {
-    readonly signal?: AbortSignal | undefined;
-    readonly maxBytes?: number;
-    /** Told the bytes received so far, as they arrive. */
-    readonly onBytes?: ((received: number) => void) | undefined;
-  } = {},
-): Promise<FileFacts> => {
-  const { signal, maxBytes, onBytes } = limits;
-  const init = signal === undefined ? {} : { signal };
-  const cancelled = (): never => {
-    throw new AppError('CANCELLED', 'the engine install was cancelled');
-  };
-  let response: Response;
-  try {
-    response = await fetcher(source.url, init);
-  } catch (error) {
-    if (signal?.aborted === true) return cancelled();
-    throw supplyError('offline', `${source.repo} could not be reached: ${String(error)}`, {
-      source: source.repo,
-    });
+const fetchArchive = async (
+  ctx: InstallContext,
+  spec: Pick<SourceSpec, 'label' | 'source'>,
+  work: string,
+): Promise<string> => {
+  const files = ctx.options.files;
+  if (files === undefined) {
+    throw new AppError('INTERNAL', 'the engine install was given no file source');
   }
-  if (!response.ok || response.body === null) {
-    throw supplyError('refused', `${source.url} answered ${String(response.status)}`, {
-      source: source.repo,
-    });
-  }
+  const file = archiveFileOf(ctx, spec);
+  ctx.bytes.announce('checkout', spec.label, file.bytes);
   try {
-    return await saveBody(response.body, file, { signal, maxBytes, onBytes });
-  } catch (error) {
-    if (signal?.aborted === true) return cancelled();
-    if (error instanceof AppError) throw error;
-    throw supplyError('offline', `${source.repo}'s download was cut off: ${String(error)}`, {
-      source: source.repo,
+    const [landed] = await files.fetch({
+      files: [file],
+      folder: work,
+      signal: ctx.options.signal,
+      onProgress: (_index, progress) => {
+        ctx.bytes.progress('checkout', spec.label, progress.received);
+      },
     });
+    ctx.bytes.finish('checkout', spec.label);
+    return landed?.path ?? join(work, file.name);
+  } catch (error) {
+    throw supplyOf(error, spec.source.repo);
   }
 };
 
@@ -240,9 +228,9 @@ const megabytes = (bytes: number): string => `${(bytes / 1024 ** 2).toFixed(0)} 
 
 /**
  * Fetches `spec.source` into `spec.dest` (a folder that does not exist) and checks it against its file list. The archive goes to
- * a work folder under the home's own temp, is unpacked there, and only a tree that is exactly the list is renamed into place:
- * a cut-off or refused run leaves no `dest`, and nothing is ever unpacked over a tree that exists. An archive whose sha256 or
- * size differs from the pin is not refused by itself (GitHub may repack the same commit); a file that differs is.
+ * a work folder under the home's own temp through the act's file source (the studio's download chain, which holds it to the pin's
+ * size and sha256), is unpacked there, and only a tree that is exactly the list is renamed into place: a cut-off or refused run
+ * leaves no `dest`, and nothing is ever unpacked over a tree that exists.
  * An existing `dest` is accepted when the record names this commit or its files are exactly the list, and refused otherwise.
  * @returns `skipped` when the source was in place already
  * @throws AppError `ENGINE_SUPPLY` (`hash` for a file that differs), `INVALID_INPUT` (an existing folder that is not the pin)
@@ -310,27 +298,12 @@ const removeWork = async (ctx: InstallContext, work: string): Promise<void> => {
 /** Downloads, unpacks and checks `spec.source` in `work`, then renames the checked tree to `spec.dest`. */
 const fetchInto = async (ctx: InstallContext, spec: SourceSpec, work: string): Promise<void> => {
   const { label, source, dest } = spec;
-  const archive = join(work, 'archive.tar.gz');
   const tree = join(work, 'tree');
   ctx.note(
     'checkout',
     `fetching ${label} ${source.commit.slice(0, 8)} (${megabytes(source.size)})`,
   );
-  ctx.bytes.announce('checkout', label, source.size);
-  const got = await downloadArchive(ctx.options.fetch ?? nodeFetch, source, archive, {
-    signal: ctx.options.signal,
-    maxBytes: archiveCeiling(source),
-    onBytes: (received) => {
-      ctx.bytes.progress('checkout', label, received);
-    },
-  });
-  ctx.bytes.finish('checkout', label);
-  if (got.sha256 !== source.sha256 || got.size !== source.size) {
-    ctx.note(
-      'checkout',
-      `${label}'s archive is repacked (bytes differ): checking every file instead`,
-    );
-  }
+  const archive = await fetchArchive(ctx, spec, work);
   const list = await readFileList(ctx.resources, source.commit);
   const tar = await unpackCommand(archive, tree, source, list);
   await ctx.exec('checkout', tar.command, tar.args);

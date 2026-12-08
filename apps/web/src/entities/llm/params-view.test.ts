@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { w } from '../../shared/i18n/index.ts';
 import { contextOfK, contextSlider, contextToK, profileNote } from './params-view.ts';
-import { contextWord, formatNeed, optionWord } from './size.ts';
+import { contextWord, formatNeed } from './size.ts';
 
 describe('profileNote', () => {
   it('names a family of its own for every profile of the contract, and "general" for the general one', () => {
@@ -34,9 +34,9 @@ describe('sizes and words', () => {
     expect(formatNeed(4500)).toBe('≈ 4,4GB VRAM');
   });
 
-  it("writes the contexts: the model's limit in thousands, the options in kibi", () => {
-    expect(contextWord(262_144)).toBe('262k');
-    expect(optionWord(8192)).toBe('8k');
-    expect(optionWord(32_768)).toBe('32k');
+  it('writes a context as one word in every place: 131072 tokens read 128k', () => {
+    expect(contextWord(131_072)).toBe('128k');
+    expect(contextWord(262_144)).toBe('256k');
+    expect(contextWord(8192)).toBe('8k');
   });
 });

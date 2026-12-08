@@ -28,9 +28,11 @@ function fileRefOf(file: DownloadFileRef): DownloadFileRef {
       }
     : file.catalog === 'helpers'
       ? { catalog: 'helpers', id: file.id }
-      : 'set' in file
-        ? { catalog: 'llm', repo: file.repo, path: file.path, set: true }
-        : { catalog: file.catalog, repo: file.repo, path: file.path };
+      : 'sha256' in file
+        ? { catalog: file.catalog, sha256: file.sha256 }
+        : 'set' in file
+          ? { catalog: 'llm', repo: file.repo, path: file.path, set: true }
+          : { catalog: file.catalog, repo: file.repo, path: file.path };
 }
 
 /**

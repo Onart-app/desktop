@@ -9,7 +9,6 @@ import {
   readdir,
   readFile,
   realpath,
-  rmdir,
   stat,
   unlink,
   writeFile,
@@ -17,12 +16,13 @@ import {
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { AppError, sameFolder } from '@onart/contracts';
-import { conflictRefusal, isInsideFolder } from '@onart/core';
+import { ANONYMOUS_FOLDER, conflictRefusal, isInsideFolder, TRASH_FOLDER } from '@onart/core';
 
 import { growBytes, maskBytes, resampleBytes } from './canvas-image.ts';
 import { cropBytes } from './crop-image.ts';
 import { ImageRefusal, inspectImage } from './image-inspect.ts';
 import { needsConversion, normalizeImage } from './image-normalize.ts';
+import { ownedFolder, rmdirOwned } from './owned-folder.ts';
 import { renameRetrying, retryingBusy } from './rename-retrying.ts';
 
 import type { FrameFiles } from '@onart/core';
@@ -196,12 +196,47 @@ const inspectUploaded: FrameFiles['inspectBytes'] = (bytes) =>
 const normalizeUploaded: FrameFiles['normalizeBytes'] = (bytes) =>
   normalizeImage(bytes).catch(refused);
 
+/** The project's own folder inside its root (`<root>\.onart`: sidecars, refs); a file below it belongs to the root above it. */
+const PROJECT_OWN_FOLDER = '.onart';
+
+/** The project folder `path` lies in: the folder above its `.onart` folder, else the folder of the file itself. */
+const projectFolderOf = (path: string): string => {
+  const folder = dirname(path);
+  const parts = folder.split(/[\\/]+/);
+  const own = parts.findIndex((part) => part.toLowerCase() === PROJECT_OWN_FOLDER);
+  if (own < 1) {
+    return folder;
+  }
+  let root = folder;
+  for (let level = parts.length; level > own; level -= 1) {
+    root = dirname(root);
+  }
+  return root;
+};
+
+/** The folders a file may lie in without being in a project: the shared trash, and the anonymous session's. */
+const NOT_PROJECT_FOLDERS: ReadonlySet<string> = new Set(
+  [TRASH_FOLDER, ANONYMOUS_FOLDER].map((name) => name.toLowerCase()),
+);
+
+/**
+ * Makes the folders `path` is written in; a project folder made now carries the marker, a folder that was there gets none, and
+ * neither does the trash or a session's folder (they are no project's).
+ */
+const makeFoldersOf = async (path: string): Promise<void> => {
+  const folder = dirname(path);
+  if (!folder.split(/[\\/]+/).some((part) => NOT_PROJECT_FOLDERS.has(part.toLowerCase()))) {
+    await ownedFolder(projectFolderOf(path));
+  }
+  await mkdir(folder, { recursive: true });
+};
+
 /** Makes `path`'s folders, then writes it through a temp name (a reader never sees half a file). */
 const writeInFolders = async (
   path: string,
   write: (temp: string) => Promise<void>,
 ): Promise<void> => {
-  await mkdir(dirname(path), { recursive: true }).catch((error: unknown) => {
+  await makeFoldersOf(path).catch((error: unknown) => {
     throw fsError(error, path);
   });
   await placeAtomically(path, write);
@@ -238,7 +273,7 @@ const writeNewFile: FrameFiles['writeBytes'] = async (path, bytes) => {
   if (await exists(path)) {
     throw new AppError('CONFLICT', `${path} already exists`, { details: { path } });
   }
-  await mkdir(dirname(path), { recursive: true }).catch((error: unknown) => {
+  await makeFoldersOf(path).catch((error: unknown) => {
     throw fsError(error, path);
   });
   const temp = tempOf(path);
@@ -289,7 +324,7 @@ const moveWithoutReplacing: FrameFiles['moveIn'] = async (source, target) => {
   if (await exists(target)) {
     throw new AppError('CONFLICT', `${target} already exists`, { details: { path: target } });
   }
-  await mkdir(dirname(target), { recursive: true }).catch((error: unknown) => {
+  await makeFoldersOf(target).catch((error: unknown) => {
     throw fsError(error, target);
   });
   try {
@@ -381,7 +416,7 @@ export const makeFrameFiles = ({ sealedFolder }: FrameFilesOptions = {}): FrameF
     if (!exclusive && (await exists(target))) {
       return;
     }
-    await mkdir(dirname(target), { recursive: true }).catch((error: unknown) => {
+    await makeFoldersOf(target).catch((error: unknown) => {
       throw fsError(error, target);
     });
     if (exclusive) {
@@ -418,8 +453,8 @@ export const makeFrameFiles = ({ sealedFolder }: FrameFilesOptions = {}): FrameF
       if (!(await staysInRoot(path, root))) {
         return false;
       }
-      // rmdir is not recursive: a folder that holds anything stays
-      await rmdir(path);
+      // not recursive: a folder that holds anything but its own marker stays
+      await rmdirOwned(path);
       return true;
     } catch (error) {
       if (['ENOENT', 'ENOTEMPTY', 'EEXIST', 'EPERM', 'ENOTDIR'].includes(codeOf(error) ?? '')) {

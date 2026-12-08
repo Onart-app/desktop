@@ -35,8 +35,10 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { UV_PIN } from '../packages/infra/src/engine/install/pins.ts';
+
 import { buildWeb, bundleServer, bundleShell } from './build-app/bundle.ts';
-import { UV_PIN, buildId, buildPlan, pinnedNodeVersion } from './build-app/plan.ts';
+import { buildId, buildPlan, pinnedNodeVersion } from './build-app/plan.ts';
 import {
   bundleUv,
   bundleVcRuntime,

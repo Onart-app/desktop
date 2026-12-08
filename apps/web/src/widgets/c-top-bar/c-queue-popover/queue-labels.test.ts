@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { w } from '../../../shared/i18n/index.ts';
 import { fakeId, fakeJob } from '../../../testing/fake-gallery.ts';
-import { describeRow, describeSideRow, llmSeconds, spellSummary } from './queue-labels.ts';
+import {
+  describeRow,
+  describeSideRow,
+  llmSeconds,
+  SPELL_SEGMENTS_MAX,
+  spellSummary,
+} from './queue-labels.ts';
 import { buildQueueRows } from './queue-model.ts';
 
 import type { RowContext } from './queue-labels.ts';
@@ -79,6 +85,14 @@ describe('describeRow', () => {
     expect(
       describeRow(row(fakeJob({ state: 'queued', mode: 'cutout' }), null), context).thumb,
     ).toBeNull();
+  });
+
+  it('marks a request that draws with the diffusion icon, and one that works on a frame with that frame instead', () => {
+    expect(describeRow(row(fakeJob({ state: 'queued' }), 'a'), context).whatIcon).toBe(
+      'model-diffusion',
+    );
+    const edit = fakeJob({ state: 'queued', mode: 'inpaint', sourceFrameId: 'frm_0123456789' });
+    expect(describeRow(row(edit, 'a'), context).whatIcon).toBeNull();
   });
 
   it('gives the running row its bar, and every job row the request’s cancel', () => {
@@ -258,25 +272,62 @@ describe('the spell’s line', () => {
   };
   const twoMinutesIn = Date.parse('2026-10-18T10:02:00.000Z');
 
-  it('says the frames in the genitive, the errors, and the estimate only once two frames are done', () => {
+  const turnA = fakeId('trn', 1) as QueueTurnProgress['turnId'];
+  const turnB = fakeId('trn', 2) as QueueTurnProgress['turnId'];
+  const turnOf = (turnId: QueueTurnProgress['turnId'], over: Partial<QueueTurnProgress> = {}) => ({
+    turnId,
+    total: 12,
+    done: 0,
+    failed: 0,
+    cancelled: 0,
+    ...over,
+  });
+  const two = [turnOf(turnA, { done: 7, failed: 2 }), turnOf(turnB)];
+  const idleRun = { fraction: 0, turnId: null };
+
+  it('counts without a word for the frames, adds the errors, and the estimate only once two frames are done', () => {
     const words = w().web.widgets.cTopBar.queue;
-    const noun = w().web.shared.lib.plural.frameGenitive;
-    expect(spellSummary({ ...spell, done: 1, failed: 0 }, twoMinutesIn, 0, 2).parts).toEqual([
-      words.total({ done: 1, frames: 24, noun: noun(24) }),
-    ]);
     expect(
-      spellSummary({ ...spell, total: 21, done: 1, failed: 0 }, twoMinutesIn, 0, 2).parts,
-    ).toEqual([words.total({ done: 1, frames: 21, noun: noun(21) })]);
-    expect(spellSummary(spell, twoMinutesIn, 0, 2)).toEqual({
-      parts: [words.total({ done: 7, frames: 24, noun: noun(24) }), words.errors(2)],
+      spellSummary({ ...spell, done: 1, failed: 0 }, twoMinutesIn, idleRun, two).parts,
+    ).toEqual([words.total({ done: 1, frames: 24 })]);
+    expect(spellSummary(spell, twoMinutesIn, idleRun, two)).toMatchObject({
+      parts: [words.total({ done: 7, frames: 24 }), words.errors(2)],
       bar: 9 / 24,
       eta: '≈ 4m',
     });
-    expect(spellSummary({ ...spell, done: 1, failed: 0 }, twoMinutesIn, 0, 2).eta).toBeNull();
+    expect(
+      spellSummary({ ...spell, done: 1, failed: 0 }, twoMinutesIn, idleRun, two).eta,
+    ).toBeNull();
   });
 
   it('has no line while one request stands in the spell (its row says its frames), and keeps the estimate', () => {
-    expect(spellSummary(spell, twoMinutesIn, 0, 1)).toMatchObject({ parts: [], eta: '≈ 4m' });
+    expect(spellSummary(spell, twoMinutesIn, idleRun, [turnOf(turnA)])).toEqual({
+      parts: [],
+      bar: 9 / 24,
+      segments: [],
+      eta: '≈ 4m',
+    });
+  });
+
+  it('cuts the line into a segment per frame, the running one at its step', () => {
+    const { segments } = spellSummary(
+      { ...spell, total: 6, done: 2, failed: 1 },
+      twoMinutesIn,
+      { fraction: 0.5, turnId: turnA },
+      two,
+    );
+    expect(segments).toEqual([1, 1, 1, 0.5, 0, 0]);
+  });
+
+  it('cuts it into a segment per request once the frames would be narrower than the studio draws', () => {
+    const frames = SPELL_SEGMENTS_MAX + 1;
+    const { segments } = spellSummary(
+      { ...spell, total: frames, done: 6, failed: 0 },
+      twoMinutesIn,
+      { fraction: 0.5, turnId: turnB },
+      [turnOf(turnA, { total: 20, done: 6 }), turnOf(turnB, { total: 21, cancelled: 1 })],
+    );
+    expect(segments).toEqual([0.3, 0.025]);
   });
 });
 

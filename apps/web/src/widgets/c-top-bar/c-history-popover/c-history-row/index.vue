@@ -53,7 +53,11 @@ function pick(): void {
       'c-history-row_undone': view.undone,
       'c-history-row_dead': view.dead,
       'c-history-row_boundary': view.boundary,
+      'c-history-row_wrap': view.wrap === true,
     }"
+    :data-row-free="
+      view.wrap === true ? 'a message that runs on over lines beside its square button' : undefined
+    "
     tabindex="-1"
     data-history-row
     :data-key="view.key"
@@ -168,6 +172,20 @@ function pick(): void {
 // a grey row's words are dimmed; a dead row's are dimmer still, its time with them
 .c-history-row_undone .c-history-row__text
   +tone(3)
+
+// a message that says itself whole: the row grows with its lines (never below the row's own height) and the words break instead of being cut
+.c-history-row_wrap
+  height: auto
+  min-height: row-h(menu-row)
+
+.c-history-row_wrap .c-history-row__main
+  height: auto
+  min-height: var(--row-h)
+
+.c-history-row_wrap .c-history-row__text
+  white-space: normal
+  overflow: visible
+  overflow-wrap: anywhere
 
 .c-history-row_dead .c-history-row__text,
 .c-history-row_dead .c-history-row__time
