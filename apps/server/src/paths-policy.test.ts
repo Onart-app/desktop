@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from './config.ts';
 import { checkPaths } from './paths-policy.ts';
 import { runtimeLayout } from './runtime-layout.ts';
+import { testDriveRoot } from './testing/test-drive.ts';
 
 import type { PathsConfig } from './config.ts';
 import type { PathKey } from './paths-policy.ts';
@@ -74,7 +75,7 @@ describe('checkPaths', () => {
         { gallery: '\\\\wsl.localhost\\Ubuntu\\home\\x' },
         { key: 'gallery', reason: 'not-local' },
       ],
-      [{}, { engine: 'E:\\' }, { key: 'engine', reason: 'drive-root' }],
+      [{}, { engine: testDriveRoot() }, { key: 'engine', reason: 'drive-root' }],
     ]);
   });
 

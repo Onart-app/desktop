@@ -72,6 +72,10 @@ describe('helperCell: the switch is off', () => {
       { id: GEMMA_REPO, quant: 'Q4_K_M', file: q4.id },
     ]);
     expect(one({ active: undefined })).toEqual([{ id: GEMMA_REPO, quant: 'Q6_K', file: q6.id }]);
+    // the assistant's file set alone (the command line, an agent) over a pick stored for the other quant: the menu shows what runs
+    expect(one({ active: q6.id, quants: { [GEMMA_REPO]: q4.id } })).toEqual([
+      { id: GEMMA_REPO, quant: 'Q6_K', file: q6.id },
+    ]);
   });
 
   it('says «Моделей немає» in the list’s place when there is nothing to run', () => {

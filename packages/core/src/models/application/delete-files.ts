@@ -501,9 +501,9 @@ export function makeDeleteFiles(deps: DeleteFilesDeps): DeleteFiles {
           }
           throw error;
         }
-        await choices.restore(holdId);
+        const put = await choices.restore(holdId);
         deps.changed({ files });
-        return { restored: files.map(shown) };
+        return { restored: files.map(shown), ...(put ? {} : { choiceStuck: true as const }) };
       }),
     boot: async () => {
       // the ids are taken before the first await: a delete made after the start has its own timer and is never purged here

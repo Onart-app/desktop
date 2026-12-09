@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@onart/contracts/testing';
 
 import { startEnvironmentStudio } from './testing/environment-studio.ts';
+import { qwenProjectorBytes, qwenQ6Bytes } from './testing/fake-hf-gguf.ts';
+import { QWEN_ID } from './testing/llm-world.ts';
 import { refusalOf } from './testing/refusal.ts';
 
 import type { StudioApp } from './create-app.ts';
@@ -43,8 +45,23 @@ const buildIn = async (file: string): Promise<number | undefined> => {
 };
 
 /** A studio whose llama.cpp lives in the sandbox at build `build`, with a fake release of build 12327 behind the download. */
-const startLlamaStudio = async (build: number | undefined, mode: FakeReleaseMode = 'ok') => {
+const startLlamaStudio = async (
+  build: number | undefined,
+  mode: FakeReleaseMode = 'ok',
+  chosenModel = false,
+) => {
   const exe = join(box.root, 'llama', 'llama-server.exe');
+  const models = join(dataDir, 'models');
+  if (chosenModel) {
+    // the first run's state: the assistant's model is installed and chosen, llama.cpp is not there yet
+    mkdirSync(join(models, 'llm'), { recursive: true });
+    writeFileSync(join(models, 'llm', QWEN_ID), qwenQ6Bytes());
+    writeFileSync(join(models, 'llm', 'mmproj-F16.gguf'), qwenProjectorBytes());
+    writeFileSync(
+      join(dataDir, 'config.json'),
+      JSON.stringify({ llm: { source: 'studio', local: { active: QWEN_ID } } }),
+    );
+  }
   if (build !== undefined) {
     mkdirSync(join(box.root, 'llama'), { recursive: true });
     writeFileSync(exe, String(build));
@@ -56,6 +73,7 @@ const startLlamaStudio = async (build: number | undefined, mode: FakeReleaseMode
       build: () => buildIn(exe),
       pin: () => Promise.resolve(release.pin),
       probeBuilt: async (file) => ({ build: await buildIn(file), options: true }),
+      ...(chosenModel && { roots: [{ path: models, readOnly: false }] }),
     },
     fetch: release.fetch,
   });
@@ -98,6 +116,24 @@ describe('environment: llama.cpp’s download and update', () => {
     await settled();
 
     expect(await buildIn(exe)).toBe(12327);
+  });
+
+  it('tells every window the assistant can start once llama.cpp lands under a chosen model, with no restart and nothing started', async () => {
+    const { client, studio, llama, settled } = await startLlamaStudio(undefined, 'ok', true);
+    expect(await client.llm.server()).toMatchObject({ state: 'no-engine' });
+    const states = () =>
+      studio.events
+        .readAfter(0)
+        .flatMap((event) => (event.type === 'llm.server' ? [event.data.state] : []));
+    expect(states()).not.toContain('stopped');
+
+    await client.environment.install({ engine: 'llama' });
+    await settled();
+
+    // read from the events before any call looks again: the studio itself says it
+    expect(await llama()).toMatchObject({ state: 'supplied' });
+    expect(states().at(-1)).toBe('stopped');
+    expect(await client.llm.server()).toMatchObject({ state: 'stopped' });
   });
 
   it('shows its zip as a row of the download chain, and a stop of the install ends it, takes the rows away and keeps the old build', async () => {

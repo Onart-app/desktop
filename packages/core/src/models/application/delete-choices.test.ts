@@ -6,8 +6,8 @@ import { makeFakeRecycler, makeMemoryHolding } from '../testing/index.ts';
 import { llmInventory } from './deletion-inventory.ts';
 import { makeDeleteFiles } from './delete-files.ts';
 
-/** A delete over one downloaded quant whose choice (`now`) the delete moves to `q3` and the undo puts back; `failApply` makes the move fail, its error landing in `told`. */
-const build = (release?: () => Promise<void>, failApply = false) => {
+/** A delete over one downloaded quant whose choice (`now`) the delete moves to `q3` and the undo puts back; `failApply` makes the move fail and `failUndo` the putting back, the error landing in `told`. */
+const build = (release?: () => Promise<void>, failApply = false, failUndo = false) => {
   const told: unknown[] = [];
   const part = llmInventory([
     {
@@ -31,7 +31,7 @@ const build = (release?: () => Promise<void>, failApply = false) => {
     changed: () => undefined,
     timers: makeManualTimers(),
     onError: (error) => {
-      if (!failApply) {
+      if (!failApply && !failUndo) {
         throw error;
       }
       told.push(error);
@@ -48,6 +48,9 @@ const build = (release?: () => Promise<void>, failApply = false) => {
           return Promise.resolve();
         },
         undo: () => {
+          if (failUndo) {
+            return Promise.reject(new Error('the settings could not be written'));
+          }
           choice.now = 'q4';
           return Promise.resolve();
         },
@@ -77,6 +80,16 @@ describe('makeDeleteFiles — a choice that names a deleted file', () => {
     expect(holding.holds.size).toBe(0);
     const moved = await build().deletion.deleteModel('llm', 'hf/o/r/model-Q4.gguf');
     expect(moved.choiceStuck).toBeUndefined();
+  });
+
+  it('brings the files back and says in the answer that the choice was not put back', async () => {
+    const { deletion, choice, told } = build(undefined, false, true);
+    const { holdId } = await deletion.deleteModel('llm', 'hf/o/r/model-Q4.gguf');
+    const back = await deletion.undo(holdId);
+    expect(back.restored).toHaveLength(1);
+    expect(back.choiceStuck).toBe(true);
+    expect(told).toHaveLength(1);
+    expect(choice.now).toBe('q3');
   });
 
   it('holds nothing and moves no choice when what runs on the file refuses to let it go', async () => {

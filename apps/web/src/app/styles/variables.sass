@@ -148,7 +148,7 @@ $sizes-chrome: (topbar: 48px, panel-head: 52px, panel-head-phone: 60px, thumb: 2
 $sizes-floats: (toast-max-w: 720px, confirm-w: 360px, toast-offset-phone: 64px, float-bar-h: 56px, cell-min-h: 64px, setting-note-max-w: 40%)
 $sizes-panels: (panel-left: 260px, panel-rail: 88px, panel-right: 420px, panel-right-min: 416px, panel-right-max: 600px, drawer: 280px, resizer: 8px, dot: 6px)
 $sizes-switches: (switch-w: 36px, switch-h: 20px, switch-thumb: 16px)
-$sizes-pages: (about-w: 432px, page-w: 768px, settings-w: 1200px, settings-h: 1000px, keys-sheet-w: 720px, first-run-w: 544px, first-run-h: 604px, first-run-mark: 288px, prompt-text-h: 192px)
+$sizes-pages: (about-w: 432px, page-w: 768px, settings-w: 1200px, settings-h: 1000px, keys-sheet-w: 720px, first-run-w: 544px, first-run-h: 604px,prompt-text-h: 192px)
 $sizes-hub: (readme-fold-h: 84px, icon-cell-w: 112px, hub-thumb: 56px, hub-card-thumb: 77px, fit-bar-w: 4px, filter-fields-w: 180px, filter-values-h: 320px,agent-head-text-w: 240px)
 $sizes-cards: (hub-tile: 160px)
 // how many pictures of a card's strip fit its width: two whole ones and the half of the third, which says the row goes on
@@ -178,16 +178,6 @@ $viewport: (page: 100dvh, sheet-max: 80vh, history-max: 36vh)
 // (`focus`: the blur of a forming picture at the start of its frame, falling to none at the end)
 $glass: (float: .8)
 $blurs: (float: 16px, focus: 24px)
-
-// ---- the soft backdrop: a picture dimmed, blurred and grained, a light glow round a mark over it (stated on a page 432 px wide; the radii scale with the page) ----
-//   dim          the picture's channels times this, before the shade
-//   blur         the picture's gaussian blur, drawn once per picture, never per animation frame (the glass bars' own blur)
-//   grain-alpha  the grain's opacity over the picture, soft-light blended: it reads as texture of the picture
-//   grain-cell   the grain's cell in device pixels (the noise's base frequency is one over it, scaled by the device pixel ratio)
-//   grain-rate   how many times a second the grain shimmers (jumps to another place of its field), like film
-//   glow-reach   how far the glow reaches round the mark's outer edge; falls off smoothly (a gaussian of two fifths of it)
-//   glow-alpha   the glow's strength, screen blended, of the dark look's white ink
-$backdrop: (dim: .7, blur: map.get($blurs, float), grain-alpha: .25, grain-cell: .8, grain-rate: 8, glow-reach: 40px, glow-alpha: .45)
 
 // ---- elevation: the one floating shadow (a menu, a popover, a tooltip, a toast, a modal): two soft drops in black, then a ring of the floating layer's line ----
 $shadow: (drop: 8px 32px, near: 2px 8px)

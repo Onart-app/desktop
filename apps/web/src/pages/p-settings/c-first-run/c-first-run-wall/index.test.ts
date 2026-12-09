@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { POSTCARD_HOLD, POSTCARD_MOVE } from '../../../../shared/lib/index.ts';
+import { COVER_FADE, COVER_HOLD } from '../../../../shared/lib/index.ts';
 import CFirstRunWall from './index.vue';
 
 import type { WallLoader } from './wall-pictures.ts';
@@ -74,11 +74,7 @@ function loader(): { load: WallLoader; asked: number[]; finish: () => void } {
     new Promise((resolve) => {
       asked.push(index);
       waiting.push(() => {
-        resolve({
-          sharp: `sharp-${String(index)}`,
-          soft: `soft-${String(index)}`,
-          release: vi.fn(),
-        });
+        resolve(`wall-${String(index)}`);
       });
     });
   return {
@@ -116,7 +112,7 @@ describe('the first-run window’s left page', () => {
     wrapper.unmount();
   });
 
-  it('plays: a wallpaper stands six seconds and the next grows in', async () => {
+  it('plays: a wallpaper stands six seconds and the next fades in over it', async () => {
     reducedMotion(false);
     const clock = frameClock();
     pageBox();
@@ -125,13 +121,13 @@ describe('the first-run window’s left page', () => {
     await flushPromises();
     made.finish();
     await flushPromises();
-    clock.play(POSTCARD_HOLD - 500);
+    clock.play(COVER_HOLD - 500);
     await wrapper.vm.$nextTick();
     expect(wrapper.attributes('data-moving')).toBe('false');
-    clock.play(500 + POSTCARD_MOVE / 2);
+    clock.play(500 + COVER_FADE / 2);
     await wrapper.vm.$nextTick();
     expect(wrapper.attributes('data-moving')).toBe('true');
-    clock.play(POSTCARD_MOVE);
+    clock.play(COVER_FADE);
     await wrapper.vm.$nextTick();
     expect(wrapper.attributes('data-picture')).toBe('1');
     wrapper.unmount();

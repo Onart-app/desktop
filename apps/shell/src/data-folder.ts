@@ -120,6 +120,13 @@ const onartFolderOf = (install: string): string | undefined => {
     : undefined;
 };
 
+/**
+ * The root the layout of the install folder `install` gives a fresh studio: the Onart folder when the program lies in its
+ * `app` folder, else `<home>\Onart` (an older layout).
+ */
+export const layoutRoot = (install: string, home: string): string =>
+  onartFolderOf(install) ?? defaultRoot(home);
+
 /** The studio's database, the file that says a data folder holds the user's studio. */
 export const STUDIO_DATABASE = 'studio.db';
 
@@ -155,7 +162,7 @@ const defaultFolder = (install: string, look: DataFolderLookPort): DataFolderRes
   }
   if (there) return { kind: 'ready', dataDir: earlier, source: 'default' };
   const onart = onartFolderOf(install);
-  let dataDir = rootDataDir(onart ?? defaultRoot(look.home));
+  let dataDir = rootDataDir(layoutRoot(install, look.home));
   if (onart !== undefined) {
     try {
       dataDir = programDataDir(install, onart, look);

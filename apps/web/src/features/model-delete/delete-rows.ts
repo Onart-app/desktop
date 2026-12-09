@@ -2,6 +2,7 @@ import { UNDO_WINDOW_MS } from '@onart/contracts';
 import { useQueryClient } from '@tanstack/vue-query';
 
 import { useStudioApi } from '../../shared/api/index.ts';
+import { w } from '../../shared/i18n/index.ts';
 import {
   ActEnded,
   ActRefused,
@@ -19,6 +20,15 @@ import type { HoldId } from '@onart/contracts';
 
 /** How long a delete's toast offers «Скасувати» (the studio keeps the files longer, `UNDO_WINDOW_MS`), and a pointer on the toast stops its clock. */
 export const UNDO_TOAST_MS = 30_000;
+
+/**
+ * Tells him an undo brought the files back but not the choice the delete had moved off them: the undo stands, and the choice that
+ * stayed where the delete put it is told as a failure that stays in «Сповіщення». Every undo of a model's delete calls it on
+ * `Undone.choiceStuck`.
+ */
+export const tellChoiceNotBack = (): void => {
+  showToast({ text: w().web.features.modelDelete.choiceNotBack, failed: true });
+};
 
 /**
  * The toast of a delete with its row in the action history. Call it in `setup`; `deleteToast(kind, said, holds, again)` shows
@@ -39,9 +49,11 @@ export function useDeleteRows() {
   async function undo(kind: DeleteKind, holds: HoldId[]): Promise<void> {
     kept.note = null;
     let failure: unknown;
+    let choiceStuck = false;
     for (const holdId of holds.toReversed()) {
       try {
-        await undoCall(client, kind, holdId);
+        const back = await undoCall(client, kind, holdId);
+        choiceStuck ||= back.choiceStuck === true;
         holds.splice(holds.indexOf(holdId), 1);
         refreshInstalled(queryClient, orpc, kind);
       } catch (error) {
@@ -53,6 +65,7 @@ export function useDeleteRows() {
         ? new ActEnded(DEAD_REASONS.expired)
         : new ActRefused(undoRefusalText(failure));
     }
+    if (choiceStuck) tellChoiceNotBack();
   }
 
   /**

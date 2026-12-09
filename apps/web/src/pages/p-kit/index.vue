@@ -78,7 +78,6 @@ import {
   CSettingRow,
   CShareRing,
   CSlider,
-  CSoftBackdrop,
   CStepper,
   CSwitch,
   CSwitchRow,
@@ -2486,12 +2485,6 @@ onBeforeUnmount(() => {
         <c-onart-mark :key="introRun" size="splash" intro />
         <c-icon-button icon="retry" label="Показати ще раз" @click="introRun += 1" />
       </div>
-      <div class="p-kit__row p-kit__demo" data-testid="kit-soft-backdrop">
-        <c-soft-backdrop class="p-kit__backdrop">
-          <template #picture><div class="p-kit__backdrop-picture" /></template>
-          <template #mark><c-onart-mark variant="o" class="p-kit__backdrop-mark" /></template>
-        </c-soft-backdrop>
-      </div>
     </section>
 
     <section class="p-kit__section">
@@ -2566,26 +2559,6 @@ onBeforeUnmount(() => {
 
 .p-kit__mark-quiet
   +tone(3)
-
-// the soft backdrop over a picture of two workspace tones, the O in the middle
-.p-kit__backdrop
-  --soft-mark: #{size(onart-splash)}
-  width: size(about-w)
-  height: size(preview-side)
-  display: flex
-  align-items: center
-  justify-content: center
-
-.p-kit__backdrop-picture
-  position: absolute
-  inset: 0
-  background: workspace-tone(ws-violet)
-
-.p-kit__backdrop-mark
-  position: relative
-  width: size(onart-splash)
-  height: size(onart-splash)
-  color: text-ink(1)
 
 // chips sit 4-6 px apart (ui-controls), not at the 12 px of a row of buttons
 .p-kit__row_chips

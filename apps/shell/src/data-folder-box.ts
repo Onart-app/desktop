@@ -2,7 +2,7 @@
  * The page for a data folder that cannot be used: the pointer names a folder that is not there, or the file cannot
  * be read. The shell never starts an empty studio then, which would look like lost projects. It is a page in a window of the
  * shell's own (`early-window.ts`) with «Спробувати знову» (an unplugged drive may be back), «Типова тека» (writes the pointer `{ root }` to
- * `<home>\Onart` and starts there) and «Вийти»; closing the window is leaving.
+ * the Onart folder's own root and starts there; `<home>\Onart` only for an older layout) and «Вийти»; closing the window is leaving.
 
  * A window needs a ready app and a ready app writes its profile, so Electron's folders are first pointed at the boot folder
  * under the installed `resources` (an uninstall removes it with them); the studio never runs in this process: every way out is
@@ -10,7 +10,7 @@
  */
 import { PRODUCT_NAME } from '@onart/contracts/light';
 
-import { defaultRoot, pointerFile, pointerText, rootDataDir } from './data-folder.ts';
+import { layoutRoot, pointerFile, pointerText, rootDataDir } from './data-folder.ts';
 import { chooseOn, openEarlyWindow } from './early-window.ts';
 import { applyShellPaths, shellPaths } from './paths.ts';
 import { buttons, escapeHtml, shellPage } from './shell-page.ts';
@@ -28,17 +28,16 @@ export interface BoxPorts {
 
 /** Where the page and the page alone keeps Electron's profile. */
 export interface BoxPlace {
-  /** The install folder: holds the pointer. */
+  /** The install folder: holds the pointer; its layout says the default root. */
   readonly install: string;
-  /** The user's home folder: the default root is `<home>\Onart`. */
+  /** The user's home folder: the default root of an older layout is `<home>\Onart`. */
   readonly home: string;
   /** Electron's folders for this short-lived process: `<resources>\boot`. */
   readonly bootDir: string;
 }
 
-/** The page for `problem` (Ukrainian: the user reads it). */
-export const problemBoxPage = (problem: DataFolderProblem, home: string): ShellPage => {
-  const fallback = defaultRoot(home);
+/** The page for `problem`, offering the root `fallback` as the default folder (Ukrainian: the user reads it). */
+export const problemBoxPage = (problem: DataFolderProblem, fallback: string): ShellPage => {
   const text = words().dataFolderBox;
   const what =
     problem.kind === 'missing'
@@ -63,13 +62,13 @@ const again = (app: AppPort): void => {
   app.exit(0);
 };
 
-/** Writes the pointer to the default root `<home>\Onart`; the reason when it cannot be written. */
+/** Writes the pointer to the layout's default root; the reason when it cannot be written. */
 const useDefault = async (
   files: DataFolderFilesPort,
   place: BoxPlace,
 ): Promise<string | undefined> => {
   try {
-    const fallback = rootDataDir(defaultRoot(place.home));
+    const fallback = rootDataDir(layoutRoot(place.install, place.home));
     await files.makeFolder(fallback);
     await files.writeAtomic(pointerFile(place.install), pointerText(fallback));
     return undefined;
@@ -93,11 +92,11 @@ export const handleDataFolderProblem = async (
   const early = openEarlyWindow(windows);
   let current = problem;
   for (;;) {
-    const choice = await chooseOn(early, problemBoxPage(current, place.home), [
-      'retry',
-      'default-folder',
-      'quit',
-    ]);
+    const choice = await chooseOn(
+      early,
+      problemBoxPage(current, layoutRoot(place.install, place.home)),
+      ['retry', 'default-folder', 'quit'],
+    );
     if (choice === 'quit') {
       app.exit(0);
       return;

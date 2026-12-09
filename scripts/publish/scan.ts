@@ -22,9 +22,20 @@ export interface ScanRule {
   readonly allowPaths: readonly string[];
 }
 
+/**
+ * The folders of this PC that no public file names: every drive crossed with every name. A name is kept in pieces that are joined
+ * (written whole, the public list would name the folder itself). This is the one owner of the list: the scan's `pc-path` rule is
+ * made from it, and the gate's own path check reads it too.
+ */
+export interface PcFolders {
+  readonly drives: readonly string[];
+  readonly names: readonly (readonly string[])[];
+}
+
 /** The public list: its rules, the file the scan does not read, and the allow-list handed to the secret scanners. */
 export interface PublicList {
   readonly selfPaths: readonly string[];
+  readonly pcFolders: PcFolders;
   readonly rules: readonly ScanRule[];
   readonly secrets: {
     readonly allowPaths: readonly string[];
@@ -70,8 +81,48 @@ const MIN_STRING_LENGTH = 8;
 /** The shortest base64 run that is masked before words are searched (a thumbnail, a pin). */
 const NOISE_LENGTH = 60;
 
-/** Reads the public list from `text` (the JSON file's content). */
-export const parsePublicList = (text: string): PublicList => JSON.parse(text) as PublicList;
+/** Escapes a folder name for a regular expression. */
+const escapeName = (name: string): string => name.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&');
+
+/**
+ * The folders as paths, `E:/Name`: one for each drive and name. A drive letter alone is no leak and a fixture like `E:\s\a.png`
+ * passes, so only these folders are listed.
+ */
+export const pcFolderList = (folders: PcFolders): string[] =>
+  folders.drives.flatMap((drive) => folders.names.map((name) => `${drive}:/${name.join('')}`));
+
+/**
+ * The `pc-path` rule made from the list of folders: each folder in each spelling a file may carry (Windows with any separators,
+ * Git Bash, WSL), a longer name excepted.
+ */
+const pcPathRule = (folders: PcFolders): ScanRule => {
+  const drive = `[${folders.drives.join('')}]`;
+  const names = `(?:${folders.names.map((name) => escapeName(name.join(''))).join('|')})`;
+  return {
+    id: 'pc-path',
+    binary: true,
+    flags: 'i',
+    pattern: `\\b${drive}:[\\\\/]+${names}\\b|(?<![A-Za-z0-9_.-])/(?:mnt/)?${drive}/${names}\\b`,
+    allowPaths: [],
+  };
+};
+
+/** Reads the public list from `text` (the JSON file's content); the `pc-path` rule comes first, made from `pcFolders`. */
+export const parsePublicList = (text: string): PublicList => {
+  const list = JSON.parse(text) as PublicList;
+  return { ...list, rules: [pcPathRule(list.pcFolders), ...list.rules] };
+};
+
+/**
+ * The folders the private word list names: its lines that start at a drive (`E:\a`, `E:/a`), as `E:/a`. They are plain entries to
+ * the scan; the gate reads them as folders and refuses every spelling.
+ */
+export const privateFolders = (text: string): string[] =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[A-Za-z]:[\\/]/.test(line))
+    .map((line) => line.replaceAll('\\', '/'));
 
 /** Reads the private word list: one entry a line, `#` starts a comment, `/pattern/flags` is a regular expression. */
 export const parsePrivateList = (text: string): PrivateEntry[] => {

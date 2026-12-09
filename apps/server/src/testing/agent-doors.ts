@@ -9,6 +9,7 @@ import { waitFor } from '@onart/contracts/testing';
 
 import { mapStrings } from '../anonymous-scope.ts';
 import { SESSION_MARKER } from './session-jobs.ts';
+import { testDriveRoot } from './test-drive.ts';
 
 import type { Client } from './studio-world.ts';
 import type {
@@ -246,7 +247,7 @@ export const DOORS: Readonly<Record<string, Door>> = {
   'folders.move': {
     naming: (s) => [
       { kind: 'gallery', to: join(s.folder, 'moved') },
-      { kind: 'gallery', from: s.folder, to: String.raw`E:\Gallery2` },
+      { kind: 'gallery', from: s.folder, to: join(testDriveRoot(), 'Gallery2') },
     ],
   },
   'folders.room': { clean: [{ kind: 'models', to: join(tmpdir(), 'folders-room') }] },
@@ -254,7 +255,7 @@ export const DOORS: Readonly<Record<string, Door>> = {
   'gallery.move': {
     naming: (s) => [
       { to: join(s.folder, 'moved') },
-      { from: s.folder, to: String.raw`E:\Gallery2` },
+      { from: s.folder, to: join(testDriveRoot(), 'Gallery2') },
     ],
   },
   'gallery.room': { clean: [{ to: join(tmpdir(), 'gallery-room') }] },

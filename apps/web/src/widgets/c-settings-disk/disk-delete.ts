@@ -4,6 +4,7 @@ import {
   deleteFileCall,
   recycleRefusal,
   removeBuildCall,
+  tellChoiceNotBack,
   undoCall,
 } from '../../features/model-delete/index.ts';
 
@@ -75,7 +76,8 @@ async function held(
     back: {
       holds: true,
       undo: async () => {
-        await undoCall(deps.client, kind, holdId);
+        const back = await undoCall(deps.client, kind, holdId);
+        if (back.choiceStuck === true) tellChoiceNotBack();
       },
       redo: async () => {
         holdId = (await send(forGood)).holdId;

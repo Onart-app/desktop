@@ -1,15 +1,12 @@
 {
   "about": "The public list of the leak scan (scripts/publish/scan.ts): what no file of the public tree may hold. A rule is a regular expression read line by line (case-folded when its flags say so); a hit prints the file, the line and the rule's id, never the matched text. `allowPaths` exempts files from one rule; `allowMatches` exempts matched texts (case-folded). `binary` rules also read the printable strings of a binary file. This file is the one the scan does not read.",
   "selfPaths": ["scripts/publish/scan-public.json"],
+  "pcFolders": {
+    "about": "This PC's own folders, the one list the scan's pc-path rule (first of the rules, made from it) and the gate's path check both read: each name on each drive, in every spelling (Windows, Git Bash, WSL). A drive letter alone is no leak, a test fixture like E:\\s\\a.png passes. A name is written in pieces that are joined, where writing it whole would name it in this public file.",
+    "drives": ["E", "F"],
+    "names": [["Onart"], ["Fin", "X"], ["ComfyUI"], ["caches"], [".pnpm-store"]]
+  },
   "rules": [
-    {
-      "id": "pc-path",
-      "binary": true,
-      "flags": "i",
-      "reason": "Only this PC's own folders, in each spelling (Windows, Git Bash, WSL): a drive letter alone is no leak, a test fixture like E:\\s\\a.png passes. A folder name is split in a character class where writing it whole would name it in this public file.",
-      "pattern": "\\b[EF]:[\\\\/]+(?:Onart|Fin[X]|ComfyUI|caches|\\.pnpm-store)\\b|(?<![A-Za-z0-9_.-])/(?:mnt/)?[ef]/(?:Onart|Fin[X]|ComfyUI|caches)\\b",
-      "allowPaths": []
-    },
     {
       "id": "pc-user-path",
       "binary": true,

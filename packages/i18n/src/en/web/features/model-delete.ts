@@ -16,6 +16,7 @@ export const modelDelete = {
   assistantLeftEmpty: 'the assistant will have no model',
   assistantEmpty: 'Assistant has no model',
   choiceStuck: 'The choice was not changed',
+  choiceNotBack: 'File restored, choice not put back',
   deletedFromProfiles: (base: string, n: number): string =>
     `${base} | in ${String(n)} ${count('en', n, { one: 'profile', other: 'profiles' })}`,
   keptShared: (n: number, users: string): string =>

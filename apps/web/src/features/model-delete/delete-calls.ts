@@ -1,6 +1,6 @@
 import type { DeleteKind } from './delete-words.ts';
 import type { StudioClient, StudioQueries } from '../../shared/api/index.ts';
-import type { Deleted, HoldId, StorageBuildRemoved, StorageFree } from '@onart/contracts';
+import type { Deleted, HoldId, StorageBuildRemoved, StorageFree, Undone } from '@onart/contracts';
 import type { QueryClient } from '@tanstack/vue-query';
 
 /**
@@ -61,7 +61,7 @@ export const undoCall = (
   client: StudioClient,
   kind: DeleteKind,
   holdId: HoldId,
-): Promise<unknown> => {
+): Promise<Undone> => {
   switch (kind) {
     case 'model':
       return client.models.undoDelete({ holdId });

@@ -279,7 +279,7 @@ export const llmProcedures = {
    * parts is one: every part that is not here is queued (the first part is the model). A newer revision of an installed file
    * is fetched beside it and takes its place once verified, the old one going to the holding folder (its undo); the old file stays
    * if the download fails, and it is never touched unless the studio can prove it downloaded it.
-   * `NOT_FOUND`; `CONFLICT` `details.reason` `split` (a part is not offered) | `outdated` (the old file is not the studio's to move) | `active-llm` | `busy` | `path` | `no-model-root` | `low-disk` |
+   * `NOT_FOUND`; `CONFLICT` `details.reason` `split` (a part is not offered) | `outdated` (the old file is not the studio's to move) | `busy` | `path` | `no-model-root` | `low-disk` |
    * `stopping` | `offline` | `rate-limited`. A download never activates the model. PC-only.
    */
   download: base.input(LlmDownloadInputSchema).output(LlmDownloadResultSchema),

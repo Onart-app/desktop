@@ -14,13 +14,20 @@ import type { PageAction } from './shell-page.ts';
 
 const INSTALL = join('E:\\', 'Onart');
 const PLACE = { install: INSTALL, home: FAKE_HOME, bootDir: join(INSTALL, 'resources', 'boot') };
+/** The Onart folder of the installer's layout, with the program in its `app` folder. */
+const ONART_FOLDER = join('D:\\', 'Apps', 'Onart');
+const ONART_PLACE = {
+  install: join(ONART_FOLDER, 'app'),
+  home: FAKE_HOME,
+  bootDir: join(ONART_FOLDER, 'app', 'resources', 'boot'),
+};
 const MISSING: DataFolderProblem = { kind: 'missing', folder: 'F:\\Art\\Onart-data' };
 
-const setup = () => {
+const setup = (place: typeof PLACE = PLACE) => {
   const fake = fakeShell();
   const ports = { app: fake.app, windows: fake.windows, files: fake.files };
   const show = (problem: DataFolderProblem = MISSING): Promise<void> =>
-    handleDataFolderProblem(ports, PLACE, problem);
+    handleDataFolderProblem(ports, place, problem);
   /** Shows the page, the user presses `actions` one after another, and the process ends. */
   const run = async (...actions: PageAction[]): Promise<void> => {
     const done = show();
@@ -80,17 +87,26 @@ describe('the page for a data folder that cannot be used', () => {
     expect(files.log).toEqual([]);
   });
 
-  it('«Типова тека» makes <home>\\Onart\\data, writes the pointer as { root }, and restarts', async () => {
-    const { run, app, files } = setup();
+  it('«Типова тека» of a program in the Onart folder makes that folder’s data, writes the pointer as { root }, and restarts', async () => {
+    const { run, app, files } = setup(ONART_PLACE);
+    await run('default-folder');
+    const data = rootDataDir(ONART_FOLDER);
+    expect(files.folders.has(data)).toBe(true);
+    expect(files.folders.has(rootDataDir(defaultRoot(FAKE_HOME)))).toBe(false);
+    expect(files.texts.get(pointerFile(ONART_PLACE.install))).toBe(pointerText(data));
+    expect(JSON.parse(files.texts.get(pointerFile(ONART_PLACE.install)) ?? '')).toEqual({
+      root: ONART_FOLDER,
+    });
+    expect(app.relaunches).toBe(1);
+    expect(app.exits).toEqual([0]);
+  });
+
+  it('«Типова тека» of an older layout still makes <home>\\Onart\\data', async () => {
+    const { run, files } = setup();
     await run('default-folder');
     const data = rootDataDir(defaultRoot(FAKE_HOME));
     expect(files.folders.has(data)).toBe(true);
     expect(files.texts.get(pointerFile(INSTALL))).toBe(pointerText(data));
-    expect(JSON.parse(files.texts.get(pointerFile(INSTALL)) ?? '')).toEqual({
-      root: defaultRoot(FAKE_HOME),
-    });
-    expect(app.relaunches).toBe(1);
-    expect(app.exits).toEqual([0]);
   });
 
   it('«Вийти» leaves without a restart and writes nothing; so does closing the window', async () => {
@@ -123,11 +139,11 @@ describe('problemBoxPage', () => {
   it('words a broken pointer in plain words and offers the default folder', () => {
     const { html } = problemBoxPage(
       { kind: 'broken', message: 'Не вдалося записати вказівник на теку: EPERM' },
-      FAKE_HOME,
+      ONART_FOLDER,
     );
     expect(html).toContain('EPERM');
     expect(html).toContain(actionUrl('default-folder'));
-    expect(html).toContain(defaultRoot(FAKE_HOME));
+    expect(html).toContain(ONART_FOLDER);
     expect(html).not.toContain('onart-data.json');
   });
 });

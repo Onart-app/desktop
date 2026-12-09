@@ -17,28 +17,20 @@ describe('the installer band', () => {
     expect(bmp.length).toBe(54 + SIDEBAR_SIZE.width * 3 * SIDEBAR_SIZE.height);
   });
 
-  it('shows the wallpaper sharp through the O and dimmed over the page', async () => {
+  it('shows the wallpaper under the shade and the O over it in the ink of the dark look, the same each time', async () => {
     const sharp = loadSharp(REPO);
     const frame = readFileSync(firstWallpaperFile(REPO));
-    const pixels = await drawBanner(sharp, frame, bannerNumbers(REPO));
+    const numbers = bannerNumbers(REPO);
+    const pixels = await drawBanner(sharp, frame, numbers);
     const { width, height } = SIDEBAR_SIZE;
-    const brightness = (x: number, y: number): number => {
-      const at = (y * width + x) * 3;
-      return ((pixels[at] ?? 0) + (pixels[at + 1] ?? 0) + (pixels[at + 2] ?? 0)) / 3;
-    };
-    const mean = (xs: number[], ys: number[]): number => {
-      const all = ys.flatMap((y) => xs.map((x) => brightness(x, y)));
-      return all.reduce((sum, one) => sum + one, 0) / all.length;
-    };
-    const middle = height / 2;
-    // the O's stroke (its left side, between the outer edge and the counter) against the page's corner strip beside it
-    const stroke = mean(
-      [width / 2 - 52, width / 2 - 51, width / 2 - 50],
-      [middle - 1, middle, middle + 1],
-    );
-    const corner = mean([2, 3, 4, 5], [2, 3, 4, 5]);
-    expect(stroke).toBeGreaterThan(corner);
-    // and the same band is drawn each time
-    expect(await drawBanner(sharp, frame, bannerNumbers(REPO))).toEqual(pixels);
+    const channel = (x: number, y: number): number => pixels[(y * width + x) * 3] ?? 0;
+    const mark = width * numbers.markShare;
+    // the middle of the O's left side: the stroke is 1/6 of the O's width, its centre 1/12 in from the O's edge
+    const stroke = channel(Math.round((width - mark) / 2 + mark / 12), Math.floor(height / 2));
+    expect(stroke).toBe(numbers.ink[0]);
+    // the page is the wallpaper under the shade: never brighter than the shade lets any picture be
+    const brightest = Math.max(...Array.from({ length: width }, (_, x) => channel(x, 2)));
+    expect(brightest).toBeLessThanOrEqual(Math.ceil(255 * (1 - numbers.shade)));
+    expect(await drawBanner(sharp, frame, numbers)).toEqual(pixels);
   });
 });

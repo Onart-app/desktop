@@ -66,6 +66,40 @@ describe('the helper’s start flags and the engine’s switch', () => {
     expect(w.llama.runs).toHaveLength(1); // nothing started it again
   });
 
+  it('looks again once the switch settles: an engine that lands under a chosen model is no longer no-engine, and nothing starts', async () => {
+    const w = world();
+    w.exists.value = false;
+    await w.runtime.boot();
+    expect(w.runtime.status().state).toBe('no-engine');
+
+    await w.runtime.withServerStopped('llama.cpp', () => {
+      w.exists.value = true;
+      return Promise.resolve();
+    });
+
+    expect(w.runtime.status().state).toBe('stopped');
+    expect(w.statuses.at(-1)?.state).toBe('stopped'); // published, not only readable
+    expect(w.llama.runs).toHaveLength(0);
+  });
+
+  it('looks again after a switch that failed too, and not once the runtime stopped', async () => {
+    const w = world();
+    w.exists.value = false;
+    await w.runtime.boot();
+    await expect(
+      w.runtime.withServerStopped('llama.cpp', () => {
+        w.exists.value = true;
+        return Promise.reject(new Error('switch failed'));
+      }),
+    ).rejects.toThrow('switch failed');
+    expect(w.runtime.status().state).toBe('stopped');
+
+    await w.runtime.stop();
+    w.exists.value = false;
+    await w.runtime.withServerStopped('llama.cpp', () => Promise.resolve());
+    expect(w.runtime.status().state).not.toBe('no-engine');
+  });
+
   it('waits for a call that holds the helper before it ends the server for the switch', async () => {
     const w = world();
     await w.runtime.load();

@@ -22,6 +22,8 @@ export const modelDelete = {
   assistantEmpty: 'Асистент без моделі',
   /** After the delete's own words (`Квант видалено | …`): the choice that named the deleted file could not be moved off it. */
   choiceStuck: 'Вибір не змінено',
+  /** The toast after «Скасувати» brought the files back but could not put the choice back. */
+  choiceNotBack: 'Файл повернуто, вибір не повернуто',
   /** A delete toast (`base`) with the profiles that named the deleted LoRA (`n` of them). */
   deletedFromProfiles: (base: string, n: number): string =>
     `${base} | у ${String(n)} ${count('uk', n, { one: 'профілі', few: 'профілях', many: 'профілях' })}`,

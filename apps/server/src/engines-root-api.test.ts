@@ -27,6 +27,7 @@ import { runtimeLayout } from './runtime-layout.ts';
 import { noGpu } from './testing/no-gpu.ts';
 import { refusalOf } from './testing/refusal.ts';
 import { clientFor } from './testing/studio-world.ts';
+import { testDriveRoot } from './testing/test-drive.ts';
 
 import type { StudioApp } from './create-app.ts';
 
@@ -185,7 +186,7 @@ describe('the engines root', () => {
   it('refuses a root that is a whole drive or holds the studio’s other folders, walking nothing', async () => {
     const { client, storedEngine } = await start();
 
-    const drive = await refusalOf(client.settings.set({ paths: { engine: 'E:\\' } }));
+    const drive = await refusalOf(client.settings.set({ paths: { engine: testDriveRoot() } }));
     expect(drive.data).toMatchObject({ key: 'paths.engine', reason: 'drive-root' });
     // `base` holds the data folder: its home `base\comfy` would make it the engines' root
     const holds = await refusalOf(client.settings.set({ paths: { engine: base } }));

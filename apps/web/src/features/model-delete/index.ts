@@ -20,5 +20,5 @@ export {
 export type { QuantFate } from './delete-words.ts';
 export { deleteCall, deleteFileCall, removeBuildCall, undoCall } from './delete-calls.ts';
 export { recycleRefusal, useForGoodAsk, useSharedAsk } from './delete-asks.ts';
-export { UNDO_TOAST_MS } from './delete-rows.ts';
+export { tellChoiceNotBack, UNDO_TOAST_MS } from './delete-rows.ts';
 export { default as CDeleteAsks } from './c-delete-asks/index.vue';

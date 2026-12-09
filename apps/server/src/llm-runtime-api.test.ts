@@ -120,6 +120,22 @@ describe('starting the studio’s own llama-server', () => {
   });
 });
 
+describe('the chosen model lands after the studio looked', () => {
+  it('tells every window the assistant can start once the chosen file is read, with nothing started', async () => {
+    const h = await startLlm({ config: { source: 'studio', local: { active: GEMMA_ID } } });
+    expect(await status(h)).toMatchObject({ state: 'no-model' });
+
+    placeGemma(h.root);
+    await h.client.llm.installed(); // the scan that finds the file; its hash settling is the catalog's change
+
+    await waitFor(
+      () => stateNames(h).at(-1) === 'stopped',
+      'the studio to say the assistant can start',
+    );
+    expect(h.host.processes).toHaveLength(0);
+  });
+});
+
 describe('changing the model', () => {
   it('marks the server stale for a new model and starts nothing, and «Перезавантажити» restarts it on the new files', async () => {
     const h = await startLlm();

@@ -266,11 +266,15 @@ const makeOpenFolder =
     return { opened: true };
   };
 
-/** The installed-model catalog over the model roots' `llm` folders; a finished hash tells the hub something may now match. */
+/**
+ * The installed-model catalog over the model roots' `llm` folders; a finished hash tells the hub something may now match, and the
+ * runtime (`runtime`, bound late: the catalog is built first) looks again, since a model that landed or went changes its status.
+ */
 const buildCatalog = (
   context: LlmRuntimeContext,
   roots: () => readonly ModelRoot[],
   origins: LlmOriginStore,
+  runtime: () => Pick<LlmRuntime, 'refresh'>,
 ): LlmCatalog => {
   const { config, dataDir, bus, gpu, log, overrides = {} } = context;
   return makeLlmCatalog({
@@ -283,6 +287,11 @@ const buildCatalog = (
     overrides: () => config().llm.local.models,
     onChange: () => {
       bus.publish({ type: 'llm.hub', data: { what: 'installed' } });
+      runtime()
+        .refresh()
+        .catch((error: unknown) => {
+          log.child({ module: 'llm' }).warn({ err: error }, 'cannot look at the helper again');
+        });
     },
     onError: (error, path) => {
       log.child({ module: 'llm' }).warn({ err: error, path }, 'cannot read or hash a model file');
@@ -439,7 +448,7 @@ const buildLlmRuntime = (context: LlmRuntimeContext): WiredLlm => {
   const roots = (): readonly ModelRoot[] =>
     overrides.roots ?? context.roots ?? catalogRoots(context.config());
   const origins = makeSqliteLlmOrigins(database.db);
-  const catalog = buildCatalog(context, roots, origins);
+  const catalog = buildCatalog(context, roots, origins, () => runtime);
   // The runtime publishes its first status while it boots; that is no news to anyone (the SPA asks `llm.server`).
   let live = false;
   const room: WiredLlm['room'] = { current: undefined, withinCap: undefined };

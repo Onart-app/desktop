@@ -147,10 +147,30 @@ const isRunning = (ctx: Context): boolean => {
 };
 
 /**
+ * Looks at the settings and the disk again and publishes the status if it changed; starts nothing and takes no lease. A look that
+ * fails is reported, never thrown: it must not hide the result of the act it follows. No look once the runtime stopped.
+ */
+const lookAgain = async (ctx: Context): Promise<void> => {
+  if (ctx.stopped) {
+    return;
+  }
+  try {
+    await look(ctx);
+  } catch (error) {
+    ctx.deps.onError?.(error);
+    return;
+  }
+  if (!isStopped(ctx)) {
+    publish(ctx);
+  }
+};
+
+/**
  * Runs `work` on the GPU lane with the server ended first, in the lane's turn: after the call that holds it, before the queued ones,
  * so nothing starts the server again until `work` is done (a start is a lane item too). `park` leaves the server parked, so the next
  * call starts it again by itself (a change of its flags); without it the server stays off until a load or a call under
- * «Автоматично» (a change of its files).
+ * «Автоматично» (a change of its files). Once `work` settles, done or failed, the runtime looks again: the engine's files may have
+ * changed under it.
  */
 const underStoppedServer = <T>(
   ctx: Context,
@@ -168,7 +188,11 @@ const underStoppedServer = <T>(
       if (options.onlyRunning !== true || isRunning(ctx)) {
         await endServer(ctx, options.park);
       }
-      return work();
+      try {
+        return await work();
+      } finally {
+        await lookAgain(ctx);
+      }
     },
     {
       lease: { id: ctx.deps.ids.next('llmTask'), kind: 'load', label, author: 'user' },
@@ -259,7 +283,9 @@ export const makeLlmRuntime = (deps: LlmRuntimeDeps): LlmRuntime => {
   return {
     status: () => compose(ctx),
     refresh: async () => {
-      await look(ctx);
+      if (!ctx.stopped) {
+        await look(ctx);
+      }
       publish(ctx);
       return compose(ctx);
     },

@@ -177,6 +177,25 @@ describe('a model delete enters the history with its hold', () => {
     expect(undoDelete).toHaveBeenCalledWith({ holdId: 'hld_stuck' });
   });
 
+  it('an undo that brought the files back but could not put the choice back says so as a failure that stays in the notices', async () => {
+    const remove = vi.fn().mockResolvedValueOnce(deleted('hld_moved'));
+    const undoDelete = vi.fn(() => Promise.resolve({ restored: [], choiceStuck: true }));
+    const base = makeFakeStudio().client as unknown as { llm: Record<string, unknown> };
+    const client = {
+      ...base,
+      llm: { ...base.llm, delete: remove, undoDelete },
+    } as unknown as StudioClient;
+    const mounted = mountHooks(client, () => useModelDelete());
+    opened.push(mounted);
+    expect(await mounted.api.remove('llm', ['hf/o/r/q6.gguf'], { file: true })).toBe(true);
+
+    expect((await useActStore().flipLatest('undo')).kind).toBe('done');
+
+    const toast = toasts.at(-1);
+    expect(toast?.failed).toBe(true);
+    expect(toast?.text).toBe(w().web.features.modelDelete.choiceNotBack);
+  });
+
   it('a hand-placed LLM the Recycle Bin cannot hold is asked once and goes again for good', async () => {
     const refusal = Object.assign(new Error('bin'), {
       code: 'CONFLICT',

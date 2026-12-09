@@ -19,8 +19,10 @@ const Q4 = quant('q4', 400);
 const Q3 = quant('q3', 300);
 
 describe('the quant a model runs', () => {
-  it('is the stored pick, else the assistant’s file, else the largest full fit, else the smallest', () => {
-    expect(chosenQuantOf([Q8, Q6, Q4], 'q4', 'q6')?.id).toBe('q4');
+  it('is the assistant’s file, else the stored pick, else the largest full fit, else the smallest', () => {
+    // the assistant's file was set alone (the command line, an agent) over an older pick: what runs is shown
+    expect(chosenQuantOf([Q8, Q6, Q4], 'q4', 'q6')?.id).toBe('q6');
+    expect(chosenQuantOf([Q8, Q6, Q4], 'q4', 'other-model')?.id).toBe('q4');
     expect(chosenQuantOf([Q8, Q6, Q4], 'gone', 'q4')?.id).toBe('q4');
     expect(chosenQuantOf([Q8, Q6, Q4], undefined, 'other-model')?.id).toBe('q6');
     expect(chosenQuantOf([Q8, quant('q7', 700, 'none')], undefined, undefined)?.id).toBe('q7');

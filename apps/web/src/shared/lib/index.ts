@@ -366,17 +366,14 @@ export { useMenuAsk } from './use-menu-ask.ts';
 export { sendThrough, useHubStatusRow } from './use-hub-status-row.ts';
 export { newLlmTaskId } from './task-id.ts';
 export {
+  COVER_FADE,
+  COVER_HOLD,
+  coverFrame,
+  coverPlace,
   createOnartIntro,
-  POSTCARD_HOLD,
-  POSTCARD_MOVE,
-  postcardFrame,
   usePlayClock,
-  useSway,
 } from './motion/index.ts';
-export type { PostcardFrame, Sway } from './motion/index.ts';
-export { decodeImage, softPicture } from './soft-picture.ts';
-export { useSvgRefs } from './use-svg-refs.ts';
-export type { SoftOptions } from './soft-picture.ts';
+export type { CoverBox, CoverFrame } from './motion/index.ts';
 export { allSettledBounded } from './settled.ts';
 export { chunks } from './chunks.ts';
 export { useEdgeScroll } from './edge-scroll.ts';

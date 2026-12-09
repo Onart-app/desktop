@@ -259,10 +259,14 @@ describe('the Hugging Face door over the studio', () => {
 
     // the list is not waited for: it arrives in the background and the studio says so
     await waitFor(async () => (await hubRows()).length > 0, 'the repos to be listed');
-    await waitFor(
-      async () => (await hubRows()).some((row) => row.hub?.state === 'runs'),
-      'the first repo to be read',
-    );
+    // the reader takes the shown repos in turn: a row is pending until its own read has ended, so the rows stand only once none is
+    await waitFor(async () => {
+      const rows = await hubRows();
+      return (
+        rows.some((row) => row.hub?.state === 'runs') &&
+        rows.every((row) => row.hub?.state !== 'pending')
+      );
+    }, 'the shown repos to be read');
     expect((await hubRows()).map((row) => [row.hub?.repo, row.hub?.state])).toEqual([
       ['acme/sketch-xl', 'runs'],
     ]);

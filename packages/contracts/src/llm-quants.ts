@@ -23,8 +23,10 @@ const defaultQuantOf = <T extends QuantFile>(quants: readonly T[]): T | undefine
 };
 
 /**
- * The quant a model runs, among its installed `quants`: the stored pick when it names one of them; else the assistant's file (`active`)
- * when it is one of them; else the largest whose fit is full on this PC; else the smallest. `undefined` with none installed.
+ * The quant a model runs, among its installed `quants`: the assistant's file (`active`) when it is one of them, because that file is what
+ * runs, whichever door set it (the page, the command line, an agent) and whatever pick was stored before; else the stored pick when it
+ * names one of them; else the largest whose fit is full on this PC; else the smallest. `undefined` with none installed.
+ * A pick made on the page for the assistant's model moves `active` with it, so the page loses nothing by reading `active` first.
  */
 export function chosenQuantOf<T extends QuantFile>(
   quants: readonly T[],
@@ -32,8 +34,8 @@ export function chosenQuantOf<T extends QuantFile>(
   active: string | undefined,
 ): T | undefined {
   return (
-    quants.find((one) => one.id === stored) ??
     quants.find((one) => one.id === active) ??
+    quants.find((one) => one.id === stored) ??
     defaultQuantOf(quants)
   );
 }

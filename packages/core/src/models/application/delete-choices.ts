@@ -30,14 +30,16 @@ export const makeMovedChoices = (onError: (error: unknown, what: string) => void
         return false;
       }
     },
-    /** Puts back the choices a hold moved, once its files are back; a failure is told, the files stay back. */
-    restore: async (id: HoldId): Promise<void> => {
+    /** Puts back the choices a hold moved, once its files are back; a failure is told, the files stay back, and the answer is false so the undo can say so. */
+    restore: async (id: HoldId): Promise<boolean> => {
       const move = moved.get(id);
       moved.delete(id);
       try {
         await move?.undo();
+        return true;
       } catch (error) {
         onError(error, 'put a choice back on a restored file');
+        return false;
       }
     },
     /** The hold's window ended: its choices stay where they went. */

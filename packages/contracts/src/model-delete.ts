@@ -69,8 +69,14 @@ export const UndoDeleteInputSchema = z.strictObject({ holdId: HoldIdSchema });
 /** Input of every `undoDelete`. */
 export type UndoDeleteInput = z.infer<typeof UndoDeleteInputSchema>;
 
-/** Output of every `undoDelete`: the files that are back. */
-export const UndoneSchema = z.object({ restored: z.array(DeletedFileSchema) });
+/**
+ * Output of every `undoDelete`: the files that are back. `choiceStuck` is set when the choice the delete had moved (the assistant's file, a
+ * model's chosen quant) could not be put back: the files are back, the settings still name what the delete moved them to.
+ */
+export const UndoneSchema = z.object({
+  restored: z.array(DeletedFileSchema),
+  choiceStuck: z.literal(true).optional(),
+});
 /** Output of every `undoDelete`. */
 export type Undone = z.infer<typeof UndoneSchema>;
 
