@@ -148,4 +148,7 @@ const warn = ref<HTMLElement | null>(null);
   display: flex
   flex-wrap: wrap
   gap: space(2)
+  // on the phone they stand under the label: a compact quiet button holds its own side padding, so the first picture stands on the page's left line
+  +phone
+    +words-on-line(space(3))
 </style>

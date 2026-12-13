@@ -1,6 +1,8 @@
+import { holdsOf } from '../../entities/update/index.ts';
+
 import type { UpdateView } from '../../entities/update/index.ts';
 import type { w } from '../../shared/i18n/index.ts';
-import type { UpdateAct, UpdateWait } from '@onart/contracts';
+import type { UpdateAct } from '@onart/contracts';
 
 /** The words of the row. */
 type Text = ReturnType<typeof w>['web']['widgets']['cSettingsUpdate'];
@@ -16,24 +18,6 @@ interface Made<S extends UpdateAct['state']> {
   readonly text: Text;
 }
 
-/**
- * What the update waits for, in words, joined with commas. A running frame and the frames that wait are one hold, said as a count of frames
- * (never a frame's id); the count is at least one while the studio's status says one holds the update.
- */
-const holdsOf = (holds: readonly UpdateWait[], frames: number, text: Text): string => {
-  const words: string[] = [];
-  for (const hold of holds) {
-    const word =
-      hold.kind === 'job' || hold.kind === 'queue'
-        ? text.holds.frames(Math.max(1, frames))
-        : text.holds[hold.kind];
-    if (!words.includes(word)) {
-      words.push(word);
-    }
-  }
-  return words.join(', ');
-};
-
 /** The line of each state of the act but the one at rest. */
 const LINES: {
   readonly [S in Exclude<UpdateAct['state'], 'idle'>]: (made: Made<S>) => string;
@@ -41,7 +25,7 @@ const LINES: {
   waiting: ({ act, next, frames, text }) =>
     act.holds.length === 0
       ? text.act.preparing(next)
-      : text.act.waiting(next, holdsOf(act.holds, frames, text)),
+      : text.act.waiting(next, holdsOf(act.holds, frames)),
   downloading: ({ next, percent, text }) => text.act.downloading(next, percent),
   verifying: ({ next, text }) => text.act.verifying(next),
   keeping: ({ running, percent, text }) => text.act.keeping(running, percent),

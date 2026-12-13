@@ -1,8 +1,15 @@
-import { ModelInfoSchema } from '@onart/contracts';
+import { ModelInfoSchema, pathPairFromWindows } from '@onart/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { fakeStudio, gen, inputsOf, stopFakeStudio, studioRoutes } from './testing/fake-studio.ts';
-import { FRAME, PROFILE_MODEL, PROJECT, promptTexts, SUBMITTED } from './testing/fixtures.ts';
+import {
+  FRAME,
+  PROFILE_MODEL,
+  PROJECT,
+  promptTexts,
+  SUBMITTED,
+  THREAD,
+} from './testing/fixtures.ts';
 
 afterEach(stopFakeStudio);
 
@@ -104,5 +111,110 @@ describe('onart run --refine options', () => {
       ]);
     }
     expect(inputsOf('/rpc/frames/get')).toEqual([]);
+  });
+});
+
+describe('onart run --refine of a frame made with references', () => {
+  const REFS = ['frm_0000000071', 'ast_0000000072'];
+  const made = { ...FRAME, refs: REFS.map(() => 'e'.repeat(64)) };
+  const turn = {
+    kind: 'generate',
+    id: FRAME.turnId,
+    projectId: PROJECT.id,
+    threadId: FRAME.threadId,
+    author: 'agent:cli',
+    createdAt: FRAME.createdAt,
+    jobIds: [],
+    request: {
+      projectId: PROJECT.id,
+      threadId: FRAME.threadId,
+      model: model.id,
+      mode: 'img2img',
+      prompt: 'a coin',
+      refs: REFS,
+    },
+  };
+
+  /** A studio whose model takes `max` references in its image-to-image mode (none: it takes none). */
+  const refsStudio = (max: number | null) =>
+    fakeStudio(
+      studioRoutes({
+        '/rpc/frames/get': () => made,
+        '/rpc/threads/get': () => ({ thread: { ...THREAD, id: FRAME.threadId }, turns: [turn] }),
+        '/rpc/models/list': () => [
+          {
+            ...model,
+            modes: model.modes.map((mode) =>
+              mode.name === 'img2img'
+                ? {
+                    ...mode,
+                    inputs: { ...mode.inputs, refs: max === null ? null : { min: 0, max } },
+                  }
+                : mode,
+            ),
+          },
+        ],
+        '/rpc/generate/submit': () => ({ ...SUBMITTED, warnings: [] }),
+      }),
+    );
+
+  it('sends the references to the detail pass', async () => {
+    const run = await gen(['run', '--refine', FRAME.id], { ONART_URL: await refsStudio(3) });
+
+    expect(run.exitCode).toBe(0);
+    expect(inputsOf('/rpc/generate/submit')).toMatchObject([{ init: FRAME.id, refs: REFS }]);
+  });
+
+  it('runs in the mask mode over a mask of the whole frame when the image-to-image mode takes none', async () => {
+    const asset = { id: 'ast_0000000099', projectId: PROJECT.id };
+    const url = await fakeStudio(
+      studioRoutes({
+        '/rpc/frames/get': () => made,
+        '/rpc/threads/get': () => ({ thread: { ...THREAD, id: FRAME.threadId }, turns: [turn] }),
+        '/rpc/models/list': () => [
+          {
+            ...model,
+            modes: [
+              ...model.modes,
+              {
+                name: 'inpaint',
+                label: 'Inpaint',
+                inputs: { refs: { min: 0, max: 9 }, init: true, mask: true, size: 'init' },
+              },
+            ],
+          },
+        ],
+        '/rpc/assets/upload': () => ({
+          ...asset,
+          sha256: 'c'.repeat(64),
+          name: 'mask.png',
+          format: 'png',
+          width: made.width,
+          height: made.height,
+          path: pathPairFromWindows('E:\\out\\_refs\\mask.png'),
+          createdAt: FRAME.createdAt,
+        }),
+        '/rpc/generate/submit': () => ({ ...SUBMITTED, warnings: [] }),
+      }),
+    );
+
+    const run = await gen(['run', '--refine', FRAME.id], { ONART_URL: url });
+
+    expect(run.exitCode).toBe(0);
+    expect(inputsOf('/rpc/assets/upload')).toMatchObject([
+      { projectId: PROJECT.id, files: [{ name: 'mask.png' }] },
+    ]);
+    expect(inputsOf('/rpc/generate/submit')).toMatchObject([
+      { mode: 'inpaint', init: FRAME.id, mask: asset.id, refs: REFS, detail: {} },
+    ]);
+  });
+
+  it('runs without them on a model that takes none, and the answer says so', async () => {
+    const run = await gen(['run', '--refine', FRAME.id], { ONART_URL: await refsStudio(null) });
+
+    expect(inputsOf('/rpc/generate/submit')[0]).not.toHaveProperty('refs');
+    expect(run.json).toMatchObject({
+      warnings: [expect.stringContaining('takes no references') as unknown],
+    });
   });
 });

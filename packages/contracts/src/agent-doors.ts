@@ -56,8 +56,6 @@ export const GENERIC_DOOR_PROCEDURES: Readonly<Record<string, string>> = {
     'the weight and the free room for a folder move, asked by the window’s dialog before it',
   'turns.list':
     'the window’s feed of turns; an agent follows a turn with `onart wait` and reads frames with `onart frames`',
-  'assets.upload':
-    'the window’s upload of a picture the user drops in; an agent imports files with `onart import`',
   'frames.reveal': 'shows a frame in the file manager of the PC, a control of the window',
   'loras.openFolder': OPEN_FOLDER,
   'loras.setTriggerWords':

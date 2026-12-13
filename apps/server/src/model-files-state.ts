@@ -41,6 +41,8 @@ export interface ModelMeta {
   /** The variant of the role; absent for post-processing. */
   readonly variant?: string | undefined;
   readonly name: string;
+  /** The folder under the models root the file lands in (the source's own). */
+  readonly folder: string;
 }
 
 /** The queue of model downloads. */
@@ -191,12 +193,28 @@ export const makeModelQueue = ({
   chain,
   bus,
   log,
-}: Pick<ModelFilesContext, 'chain' | 'bus' | 'log'>): ModelQueue => {
+  origins,
+}: Pick<ModelFilesContext, 'chain' | 'bus' | 'log' | 'origins'>): ModelQueue => {
   const queue: ModelQueue = new DownloadQueue({
     run: chain.run,
     nextOrder: chain.next,
     log,
     what: 'model',
+    // a landed file's row is written in the step that ends its download, so a file the studio fetched is never without it
+    onDownloaded: ({ meta, total }, outcome) => {
+      try {
+        if (outcome.sha256 === undefined) {
+          throw new AppError('INTERNAL', 'The downloader reported no sha256');
+        }
+        origins.put({
+          sha256: outcome.sha256,
+          path: [meta.folder, outcome.file].filter((part) => part !== '').join('/'),
+          bytes: total,
+        });
+      } catch (error) {
+        log.error({ err: error, name: meta.name }, 'cannot store the origin of a downloaded model');
+      }
+    },
     // the files of one model are one download: its figure (`run`) is the studio's, whichever file the event is about
     ownerOf: (meta) => meta.target,
     publish: (entry, state, error) => {

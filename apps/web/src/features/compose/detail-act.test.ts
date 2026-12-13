@@ -87,6 +87,54 @@ describe('detailOnlyRequest', () => {
     expect(request).not.toHaveProperty('negative');
   });
 
+  describe('a frame made with references', () => {
+    const REFS = ['frm_0000000071', 'ast_0000000072'];
+
+    /** A studio whose frame was made with `REFS` (as its turn stored them), alive and well, and the given models. */
+    function refsStudio(models: ModelInfo[]): StudioClient {
+      const made = frameFixture(FRAME, {
+        model: 'qwen-image-2.1',
+        refs: REFS.map(() => 'e'.repeat(64)),
+      });
+      const turns = [{ id: made.turnId, kind: 'generate', request: { ...made, refs: REFS } }];
+      return {
+        frames: {
+          get: ({ id }: { id: FrameId }) =>
+            Promise.resolve(id === FRAME ? made : frameFixture(id, { status: 'active' })),
+        },
+        models: { list: () => Promise.resolve(models) },
+        threads: { get: () => Promise.resolve({ thread: { id: made.threadId }, turns }) },
+      } as unknown as StudioClient;
+    }
+
+    /** The model's start-image mode with room for `max` references (none: it takes none). */
+    const takingRefs = (max: number | null): ModelInfo => {
+      const info = plain();
+      return {
+        ...info,
+        modes: info.modes.map((mode) =>
+          mode.name === 'img2img'
+            ? { ...mode, inputs: { ...mode.inputs, refs: max === null ? null : { min: 0, max } } }
+            : mode,
+        ),
+      };
+    };
+
+    it('carries them with the painted areas where the mode takes them', async () => {
+      const request = await detailOnlyRequest(refsStudio([takingRefs(3)]), PASS);
+
+      expect(request).toMatchObject({ init: FRAME, refs: REFS, mask: PASS.mask.id });
+      expect(toasts).toEqual([]);
+    });
+
+    it('runs without them on a mode that takes none, and says so once', async () => {
+      const request = await detailOnlyRequest(refsStudio([takingRefs(null)]), PASS);
+
+      expect(request).not.toHaveProperty('refs');
+      expect(toasts.map((toast) => toast.text)).toEqual([w().common.refsNotTaken]);
+    });
+  });
+
   it('sends nothing and says so when the panel’s model takes no start image', async () => {
     const textOnly = turbo({ modes: turbo().modes.filter((mode) => !mode.inputs.init) });
     const request = await detailOnlyRequest(studio([plain(), textOnly]), PASS, {

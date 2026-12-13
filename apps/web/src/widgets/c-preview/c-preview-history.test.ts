@@ -11,7 +11,7 @@ import { until } from '../../testing/until.ts';
 import { mounted, press, pressOn, toastTexts } from './test-dom.ts';
 import { mountPreview } from './test-harness.ts';
 
-import type { Frame, FrameId, Job, JobId } from '@onart/contracts';
+import type { CardId, Frame, FrameId, Job, JobId } from '@onart/contracts';
 
 /** The frame the fake studio holds under `id`. */
 const need = (frames: Map<FrameId, Frame>, id: FrameId): Frame => {
@@ -30,11 +30,28 @@ async function openCard(
   frameId: FrameId,
   marks: Pick<Frame, 'vote' | 'comment'> = {},
   jobs: readonly Job[] = [],
+  { lone = false }: { lone?: boolean } = {},
 ) {
   const studio = fakePreviewStudio();
   const { frames, calls } = studio;
   frames.set(A, { ...need(frames, A), ...marks });
-  frames.set(B, { ...need(frames, B), cardId: A, main: false });
+  // `lone`: the card's other version is in the trash, so A is its one live row
+  frames.set(B, {
+    ...need(frames, B),
+    cardId: A,
+    main: false,
+    ...(lone ? { status: 'trashed' as const } : {}),
+  });
+  // `frames.detach`: the version leaves its card for one of its own, as the studio answers it
+  const detach = vi.fn((input: { id: FrameId }) => {
+    const row = { ...need(frames, input.id), cardId: fakeId('crd', 7) as CardId };
+    delete row.main;
+    frames.set(input.id, row);
+    return Promise.resolve(structuredClone({ items: [row] }));
+  });
+  const duplicate = vi.fn((input: { ids: FrameId[] }) =>
+    Promise.resolve({ items: input.ids.map((id) => structuredClone(need(frames, id))) }),
+  );
   const setMain = vi.fn((input: { id: FrameId }) => {
     for (const id of [A, B]) {
       const row = { ...need(frames, id) };
@@ -55,6 +72,8 @@ async function openCard(
       versions: () =>
         Promise.resolve(structuredClone({ cardId: A, items: [frames.get(A), frames.get(B)] })),
       setMain,
+      detach,
+      duplicate,
     },
     jobs: {
       ...studio.client.jobs,
@@ -65,9 +84,9 @@ async function openCard(
   const view = mountPreview(client, frameId, [A, C]);
   mounted.push(view.wrapper);
   await until(() => {
-    expect(view.wrapper.findAll(CIRCLE)).toHaveLength(jobs.length === 0 ? 2 : 3);
+    expect(view.wrapper.findAll(CIRCLE)).toHaveLength((lone ? 1 : 2) + (jobs.length === 0 ? 0 : 1));
   });
-  return { ...view, calls, setMain, frames, cancel };
+  return { ...view, calls, setMain, frames, cancel, detach, duplicate };
 }
 
 /** The circles of the history bar, and the button of each that a press lands on. */
@@ -146,6 +165,61 @@ describe('the card’s history in the viewer', () => {
         true,
       );
     });
+  });
+});
+
+describe('a version’s menu: «Відокремити» and «Дублювати»', () => {
+  afterEach(() => {
+    for (const leftover of document.body.querySelectorAll('.c-menu')) {
+      leftover.remove();
+    }
+  });
+
+  /** The menu's rows by their words, once it is open on the circle `at`. */
+  const rowsAt = async (wrapper: Awaited<ReturnType<typeof openCard>>['wrapper'], at: number) => {
+    await wrapper.findAll(CIRCLE)[at]?.trigger('contextmenu', { clientX: 20, clientY: 20 });
+    await until(() => {
+      expect(document.querySelector('[role="menuitem"]')).not.toBeNull();
+    });
+    return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  };
+  const named = (rows: HTMLElement[], label: string) =>
+    rows.find((row) => row.textContent.trim() === label);
+
+  it('detaches the version through frames.detach with a plain fact toast and no «Скасувати»', async () => {
+    const { wrapper, detach } = await openCard(B);
+    const words = w().web.entities.frame.version;
+
+    named(await rowsAt(wrapper, 1), words.detach)?.click();
+
+    await until(() => {
+      expect(detach).toHaveBeenCalledWith({ id: B });
+      expect(toastTexts().join()).toContain(words.detached);
+    });
+    // no «Скасувати»: nothing is lost, so there is nothing to take back
+    expect(toastTexts().join()).not.toContain(w().common.undo);
+    expect(wrapper.emitted('open')).toBeUndefined();
+  });
+
+  it('duplicates the version through frames.duplicate and leaves the strip as it was', async () => {
+    const { wrapper, duplicate } = await openCard(A);
+
+    named(await rowsAt(wrapper, 1), w().common.duplicate)?.click();
+
+    await until(() => {
+      expect(duplicate).toHaveBeenCalledWith({ ids: [B] });
+    });
+    expect(wrapper.findAll(CIRCLE)).toHaveLength(2);
+  });
+
+  it('holds no «Відокремити» on a card of one live row, whose strip stands for the work in progress', async () => {
+    const job = fakeJob({ cardId: A, state: 'queued' });
+    const { wrapper } = await openCard(A, {}, [job], { lone: true });
+
+    const rows = await rowsAt(wrapper, 0);
+
+    expect(named(rows, w().web.entities.frame.version.detach)).toBeUndefined();
+    expect(named(rows, w().common.duplicate)).toBeDefined();
   });
 });
 

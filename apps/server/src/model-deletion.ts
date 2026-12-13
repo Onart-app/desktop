@@ -50,7 +50,10 @@ export interface ModelDeletionContext extends CleanupContext {
   llm: CleanupContext['llm'] & Pick<WiredLlm, 'runtime'>;
   bus: EventBus;
   stores: Pick<Stores, 'jobs' | 'profiles'>;
-  modelFiles: Pick<ModelFilesRoutes, 'inventory' | 'presence' | 'roots' | 'forgetHashes'>;
+  modelFiles: Pick<
+    ModelFilesRoutes,
+    'inventory' | 'presence' | 'roots' | 'forgetHashes' | 'origins'
+  >;
   overrides?: DeletionOverrides | undefined;
 }
 

@@ -2,6 +2,7 @@
 // component per folder, `c-<name>/index.vue`. Other layers import only from here.
 export { default as CAddressCell } from './c-address-cell/index.vue';
 export { default as CAgentStrip } from './c-agent-strip/index.vue';
+export { default as CBook } from './c-book/index.vue';
 export { default as CButton } from './c-button/index.vue';
 export { default as CCatalogCard } from './c-catalog-card/index.vue';
 export type { CatalogFact, CatalogStats, HeadMark } from './c-catalog-card/catalog-card-types.ts';

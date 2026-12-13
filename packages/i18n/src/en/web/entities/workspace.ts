@@ -192,6 +192,7 @@ export const workspace = {
       palette: 'Palette',
       'panel-left': 'Left panel',
       'params-apply': 'Copy with sliders',
+      detach: 'Two separate squares',
       pause: 'Pause',
       'pencil-line': 'Pencil',
       'picture-frame': 'Framed picture',

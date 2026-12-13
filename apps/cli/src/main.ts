@@ -3,7 +3,8 @@ import './node-guard.ts';
 import { lstatSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { IN_REPO } from './install-place.ts';
+import { nodeDataFolderRead } from './data-folder-look.ts';
+import { IN_REPO, INSTALL_FOLDER } from './install-place.ts';
 import { runCli } from './program.ts';
 
 import type { CliEnvironment } from './environment.ts';
@@ -35,6 +36,9 @@ const environment: CliEnvironment = {
   stdout: (text) => process.stdout.write(text),
   stderr: (text) => process.stderr.write(text),
   ...(IN_REPO ? { dataDir: DATA_DIR } : {}),
+  ...(INSTALL_FOLDER === undefined
+    ? {}
+    : { install: { folder: INSTALL_FOLDER, look: nodeDataFolderRead() } }),
   worktree: IN_REPO && lstatSync(GIT_ENTRY, { throwIfNoEntry: false })?.isFile() === true,
   readStdin,
   // progress lines and notes on stderr only where a person reads them

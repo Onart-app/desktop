@@ -180,6 +180,10 @@ export const common = {
   whileCrop: 'Недоступно, поки обрізаєте',
   noAreaMode: 'Модель не править ділянку',
   noDetailMode: 'Модель не перемальовує кадр',
+  /** A detail pass left the frame's references out: the mode takes none, takes fewer, or some are gone (`n`). */
+  refsNotTaken: 'Без референсів: модель їх не бере',
+  refsFewer: 'Модель бере не всі референси',
+  refsGone: (n: number): string => `Референсів не знайдено: ${String(n)}`,
   nothingPainted: 'Нічого не намальовано',
   areaNotSaved: 'Ділянку не збережено',
   noBackground: 'Без фону',

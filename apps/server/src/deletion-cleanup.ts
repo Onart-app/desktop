@@ -25,7 +25,10 @@ export interface CleanupContext extends InventoryContext {
   log: Logger;
   adapters: AdapterRegistry;
   settings: Pick<SettingsStore, 'config' | 'set'>;
-  modelFiles: Pick<ModelFilesRoutes, 'inventory' | 'presence' | 'roots' | 'forgetHashes'>;
+  modelFiles: Pick<
+    ModelFilesRoutes,
+    'inventory' | 'presence' | 'roots' | 'forgetHashes' | 'origins'
+  >;
   /** The checkpoints installed from Hugging Face: a deleted one ends its record. */
   localModels?: Pick<WiredLocalModels, 'isInstalled' | 'uninstall'> | undefined;
   loras: InventoryContext['loras'] & { origins: LoraOriginStore; triggers: LoraTriggerStore };
@@ -159,6 +162,14 @@ async function forgetHelpers(context: CleanupContext, files: readonly HeldFile[]
   }
 }
 
+/** Ends the download record of every «Дифузія» file that is gone, so the record never lists a file the studio no longer holds. */
+function forgetModelOrigins(context: CleanupContext, files: readonly HeldFile[]): Promise<void> {
+  for (const file of files) {
+    context.modelFiles.origins.remove(file.path);
+  }
+  return Promise.resolve();
+}
+
 /**
  * The models the held files belong to, among those `chosen` takes, that hold none of their own weights any more. Presence is
  * read by name and size, nothing is hashed.
@@ -233,6 +244,7 @@ export function makeCleanup(context: CleanupContext): (held: readonly HeldFile[]
       ['LLM hashes', () => context.llm.catalog.forget(keys)],
       ['rows and caches', () => forgetRows(context, rows)],
       ['helper origins', () => forgetHelpers(context, helpers)],
+      ['model origins', () => forgetModelOrigins(context, cards)],
       ['variant choices', () => clearChoices(context, gone)],
       ['LLM settings', () => clearOverrides(context, gone)],
       ['cards', () => forgetCards(context, cards)],

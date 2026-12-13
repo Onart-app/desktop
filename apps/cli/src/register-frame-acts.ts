@@ -1,6 +1,7 @@
 import {
   areasCommand,
   cropCommand,
+  detachCommand,
   mainCommand,
   rectOfFlag,
   versionsCommand,
@@ -32,7 +33,29 @@ const byFrameId = (
       await runOnStudio(host, (ctx) => command.run(ctx, id));
     });
 
-/** Registers `onart frames versions` and `main`: the history of a card and the pick of the version the gallery shows. */
+/** A `frames` act on one version of a card, by its id, with `--as <author>`, its run on the studio and its help notes. */
+const cardAct = (
+  frames: Command,
+  host: CommandHost,
+  act: {
+    readonly name: string;
+    readonly description: string;
+    readonly argument: string;
+    readonly run: (ctx: StudioContext, id: string, flags: MainFlags) => Promise<CliOutcome>;
+    readonly notes: readonly string[];
+  },
+): void => {
+  document(
+    authorOption(
+      frames.command(act.name).description(act.description).argument('<id>', act.argument),
+    ).action(async (id: string, flags: MainFlags) => {
+      await runOnStudio(host, (ctx) => act.run(ctx, id, flags));
+    }),
+    { notes: [...act.notes] },
+  );
+};
+
+/** Registers `onart frames versions`, `main` and `detach`: the history of a card, the pick of the version the gallery shows, and a version released as an image of its own. */
 function registerCards(frames: Command, host: CommandHost): void {
   document(
     byFrameId(frames, host, {
@@ -48,22 +71,27 @@ function registerCards(frames: Command, host: CommandHost): void {
       ],
     },
   );
-  document(
-    authorOption(
-      frames
-        .command('main')
-        .description('make an active version the one the gallery shows')
-        .argument('<id>', 'frm_... (the version to show)'),
-    ).action(async (id: string, flags: MainFlags) => {
-      await runOnStudio(host, (ctx) => mainCommand(ctx, id, flags));
-    }),
-    {
-      notes: [
-        "The old main's marks (vote, Favorites, comment, place) pass to it.",
-        "Refused (CONFLICT, user-card) on a card whose main is the user's.",
-      ],
-    },
-  );
+  cardAct(frames, host, {
+    name: 'main',
+    description: 'make an active version the one the gallery shows',
+    argument: 'frm_... (the version to show)',
+    run: mainCommand,
+    notes: [
+      "The old main's marks (vote, Favorites, comment, place) pass to it.",
+      "Refused (CONFLICT, user-card) on a card whose main is the user's.",
+    ],
+  });
+  cardAct(frames, host, {
+    name: 'detach',
+    description: 'release a version from its card as an image of its own',
+    argument: 'frm_... (the version to release)',
+    run: detachCommand,
+    notes: [
+      'Answers the frame as a card of its own, no marks, right after its old card; no file moves, nothing is lost.',
+      "A card's main goes with its marks passed to its base (else the newest version) first. A card of one has nothing to release.",
+      "Refused (CONFLICT, user-card) on a card that holds a row of the user's.",
+    ],
+  });
 }
 
 /** Registers `onart frames crop <id> --rect left,top,width,height`: a rectangle of a frame as a new frame beside it. */

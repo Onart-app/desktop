@@ -80,6 +80,10 @@ export const frame = {
     discarded: 'Version deleted',
     madeMain: 'Version made main',
     makeFailed: 'Could not make it main',
+    detach: 'Detach',
+    detachHint: 'Make it a separate image',
+    detached: 'Version detached',
+    detachFailed: 'Could not detach',
     history: 'History',
   },
 } satisfies Words<typeof ukSibling>;

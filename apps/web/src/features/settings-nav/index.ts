@@ -13,5 +13,4 @@ export { default as CCatalogHardware } from './c-catalog-hardware/index.vue';
 export { noteSettingsKey, settingsKey } from './settings-keys.ts';
 export { useOpenHelperCatalog } from './use-open-helper-catalog.ts';
 export { useOpenSourceKeys } from './use-open-source-keys.ts';
-export { useOpenUpdate } from './use-open-update.ts';
 export { offerSectionKey, useSectionEscape } from './section-keys.ts';

@@ -41,6 +41,7 @@ import {
   FramesCommentInputSchema,
   FramesCropInputSchema,
   FramesCropResultSchema,
+  FramesDetachInputSchema,
   FramesFavoriteInputSchema,
   FramesIdsInputSchema,
   FramesImportInputSchema,
@@ -658,6 +659,17 @@ export const apiContract = {
      * Emits `frame.created` per copy, then `frames.reordered` per project. Open to a phone guest (ids only, no path).
      */
     duplicate: base.input(FramesIdsInputSchema).output(FramesChangedSchema),
+    /**
+     * Releases a version from its card: the active row becomes the main of a card of its own, an image apart, with no mark, and
+     * stands right after its old card in the project's own order. Nothing is lost: the frame keeps its id, files, sidecar and
+     * `parentId`; no file moves. When it is the main of its card, the card's marks and place pass first to its base if that is
+     * an active row, else to the newest active row, so the card it leaves keeps its main. Answers the frame as it is now (one
+     * item). `NOT_FOUND` for an unknown frame, `INVALID_INPUT` for a frame that is not active or has no other active row in its
+     * card, `CONFLICT` (`details.reason: 'user-card'`) for an agent on a card that holds a row of the user's, or `moving` while
+     * the gallery moves. Emits `frame.mainChanged` when the main passed, then `frame.updated` and `frames.reordered`. Open to a
+     * phone guest.
+     */
+    detach: base.input(FramesDetachInputSchema).output(FramesChangedSchema),
     /**
      * Makes a new frame beside an active frame from a rectangle of its picture (scaled by `scale` first, its EXIF orientation applied).
      * A rectangle inside the picture is cut at once, never through the GPU queue, as is a scale at or below the picture's own pixels

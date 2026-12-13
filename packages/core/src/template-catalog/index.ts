@@ -79,6 +79,7 @@ export type { Reason } from './domain/cause.ts';
 export type { UnbuiltRow } from './domain/unbuilt-row.ts';
 export { unbuiltBeside } from './domain/unbuilt-row.ts';
 export { LOCAL_SCAN_INTERVAL_MS, makeLocalModels } from './application/local-models.ts';
+export { placeOfInstall } from './application/local-judgement.ts';
 export type {
   InstalledCheckpoint,
   LocalModel,

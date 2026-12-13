@@ -332,6 +332,19 @@ describe('frames versions and main', () => {
   });
 });
 
+describe('frames detach', () => {
+  it('releases a version as the agent that calls and answers the frame', async () => {
+    const own = { ...FRAME, cardId: 'crd_0123456789' };
+    const { tool } = testTool(await studio({ '/rpc/frames/detach': () => ({ items: [own] }) }));
+
+    expect(await runFrames({ action: 'detach', id: FRAME.id }, tool)).toMatchObject({
+      result: { id: FRAME.id, cardId: 'crd_0123456789' },
+    });
+    expect(inputsOf('/rpc/frames/detach')).toEqual([{ id: FRAME.id, author: 'agent:tester' }]);
+    expect(await runFrames({ action: 'detach' }, tool)).toMatchObject({ exitCode: 1 });
+  });
+});
+
 describe('frames collections', () => {
   const COLLECTION = {
     id: 'col_0123456789',

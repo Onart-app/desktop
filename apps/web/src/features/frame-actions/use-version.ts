@@ -8,11 +8,13 @@ import {
 } from '../../entities/frame/index.ts';
 import { useScopeAnonymous } from '../../entities/project/index.ts';
 import { useStudioApi } from '../../shared/api/index.ts';
+import { conflictLine, errorReason, refusalToast } from '../../shared/lib/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import { trashFailureToast, trashFlip } from './frame-refusal.ts';
 import { useDiscardFrames } from './use-discard.ts';
 
 import type { RemovedVersion } from '../../entities/frame/index.ts';
+import type { FrameId } from '@onart/contracts';
 
 /** The two calls on a version of the trash, each rethrowing a refusal and asking the lists again: what a row's undo and redo are. */
 function useVersionCalls() {
@@ -61,5 +63,23 @@ export function useRemoveVersion(): (version: RemovedVersion) => Promise<void> {
       undo: () => bringBack(version),
       redo: () => trashFlip(1, () => takeAway(version)),
     });
+  };
+}
+
+/**
+ * «Відокремити» on a version of the viewer's history (`frames.detach`): the version leaves its card and stands as an image of its own,
+ * and the strip and the gallery follow the events. It loses nothing, so the toast is a plain fact with no «Скасувати»; a refusal (a job
+ * reads it, the gallery is on the move) is told in its own words. Call it in `setup`.
+ */
+export function useDetachVersion(): (id: FrameId) => Promise<void> {
+  const { client } = useStudioApi();
+  return async (id) => {
+    try {
+      await client.frames.detach({ id });
+    } catch (error) {
+      showToast(refusalToast(conflictLine(errorReason(error)), VERSION_WORDS.detachFailed));
+      return;
+    }
+    showToast({ text: VERSION_WORDS.detached });
   };
 }

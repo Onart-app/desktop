@@ -22,6 +22,7 @@ const spies = () => ({
   purgeFrames: vi.fn(() => Promise.resolve({ purged: 0, ids: [] })),
   commentFrame: vi.fn(),
   setMainFrame: vi.fn(),
+  detachFrame: vi.fn(),
   purgeProject: vi.fn(),
   trashProject: vi.fn(),
   endTombstone: vi.fn(),
@@ -90,6 +91,7 @@ describe('guardFrameActions (6.6b, 3.51)', () => {
       () => guarded.purgeFrames(INPUT),
       () => guarded.commentFrame(INPUT),
       () => guarded.setMainFrame(INPUT),
+      () => guarded.detachFrame(INPUT),
     ];
     for (const call of calls) {
       expect(call).toThrow(

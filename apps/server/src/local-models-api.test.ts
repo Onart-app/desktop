@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { TEMPLATE_ENTRIES, loadEngineObjectInfo } from '@onart/comfy-template';
-import { readFileHeader, withSignature } from '@onart/core';
+import { LOCAL_SCAN_INTERVAL_MS, readFileHeader, withSignature } from '@onart/core';
 import { ggufBytes } from '@onart/core/testing';
 import { makeEntryStore } from '@onart/infra';
 import { waitFor } from '@onart/contracts/testing';
@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { runtimeLayout } from './runtime-layout.ts';
 import { engineSetup, sandboxThread, worldHolder } from './testing/studio-world.ts';
+import { startFakeHf } from './testing/fake-hf.ts';
 import { noGpu } from './testing/no-gpu.ts';
 import { safetensorsBytes } from './testing/safetensors.ts';
 
@@ -98,14 +99,20 @@ const start = async (engineHome?: string) => {
   const home = join(base, 'models');
   const fake: { engine?: FakeComfyEngine } = {};
   const offline = () => Promise.reject(new Error('offline'));
-  const { client } = await kit.start({
+  // the studio's Hugging Face side talks to the kit's fake host (no repos), never to the real one
+  const hf = kit.keep(await startFakeHf({ repos: [], lists: {} }));
+  // the scan's clock: it moves only by hand, one interval at a time, so a read finds the scan due without the interval passing
+  let at = 0;
+  const { client, studio } = await kit.start({
     dataDir: join(base, 'data'),
     modelsHome: home,
     options: {
+      now: () => at,
       ...(engineHome === undefined
         ? {}
         : { layout: { ...runtimeLayout(), engineHome: () => engineHome } }),
       gpu: noGpu,
+      hub: { fetch: hf.fetch },
       engines: engineSetup({
         onFake: (engine) => {
           fake.engine = engine;
@@ -131,7 +138,30 @@ const start = async (engineHome?: string) => {
     (await client.models.catalog({ filters: { memory: 'all' } })).items.filter(
       (item) => item.local !== undefined,
     );
-  return { client, put, rows, engine: () => fake.engine, base };
+  /**
+   * Holds once `check` does: before each look the clock moves past the scan interval (so a read starts a scan), and while it does not
+   * hold the wait is for the studio's next «catalog changed», which every scan and every counted hash ends with.
+   */
+  const settled = async (check: () => Promise<boolean>): Promise<void> => {
+    for (;;) {
+      let heard = (): void => undefined;
+      const next = new Promise<void>((resolve) => {
+        heard = resolve;
+      });
+      const off = studio.events.subscribe((event) => {
+        if (event.type === 'models.catalog-changed') {
+          heard();
+        }
+      });
+      at += LOCAL_SCAN_INTERVAL_MS;
+      const done = await check().finally(off);
+      if (done) {
+        return;
+      }
+      await next;
+    }
+  };
+  return { client, put, rows, settled, engine: () => fake.engine, base };
 };
 
 describe('a model file of his own', () => {
@@ -142,7 +172,7 @@ describe('a model file of his own', () => {
     studio.put('unet', 'bare_flux.safetensors', safetensorsBytes(BARE));
     studio.put('checkpoints', 'part-00001-of-00002.safetensors', safetensorsBytes(WHOLE));
 
-    await waitFor(async () => (await studio.rows()).length === 3, 'the three files to be listed');
+    await studio.settled(async () => (await studio.rows()).length === 3);
     const byFile = async (): Promise<Record<string, DiffusionEntry | undefined>> =>
       Object.fromEntries(
         (await studio.rows()).map((row): [string, DiffusionEntry] => [row.local?.file ?? '', row]),
@@ -166,9 +196,8 @@ describe('a model file of his own', () => {
 
     // the whole file is counted in the background, then it is a model of the panel; the bare one lacks its encoders and the VAE
     const wholeId = rows['My Finetune.safetensors']?.id ?? '';
-    await waitFor(
-      async () => (await client.models.list()).some((model) => model.id === wholeId),
-      'the whole file to be counted',
+    await studio.settled(async () =>
+      (await client.models.list()).some((model) => model.id === wholeId),
     );
     const listed = (await client.models.list()).map((model) => model.id);
     expect(listed).not.toContain(rows['bare_flux.safetensors']?.id);
@@ -218,19 +247,16 @@ describe('a model file of his own', () => {
     const base = holder.get().base();
     const without = await start(await engineHomeWith(join(base, 'without'), false));
     without.put('diffusion_models', 'flux_Q4_0.gguf', Buffer.from(gguf));
-    await waitFor(async () => (await without.rows()).length === 1, 'the file to be listed');
+    await without.settled(async () => (await without.rows()).length === 1);
     expect((await without.rows())[0]?.cause).toEqual({ code: 'engine-update' });
     const waiting = (await without.rows())[0]?.id;
     expect((await without.client.models.list()).map((model) => model.id)).not.toContain(waiting);
     await holder.get().stopStudios();
 
     const withPack = await start(await engineHomeWith(join(base, 'with'), true));
-    await waitFor(async () => (await withPack.rows()).length === 1, 'the file to be listed');
+    await withPack.settled(async () => (await withPack.rows()).length === 1);
     // a bare file is a model that runs, its encoders still to fetch: it lists among the models that lack parts
-    await waitFor(
-      async () => (await withPack.rows())[0]?.cause === undefined,
-      'the GGUF file to be a model',
-    );
+    await withPack.settled(async () => (await withPack.rows())[0]?.cause === undefined);
     const [row] = await withPack.rows();
     expect(row?.local).toMatchObject({ family: FAMILY_BARE, familyFrom: 'file' });
     expect(
@@ -247,17 +273,14 @@ describe('a model file of his own', () => {
       safetensorsBytes(blocks('', 'other_')),
     );
 
-    await waitFor(async () => (await studio.rows()).length === 1, 'the file to be listed');
+    await studio.settled(async () => (await studio.rows()).length === 1);
     const [row] = await studio.rows();
     expect(row).toMatchObject({ cause: { code: 'unread' }, local: { familyFrom: 'none' } });
     expect(row?.local?.candidates).toContain(FAMILY_BARE);
 
     await client.settings.set({ models: { families: { [row?.id ?? '']: FAMILY_BARE } } });
     // the file now has a graph: its hash is counted in the background, then it is a model
-    await waitFor(
-      async () => (await studio.rows())[0]?.unbuilt === undefined,
-      'the file to be counted',
-    );
+    await studio.settled(async () => (await studio.rows())[0]?.unbuilt === undefined);
     const chosen = (await studio.rows())[0];
     expect(chosen?.local).toMatchObject({ familyFrom: 'chosen', family: FAMILY_BARE });
 

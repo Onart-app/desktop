@@ -15,7 +15,7 @@
  *
  * A folder that holds the marker Onart writes into a folder it made goes whole. A folder without it loses only what Onart's own
  * records name: the frames the database lists, the engine's install record and work mark, the llama.cpp marker, and the downloads
- * whose sha256 the origin tables and the catalog's pins vouch for. A row never reaches the place of a row that stays, a link or
+ * the origin tables list (a file is Onart's only by a record of its download, never by a hash that matches a catalog file). A row never reaches the place of a row that stays, a link or
  * junction is removed and never followed, and a row another copy of Onart lists itself in is never removed.
  * Exit codes: 0 done, 1 refused or failed (the message on stderr). The process always ends by an explicit exit, never by waiting
  * for its event loop to drain.
@@ -108,11 +108,10 @@ const weighed = (seen: Seen, drafts: readonly Draft[], draft: Draft): OfferItem 
   };
 };
 
-/** Everything the page can offer for the install folder `install`; `scriptDir` holds `pinned-sha256.json`. */
+/** Everything the page can offer for the install folder `install`. */
 export const offerOf = async (
   install: string,
   env: Env,
-  scriptDir: string = import.meta.dirname,
   options: OfferOptions = {},
 ): Promise<Offer | undefined> => {
   const base = placesOf(install, env);
@@ -131,7 +130,6 @@ export const offerOf = async (
   const seen: Seen = {
     places,
     origins,
-    scriptDir,
     engineSharers,
     modelUsers,
     weighing: weigherOf(options.counting),
@@ -192,16 +190,11 @@ export const applyOffer = async (
   install: string,
   env: Env,
   keys: readonly string[],
-  scriptDir?: string,
-): Promise<Applied> => removeTicked(await removalOffer(install, env, scriptDir), keys);
+): Promise<Applied> => removeTicked(await removalOffer(install, env), keys);
 
 /** The offer as the removal computes it: nothing counted, each checkout file proved unchanged by its bytes. */
-export const removalOffer = (
-  install: string,
-  env: Env,
-  scriptDir?: string,
-): Promise<Offer | undefined> =>
-  offerOf(install, env, scriptDir, { counting: false, verify: true });
+export const removalOffer = (install: string, env: Env): Promise<Offer | undefined> =>
+  offerOf(install, env, { counting: false, verify: true });
 
 /**
  * The removal of {@link applyOffer} over an offer made by {@link removalOffer}. `onStart` hears, before anything goes, what stays if
@@ -281,7 +274,7 @@ const main = async (): Promise<string> => {
   if (command === 'list') {
     const out = flag('out');
     if (out === undefined) throw new Error('--out <file> is needed');
-    const offer = await offerOf(install, process.env, undefined, {
+    const offer = await offerOf(install, process.env, {
       counting: { budgetMs: COUNT_BUDGET_MS },
       verify: false,
     });

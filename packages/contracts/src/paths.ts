@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { collapsed, placed, splitRoot } from './windows-path.ts';
+
 const DRIVE_PATH = /^([A-Za-z]):\\(.*)$/;
 const WSL_UNC = /^\\\\(?:wsl\.localhost|wsl\$)\\([^\\]+)(?:\\(.*))?$/i;
 const MNT_PATH = /^\/mnt\/([a-z])(?:\/(.*))?$/;
@@ -83,35 +85,6 @@ export interface PathContext {
   /** `WSL_DISTRO_NAME` (passed by the CLI launchers through `WSLENV`); unset on plain Windows. */
   readonly distro: string | undefined;
 }
-
-/** `segments` without `.` and empty ones, each `..` removing the one before it (none rises above the root). */
-const collapsed = (segments: readonly string[]): string[] => {
-  const kept: string[] = [];
-  for (const segment of segments) {
-    if (segment === '..') {
-      kept.pop();
-    } else if (segment !== '.' && segment !== '') {
-      kept.push(segment);
-    }
-  }
-  return kept;
-};
-
-/** A backslash path split into its root (`E:\`, or `\\host\share\` for a UNC path) and the segments after it. */
-const splitRoot = (path: string): { root: string; segments: string[] } | undefined => {
-  const drive = /^([A-Za-z]:\\)(.*)$/.exec(path);
-  if (drive?.[1] !== undefined) {
-    return { root: drive[1], segments: (drive[2] ?? '').split('\\') };
-  }
-  const parts = path.startsWith('\\\\') ? path.slice(2).split('\\') : [];
-  return parts[0] === undefined || parts[1] === undefined
-    ? undefined
-    : { root: `\\\\${parts[0]}\\${parts[1]}\\`, segments: parts.slice(2) };
-};
-
-/** `root` and `segments` as one path, `.` and `..` resolved. */
-const placed = (root: string, segments: readonly string[]): string =>
-  `${root}${collapsed(segments).join('\\')}`;
 
 /** The absolute Windows form of a typed (non-WSL) path: relative to `cwd` unless it has a root of its own. */
 const windowsPathOf = (input: string, cwd: string): string => {

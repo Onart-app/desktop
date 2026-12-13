@@ -143,6 +143,8 @@ const PNG = (): File =>
   new File([new Uint8Array([137, 80, 78, 71])], 'a.png', { type: 'image/png' });
 const AGENT = 'agent:cli';
 const NOTHING = [undefined] as const;
+/** The door of a procedure that names one frame by its id. */
+const ONE_FRAME: Door = { naming: (s) => [{ id: s.frameId }] };
 
 /** The agent-callable procedures that read or write studio state, with the calls of the walk. */
 export const DOORS: Readonly<Record<string, Door>> = {
@@ -203,9 +205,10 @@ export const DOORS: Readonly<Record<string, Door>> = {
   'frames.crop': {
     naming: (s) => [{ id: s.frameId, rect: { left: 0, top: 0, width: 1, height: 1 } }],
   },
+  'frames.detach': ONE_FRAME,
   'frames.duplicate': { naming: (s) => [{ ids: [s.frameId] }] },
   'frames.favorite': { naming: (s) => [{ ids: [s.frameId], favorite: true }] },
-  'frames.get': { naming: (s) => [{ id: s.frameId }] },
+  'frames.get': ONE_FRAME,
   'frames.import': { naming: (s) => [{ projectId: s.projectId, files: [PNG()] }] },
   'frames.list': {
     clean: [{}, { limit: 50 }],
@@ -238,10 +241,10 @@ export const DOORS: Readonly<Record<string, Door>> = {
     ],
   },
   'frames.restore': { naming: (s) => [{ ids: [s.frameId] }] },
-  'frames.reveal': { naming: (s) => [{ id: s.frameId }] },
-  'frames.setMain': { naming: (s) => [{ id: s.frameId }] },
+  'frames.reveal': ONE_FRAME,
+  'frames.setMain': ONE_FRAME,
   'frames.trash': { naming: (s) => [{ ids: [s.frameId] }] },
-  'frames.versions': { naming: (s) => [{ id: s.frameId }] },
+  'frames.versions': ONE_FRAME,
   'frames.vote': { naming: (s) => [{ ids: [s.frameId], vote: 'like' }] },
   'folders.cancel': { clean: NOTHING },
   'folders.move': {

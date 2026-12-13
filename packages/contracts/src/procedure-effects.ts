@@ -119,6 +119,7 @@ const NAMES_BY_EFFECT: Readonly<Record<ProcedureEffect, string>> = {
     frames.arrange
     frames.comment
     frames.crop
+    frames.detach
     frames.dragFile
     frames.duplicate
     frames.favorite

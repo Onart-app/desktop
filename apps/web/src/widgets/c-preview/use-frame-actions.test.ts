@@ -2,9 +2,15 @@ import { GenerationRequestSchema } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { frameFixture } from '../../testing/fixtures.ts';
-import { frameAspect, refineRequest } from '../../entities/frame/index.ts';
+import { frameAspect, refineRequestOf } from '../../entities/frame/index.ts';
 
-describe('refineRequest', () => {
+import type { GeneratedFrame } from '@onart/contracts';
+
+/** The refine request of `frame` in `mode`, a plan that carries no pictures. */
+const refineRequest = (frame: GeneratedFrame, mode: string) =>
+  refineRequestOf(frame, { mode, carried: { left: 0 } });
+
+describe('refineRequestOf', () => {
   it("is img2img from the frame at the detail profile, in the frame's own project and thread", () => {
     const frame = frameFixture('frm_000000000a');
     expect(refineRequest(frame, 'img2img')).toEqual({

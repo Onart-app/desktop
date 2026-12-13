@@ -96,14 +96,14 @@ interface FramesCommand {
 const FRAMES_COMMANDS: readonly FramesCommand[] = [
   {
     name: 'favorite',
-    description: 'put frames in Favorites (the user’s favourites), or --off',
+    description: 'put frames in Favorites, or --off',
     notes: ['It is no pick: `onart picks` does not report it. Answers { items }.'],
     option: ['--off', 'take the frames out of Favorites'],
     run: favoriteCommand,
   },
   {
     name: 'restore',
-    description: 'bring trashed frames back, each to the place it left',
+    description: 'bring trashed frames back where they were',
     notes: [
       'A frame whose project was deleted (projectDeleted: true) needs --project.',
       'A card in the trash is its main: restoring it brings back its versions; a version alone becomes a card of its own.',

@@ -10,6 +10,7 @@ import { holdOvertaken } from './lane-held.ts';
 import { makePartTable } from './part-table.ts';
 import { makeProbe } from './probe.ts';
 import { makeReconciler } from './reconcile.ts';
+import { actsOnRows } from './table-members.ts';
 import { makeTurnActs } from './turn-acts.ts';
 
 import { actCause } from '../domain/causes.ts';
@@ -61,6 +62,11 @@ export interface ChosenPart {
   readonly cpuAllowed?: boolean;
   /** With `cpuAllowed`: its key while the video card computes it, under which its fixed place is kept. */
   readonly gpuKey?: MemoryPartKey;
+  /**
+   * A helper's companion file (a file its row needs beside its primary one, as SeedVR2's VAE): the key of the helper's primary part.
+   * The status counts it in that part's row and an act on the row reaches it; absent, the part stands in a row of its own.
+   */
+  readonly partOf?: MemoryPartKey;
   readonly sizeMb: number | null;
   readonly sizeFrom: 'memory' | 'file' | 'estimate';
   /** Its type is «Автоматично». */
@@ -215,6 +221,7 @@ const chooseIn = (table: PartTable, chosen: readonly ChosenPart[]): void => {
     tracked.device = tracked.rests ? 'cpu' : part.device;
     tracked.cpuAllowed = part.cpuAllowed === true;
     tracked.gpuKey = part.gpuKey;
+    tracked.partOf = part.partOf;
     // a held part keeps the size the engine measured: the file's size would flip it back at every poll
     const held = tracked.res.state === 'loaded' || tracked.res.state === 'offloading';
     if (!(held && tracked.sizeFrom === 'memory')) {
@@ -498,7 +505,7 @@ export const makeMemoryService = (deps: MemoryServiceDeps): MemoryService => {
     void restore();
   });
   return {
-    ...makeActs(actContext, probe, deps.turn),
+    ...actsOnRows(table, lane, makeActs(actContext, probe, deps.turn)),
     choose: (parts) => {
       chooseIn(table, parts);
       modes.seed();
@@ -528,7 +535,6 @@ export const makeMemoryService = (deps: MemoryServiceDeps): MemoryService => {
     knows: (key) => table.get(key) !== undefined,
     parkLlm: (cause) => parkHelper(table, lane, cause),
     ...makeLlmRoom(probe, actContext),
-    cancel: (key) => lane.cancel(key),
     takeLoadsOff: () => lane.takeLoadsOff(actCause('pause', deps.clock.now().toISOString())),
     engineStopped: (by) => {
       engineExit(actContext, by, deps.clock.now().toISOString());

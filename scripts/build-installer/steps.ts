@@ -14,7 +14,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 import { PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
 import { UPDATE_HASH_SUFFIX } from '../../packages/contracts/src/update.ts';
@@ -33,7 +33,6 @@ import {
   diffListings,
   includeContent,
   installerOutProblem,
-  pinnedHashesContent,
   UNINSTALL_RESOURCES,
   UNINSTALL_SCRIPTS,
   isUnchanged,
@@ -165,12 +164,7 @@ export const packedPaths = (plan: InstallerPlan): PackedPaths =>
     ),
     packedOf(listTree(UNINSTALL_SCRIPTS, '', true), `resources\\${UNINSTALL_RESOURCES}`),
     {
-      files: [
-        ...installedFiles(PRODUCT_NAME),
-        'resources\\app.asar',
-        `resources\\${UNINSTALL_RESOURCES}\\${basename(plan.pinnedFile)}`,
-        ...INSTALLER_WRITTEN_PATHS,
-      ],
+      files: [...installedFiles(PRODUCT_NAME), 'resources\\app.asar', ...INSTALLER_WRITTEN_PATHS],
       folders: [`resources\\${UNINSTALL_RESOURCES}`],
     },
   ]);
@@ -204,8 +198,6 @@ export const writeStage = (plan: InstallerPlan, heavyLongest: number): void => {
     plan.includeFile,
     includeContent(longestOnartFolder(packedPaths(plan)), heavyLongest),
   );
-  mkdirSync(dirname(plan.pinnedFile), { recursive: true });
-  writeFileSync(plan.pinnedFile, pinnedHashesContent(readFileSync(plan.catalogFile, 'utf8')));
   mkdirSync(plan.builderCache, { recursive: true });
   mkdirSync(plan.electronCache, { recursive: true });
 };
@@ -266,7 +258,7 @@ export const verifyInstaller = (plan: InstallerPlan): { file: string; bytes: num
       );
     }
   }
-  for (const name of [...readdirSync(UNINSTALL_SCRIPTS), 'pinned-sha256.json']) {
+  for (const name of readdirSync(UNINSTALL_SCRIPTS)) {
     if (!existsSync(join(plan.unpackedResources, UNINSTALL_RESOURCES, name))) {
       throw new Error(
         `win-unpacked/resources/${UNINSTALL_RESOURCES}/${name} is missing: the uninstall wizard needs it`,

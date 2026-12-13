@@ -1,8 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { COVER_FADE, COVER_HOLD } from '../../../../shared/lib/index.ts';
-import CFirstRunWall from './index.vue';
+import { COVER_FADE, COVER_HOLD } from '../../lib/index.ts';
+import CBookCover from './index.vue';
 
 import type { WallLoader } from './wall-pictures.ts';
 
@@ -94,13 +94,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the first-run window’s left page', () => {
+describe('the book’s cover', () => {
   it('shows the loading look until a wallpaper is ready, then the first one standing, the next already asked for', async () => {
     reducedMotion(false);
     frameClock();
     pageBox();
     const made = loader();
-    const wrapper = mount(CFirstRunWall, { props: { load: made.load }, attachTo: document.body });
+    const wrapper = mount(CBookCover, { props: { load: made.load }, attachTo: document.body });
     await flushPromises();
     expect(wrapper.attributes('data-loading')).toBe('true');
     expect(made.asked).toEqual([0, 1]);
@@ -117,7 +117,7 @@ describe('the first-run window’s left page', () => {
     const clock = frameClock();
     pageBox();
     const made = loader();
-    const wrapper = mount(CFirstRunWall, { props: { load: made.load }, attachTo: document.body });
+    const wrapper = mount(CBookCover, { props: { load: made.load }, attachTo: document.body });
     await flushPromises();
     made.finish();
     await flushPromises();
@@ -138,7 +138,7 @@ describe('the first-run window’s left page', () => {
     const clock = frameClock();
     pageBox();
     const made = loader();
-    const wrapper = mount(CFirstRunWall, { props: { load: made.load }, attachTo: document.body });
+    const wrapper = mount(CBookCover, { props: { load: made.load }, attachTo: document.body });
     await flushPromises();
     expect(clock.pending()).toBe(0);
     expect(wrapper.attributes('data-still')).toBe('true');
@@ -151,7 +151,7 @@ describe('the first-run window’s left page', () => {
     const clock = frameClock();
     pageBox();
     const made = loader();
-    const wrapper = mount(CFirstRunWall, { props: { load: made.load }, attachTo: document.body });
+    const wrapper = mount(CBookCover, { props: { load: made.load }, attachTo: document.body });
     await flushPromises();
     expect(clock.pending()).toBe(1);
     windowHidden(true);

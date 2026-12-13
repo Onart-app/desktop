@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { PRODUCT_NAME } from '../../packages/contracts/src/product.ts';
-import { POINTER_FILE as SHELL_POINTER_FILE } from '../../apps/shell/src/data-folder.ts';
+import { POINTER_FILE as SHELL_POINTER_FILE } from '../../packages/contracts/src/data-folder.ts';
 
 import { code, macro } from './guards-macro.ts';
 import { INSTALLER_DEFINES, REQUIREMENTS_PAGE } from './plan.ts';

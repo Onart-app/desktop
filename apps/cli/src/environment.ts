@@ -1,5 +1,6 @@
 import type { RunLauncher } from './launcher-process.ts';
 import type { AgentChannel, Job } from '@onart/contracts';
+import type { DataFolderReadPort } from '@onart/contracts/light';
 
 /** What `onart` reads from and writes to: injected so tests run it in-process. */
 export interface CliEnvironment {
@@ -18,6 +19,11 @@ export interface CliEnvironment {
    * `ONART_URL` is unset. Unset: the default port.
    */
   readonly dataDir?: string;
+  /**
+   * The folder an installed `onart` runs from (the Onart app's install folder), and the look at the disk it finds the studio's data
+   * folder by when `--data-dir` is absent and `dataDir` unset; both unset in the repo.
+   */
+  readonly install?: { readonly folder: string; readonly look: DataFolderReadPort };
   /** Reads all of stdin as text (`--prompt-file -`); unset: stdin is unavailable. */
   readonly readStdin?: (() => Promise<string>) | undefined;
   /** This CLI runs from a linked worktree: `window open` never starts the app there, whose window would take the user's slot. */

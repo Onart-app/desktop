@@ -11,6 +11,7 @@ export type KitPart =
  * says: a new component is drawn in `index.vue` with its states (skill add-ui-component) or listed here as part of the one that holds it.
  */
 export const KIT_PARTS: Readonly<Record<string, KitPart>> = {
+  'c-book-cover': { of: 'c-book' },
   'c-doc-image': { of: 'c-doc' },
   'c-doc-line': { of: 'c-doc' },
   'c-hub-action': { of: 'c-catalog-card' },

@@ -25,6 +25,7 @@ import type {
   EventBus,
   FamilyContext,
   HubInstallStore,
+  InstalledCheckpoint,
   LocalModel,
   LocalModelFiles,
   LocalModelStore,
@@ -50,6 +51,8 @@ export interface LocalModelsInputs {
   readonly gguf?: () => boolean;
   /** Once aborted nothing new is started. */
   readonly signal?: AbortSignal;
+  /** Epoch ms the scan reads to tell it is due; `Date.now` unless a test moves time by hand. */
+  readonly now?: () => number;
   /** What a test replaces: the file system, the cache file and the records of the installed Hugging Face checkpoints. */
   readonly overrides?: {
     readonly files?: LocalModelFiles;
@@ -74,6 +77,8 @@ export interface WiredLocalModels extends LocalModels {
   installed(repo: string): HubInstall | undefined;
   /** Whether a model is a checkpoint installed from Hugging Face (its record is held). */
   isInstalled(id: string): boolean;
+  /** The records of every installed checkpoint. */
+  installs(): readonly InstalledCheckpoint[];
   /**
    * Keeps the record of the model `id` (atomically: a failed write leaves the old one or none and throws), and makes the model from it at
    * once; the studio is told. The file is not here yet: «installed» is the file's presence.
@@ -195,6 +200,7 @@ export const buildLocalModels = ({
   log,
   gguf,
   signal,
+  now = Date.now,
   overrides,
 }: LocalModelsInputs): WiredLocalModels => {
   let roots: (() => readonly ModelRoot[]) | undefined;
@@ -225,7 +231,7 @@ export const buildLocalModels = ({
     onError: (error) => {
       log.warn({ err: error }, 'the model files of his own were not read');
     },
-    now: Date.now,
+    now,
     ...(signal === undefined ? {} : { signal }),
   });
   bus.subscribe((event) => {
@@ -243,6 +249,7 @@ export const buildLocalModels = ({
     },
     installed: held.installed,
     isInstalled: held.has,
+    installs: held.current,
     install: held.put,
     uninstall: held.remove,
     verifiedOf: (id) => (held.has(id) ? !core.unverified().has(id) : undefined),

@@ -23,7 +23,7 @@ describe('an engine build of a folder with no marker goes by its records, and th
 
   it('leaves nothing of ours in a build whose copies differ from the app’s, and nothing of his is touched', async () => {
     const w = world('whole', false);
-    await applyOffer(w.install, env, ['engines'], w.scripts);
+    await applyOffer(w.install, env, ['engines']);
     const left = tree(w.home)
       .map((file) => file.replaceAll('\\', '/'))
       .filter((file) => !file.startsWith('/llama/'));
@@ -44,7 +44,7 @@ describe('an engine build of a folder with no marker goes by its records, and th
     symlinkSync(join(shared, 'ComfyUI'), join(w.home, 'ComfyUI'), 'junction');
     symlinkSync(join(shared, 'custom_nodes'), join(w.home, 'custom_nodes'), 'junction');
     const before = tree(shared);
-    const done = await applyOffer(w.install, env, ['engines'], w.scripts);
+    const done = await applyOffer(w.install, env, ['engines']);
     expect(done.removed).toEqual(['engines']);
     expect(tree(shared)).toEqual(before);
     expect(existsSync(join(w.home, 'install.json'))).toBe(false);
@@ -55,15 +55,8 @@ describe('an engine build of a folder with no marker goes by its records, and th
     const models = join(w.home, 'ComfyUI', 'models');
     const his = put(join(models, 'checkpoints', 'his.safetensors'), 'his weights');
     put(join(w.data, 'config.json'), JSON.stringify({ paths: { models } }));
-    expect((await offerOf(w.install, env, w.scripts))?.items.map((item) => item.key)).not.toContain(
-      'models',
-    );
-    const done = await applyOffer(
-      w.install,
-      env,
-      ['gallery', 'data', 'engines', 'models'],
-      w.scripts,
-    );
+    expect((await offerOf(w.install, env))?.items.map((item) => item.key)).not.toContain('models');
+    const done = await applyOffer(w.install, env, ['gallery', 'data', 'engines', 'models']);
     expect(done.removed).toContain('engines');
     expect(readFileSync(his, 'utf8')).toBe('his weights');
     expect(existsSync(join(w.home, 'install.json'))).toBe(false);
@@ -74,7 +67,7 @@ describe('an engine build of a folder with no marker goes by its records, and th
     const shared = world('marker-shared', false);
     const other = put(join(shared.top, 'dev', 'data', 'config.json'), '{}');
     put(own(shared), JSON.stringify({ configs: [other] }));
-    const done = await applyOffer(shared.install, env, ['engines'], shared.scripts);
+    const done = await applyOffer(shared.install, env, ['engines']);
     expect(done.removed).toEqual([]);
     expect(existsSync(own(shared))).toBe(true);
     expect(existsSync(join(shared.home, '.venv'))).toBe(true);
@@ -110,7 +103,7 @@ describe('an engine build of a folder with no marker goes by its records, and th
   it('takes the record of the engines’ root with the last build and leaves his files in the folder', async () => {
     const last = world('marker-last', false);
     put(own(last), JSON.stringify({ configs: [] }));
-    await applyOffer(last.install, env, ['engines'], last.scripts);
+    await applyOffer(last.install, env, ['engines']);
     expect(existsSync(own(last))).toBe(false);
     expect(existsSync(join(last.home, 'notes.txt'))).toBe(true);
   });
@@ -122,11 +115,11 @@ describe('the page’s count never reads a file and never runs for ever', () => 
     const mine = join(w.home, 'ComfyUI', 'changed.py');
     put(mine, 'new'); // the pinned list says 3 bytes of other content
     const counting = { budgetMs: 1000 };
-    const listed = await offerOf(w.install, env, w.scripts, { counting, verify: false });
-    const strict = await offerOf(w.install, env, w.scripts);
+    const listed = await offerOf(w.install, env, { counting, verify: false });
+    const strict = await offerOf(w.install, env);
     expect(listed?.items.flatMap((item) => item.paths)).toContain(mine);
     expect(strict?.items.flatMap((item) => item.paths)).not.toContain(mine);
-    await applyOffer(w.install, env, ['engines'], w.scripts);
+    await applyOffer(w.install, env, ['engines']);
     expect(existsSync(mine)).toBe(true);
   });
 
@@ -141,7 +134,7 @@ describe('the page’s count never reads a file and never runs for ever', () => 
 
   it('writes the lower-bound mark in the field of a row that was cut', async () => {
     const w = world('mark');
-    const offer = await offerOf(w.install, env, w.scripts);
+    const offer = await offerOf(w.install, env);
     const items = (offer?.items ?? []).map((item, at) => ({ ...item, partial: at === 0 }));
     const lines = rowsText(items).subarray(2).toString('utf16le').split('\r\n');
     expect(lines[5]).toBe('1');

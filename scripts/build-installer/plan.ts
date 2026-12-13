@@ -273,20 +273,7 @@ export interface InstallerPlan {
   readonly iconFile: string;
   /** `<out>/installer-sidebar.bmp`: the band of the welcome and finish pages, installer and uninstaller, drawn by `banner.ts`. */
   readonly sidebarFile: string;
-  /** The catalog of the image models the wizard reads its pinned hashes from (`adapters/comfy-template/seed/catalog.json`). */
-  readonly catalogFile: string;
-  /** `<out>/uninstall/pinned-sha256.json`: the hashes of {@link pinnedHashesContent}, which `resources/uninstall` carries. */
-  readonly pinnedFile: string;
 }
-
-/** The sha256 values the catalog's text pins, sorted and without repeats, as the JSON array the wizard reads: how it knows an image model file is the catalog's own. */
-export const pinnedHashesContent = (catalogText: string): string => {
-  const found = new Set<string>();
-  for (const match of catalogText.matchAll(/"sha256"\s*:\s*"([0-9a-f]{64})"/g)) {
-    if (match[1] !== undefined) found.add(match[1]);
-  }
-  return `${JSON.stringify([...found].sort(), null, 1)}\n`;
-};
 
 /**
  * The stage package's `name`: electron-builder derives the installer-store folder
@@ -342,8 +329,6 @@ export const installerPlan = (repoDir: string, inputs: InstallerInputs): Install
     unpackedResources: join(distDir, 'win-unpacked', 'resources'),
     iconFile: join(repoDir, ...ICON_FILE),
     sidebarFile: join(outDir, SIDEBAR_NAME),
-    catalogFile: join(repoDir, 'adapters', 'comfy-template', 'seed', 'catalog.json'),
-    pinnedFile: join(outDir, UNINSTALL_RESOURCES, 'pinned-sha256.json'),
   };
 };
 
@@ -449,9 +434,8 @@ export const builderConfig = (plan: InstallerPlan): Record<string, unknown> => (
   files: ['package.json', 'main.mjs'],
   extraResources: [
     ...OUT_FOLDERS.map((folder) => ({ from: join(plan.bundleDir, folder), to: folder })),
-    // the uninstall wizard's script and the hashes it reads: plain files, run by the bundled Node
+    // the uninstall wizard's script: plain files, run by the bundled Node
     { from: UNINSTALL_SCRIPTS, to: UNINSTALL_RESOURCES },
-    { from: plan.pinnedFile, to: `${UNINSTALL_RESOURCES}/pinned-sha256.json` },
   ],
   // The server runs on the bundled Node 26, never on Electron's.
   electronFuses: { runAsNode: false },

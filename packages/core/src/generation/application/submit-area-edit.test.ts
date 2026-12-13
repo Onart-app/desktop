@@ -48,6 +48,30 @@ const world = (painted: readonly AreaChannel[]) => {
   return { ...made, request };
 };
 
+describe('generate.submit of detail areas with references', () => {
+  it('keeps the request’s references in the job that redraws every area', async () => {
+    const { submit, jobs, assets, request } = world(['green']);
+    const REF = 'ast_0000000043';
+    assets.insert({
+      id: REF,
+      projectId: PROJECT.id,
+      sha256: 'c'.repeat(64),
+      name: 'face.png',
+      format: 'png',
+      width: 640,
+      height: 480,
+      path: { win: `E:\\out\\_refs\\${REF}.png`, wsl: `/mnt/e/out/_refs/${REF}.png` },
+      createdAt: '2026-10-16T11:00:00.000Z',
+    });
+
+    await submit({ ...request, prompt: 'a face', detail: {}, refs: [REF] });
+
+    const [job] = jobs.records;
+    expect(job?.resolved.detail?.boxes).toHaveLength(1);
+    expect(job?.resolved.refs.map((ref) => ref.ref)).toEqual([REF]);
+  });
+});
+
 describe('generate.submit of an area edit with no prompt', () => {
   it('runs the fix default for a mask of red areas only', async () => {
     const { submit, jobs, request } = world(['red']);

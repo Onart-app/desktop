@@ -28,6 +28,7 @@ import {
   undoLastToast,
 } from './test-harness.ts';
 
+import type { FrameId } from '@onart/contracts';
 import type { ParamsStudio } from '../../testing/params-studio.ts';
 import { until } from '../../testing/until.ts';
 
@@ -282,6 +283,20 @@ describe('references', () => {
     expect(refLabels(wrapper)).toEqual([base()]);
     expect(wrapper.get('.c-refs-zone .c-ref-circles__picture').attributes('src')).toBe(
       `/files/${B}?w=256`,
+    );
+  });
+
+  it('shows the picture of a base taken from a frame of another collection and workspace', async () => {
+    const studio = holdFrames(fakeParamsStudio(), [A]);
+    const other = 'frm_00000000ff' as FrameId;
+    studio.frames.set(other, frameFixture(other, { projectId: 'prj_00000000ff' }));
+    const { wrapper, store } = await mountReady(studio);
+    store.emit({ kind: 'edit', id: other });
+    await until(() => {
+      expect(refLabels(wrapper)).toEqual([base()]);
+    });
+    expect(wrapper.get('.c-refs-zone .c-ref-circles__picture').attributes('src')).toBe(
+      `/files/${other}?w=256`,
     );
   });
 

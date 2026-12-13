@@ -299,6 +299,8 @@ const BASE = {
   paste: glyph('content_paste'),
   // «Дублювати профіль»: a saved thing gets a copy of itself (not `copy`, which puts text on the clipboard)
   duplicate: glyph('library_add'),
+  // «Відокремити»: a version lets go of its card and stands as an image of its own (two squares apart; not `versions`, the stack)
+  detach: own(OWN_ICONS.detach),
   trash: glyph('delete'),
   // the project menu's «Закріпити» / «Відкріпити»: two actions, two glyphs (not a pressed pair: the menu shows what the row does)
   pin: glyph('keep'),

@@ -45,13 +45,12 @@ defineProps<{
     :target="url === undefined ? undefined : '_blank'"
     :rel="url === undefined ? undefined : 'noopener noreferrer'"
   >
-    <c-engine-logo v-if="engine !== undefined" class="c-credit-row__logo" :engine="engine" />
-    <c-provider-logo
-      v-else-if="provider !== undefined"
-      class="c-credit-row__logo"
-      :provider="provider"
-      :tip="false"
-    />
+    <span v-if="engine !== undefined" class="c-credit-row__slot"
+      ><c-engine-logo :engine="engine"
+    /></span>
+    <span v-else-if="provider !== undefined" class="c-credit-row__slot"
+      ><c-provider-logo :provider="provider" :tip="false"
+    /></span>
     <span v-else-if="icon !== undefined" class="c-credit-row__tile"><c-icon :name="icon" /></span>
     <span class="c-credit-row__name">{{ name }}</span>
     <span v-if="license !== undefined" class="c-credit-row__license">{{ license }}</span>
@@ -94,9 +93,12 @@ defineProps<{
   grid-area: icon
   +icon-tile(size(icon-btn))
 
-.c-credit-row__logo
+// the icon column holds a logo centred on the tile's centre; the column, not the logo, is the row's left line
+.c-credit-row__slot
   grid-area: icon
-  justify-self: center
+  display: flex
+  align-items: center
+  justify-content: center
 
 .c-credit-row__name
   grid-area: name

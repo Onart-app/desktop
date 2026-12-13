@@ -594,6 +594,14 @@ export const FramesSetMainInputSchema = z.strictObject({
 export type FramesSetMainInput = z.infer<typeof FramesSetMainInputSchema>;
 
 /**
+ * Input of `frames.detach`: the version to release into a card of its own, and who acts (default `user`). An agent cannot release
+ * a version of a card that holds a row of the user's (`CONFLICT`, `details.reason: 'user-card'`).
+ */
+export const FramesDetachInputSchema = FramesSetMainInputSchema;
+/** Input of `frames.detach`. */
+export type FramesDetachInput = z.infer<typeof FramesDetachInputSchema>;
+
+/**
  * Data of `frame.mainChanged`: the main of a card passed to another version by `frames.setMain` (a new version that
  * becomes main arrives as `frame.created`). `main` is the new main as it is now, with the marks it took; `previousId` the version
  * that held the place until now.

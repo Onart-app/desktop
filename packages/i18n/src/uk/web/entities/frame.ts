@@ -96,6 +96,10 @@ export const frame = {
     discarded: 'Версію видалено',
     madeMain: 'Версію зроблено основною',
     makeFailed: 'Не вдалося зробити основною',
+    detach: 'Відокремити',
+    detachHint: 'Зробити окремим зображенням',
+    detached: 'Версію відокремлено',
+    detachFailed: 'Не вдалося відокремити',
     history: 'Історія',
   },
 };

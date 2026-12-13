@@ -155,7 +155,6 @@ describe('builderConfig', () => {
     expect(config.extraResources).toEqual([
       ...OUT_FOLDERS.map((folder) => ({ from: join(plan.bundleDir, folder), to: folder })),
       { from: UNINSTALL_SCRIPTS, to: 'uninstall' },
-      { from: plan.pinnedFile, to: 'uninstall/pinned-sha256.json' },
     ]);
     expect(config.files).toEqual(['package.json', 'main.mjs']);
     expect(config.asar).toBe(true);

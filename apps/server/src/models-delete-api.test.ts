@@ -15,6 +15,7 @@ import {
   fileOf,
   MODEL,
   OTHER_MODEL,
+  originsOf,
   otherModel,
   put,
   qwen,
@@ -90,6 +91,23 @@ describe('models.delete', () => {
     ]);
     expect(existsSync(join(world.writableRoot, 'diffusion_models', DIFFUSION.name))).toBe(true);
     expect(existsSync(join(world.writableRoot, 'vae', VAE.name))).toBe(true);
+  });
+
+  it('ends the download record of a file the studio removes once the window has passed', async () => {
+    put(world.writableRoot, VAE);
+    const { client, downloads } = await startStudio({}, { windowMs: 5 });
+    await client.models.download({ targets: [MODEL] });
+    await waitFor(
+      () =>
+        downloads().some((event) => event.name === DIFFUSION.name && event.state === 'downloaded'),
+      'the diffusion file',
+    );
+    expect(originsOf().map((row) => row.path)).toEqual([`diffusion_models/${DIFFUSION.name}`]);
+
+    await client.models.delete({ id: MODEL });
+    await waitFor(() => originsOf().length === 0, 'the record of the removed file to end');
+
+    expect(existsSync(join(world.writableRoot, 'diffusion_models', DIFFUSION.name))).toBe(false);
   });
 
   it('after the window forgets the hashes of the files and a variant choice that named one', async () => {

@@ -19,6 +19,10 @@ export type { MaskRef } from './mask.ts';
 export { COMPARED_FRAMES, heirAfterRemoval, openTarget } from './selection.ts';
 export type { OpenTarget } from './selection.ts';
 export { hasParams, isProcedureMode } from './params.ts';
+export { requestSourceFrameOf, requestSourceOf } from './request-source.ts';
+export type { RequestSource } from './request-source.ts';
+export { detailPicturesOf, leftOutNote } from './detail-pictures.ts';
+export { uploadWholeMask } from './whole-mask.ts';
 export { canHoldTransparency } from './transparency.ts';
 export { tilePreviewUrl } from './preview.ts';
 export { authorLabel, promptLines } from './turn-labels.ts';
@@ -26,8 +30,9 @@ export {
   detailRequest,
   frameAspect,
   refineModeOf,
+  refinePlanOf,
   refineProfileOf,
-  refineRequest,
+  refineRequestOf,
 } from '@onart/contracts';
 export {
   useActiveJobs,

@@ -49,21 +49,30 @@ export interface Format {
   releaseShort: (at: number) => string;
   /** A release day read as UTC, in full (`3 жовтня 2026 р.`, `3 October 2026`): its tooltip. */
   releaseLong: (at: number) => string;
+  /** A release day read as UTC, the day and the month in full, no year (`8 грудня`, `December 8`): the update window's facts. */
+  releaseDay: (at: number) => string;
   /** Sorts names the language's way. */
   collator: Intl.Collator;
 }
 
-/** The short and the long release-day formats of `locale`, both read as UTC. */
-function releaseFormats(locale: string): [Intl.DateTimeFormat, Intl.DateTimeFormat] {
-  return [
-    new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }),
-    new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }),
-  ];
+/** The short, the long and the day-and-month release-day formatters of `locale`, all reading the day as UTC. */
+function releaseFormats(
+  locale: string,
+): Pick<Format, 'releaseShort' | 'releaseLong' | 'releaseDay'> {
+  const short = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const long = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return {
+    // Ukrainian's year carries «р.», which takes the room of a column: «3 жовт. 2026»
+    releaseShort: (at) => short.format(at).replace(/\s*р\.$/, ''),
+    releaseLong: (at) => long.format(at),
+    releaseDay: (at) => day.format(at),
+  };
 }
 
 /** The formatters of `locale` (a BCP 47 tag: the language's base, or the device's own tag of that base). */
@@ -94,7 +103,6 @@ export function makeFormat(locale: string): Format {
     minute: '2-digit',
     hour12: false,
   });
-  const [releaseShortOf, releaseLongOf] = releaseFormats(locale);
   const listOf = new Intl.ListFormat(locale, { type: 'conjunction', style: 'long' });
 
   const seconds = (value: number): string => `${whole.format(Math.round(value))}${UNIT.s}`;
@@ -144,9 +152,7 @@ export function makeFormat(locale: string): Format {
     dayClock: (at) => `${day(at)}, ${clock(at)}`,
     shortDayClock: (at) => shortDayClockOf.format(at),
     list: (items) => listOf.format(items),
-    // Ukrainian's year carries «р.», which takes the room of a column: «3 жовт. 2026»
-    releaseShort: (at) => releaseShortOf.format(at).replace(/\s*р\.$/, ''),
-    releaseLong: (at) => releaseLongOf.format(at),
+    ...releaseFormats(locale),
     collator: new Intl.Collator(locale),
   };
 }

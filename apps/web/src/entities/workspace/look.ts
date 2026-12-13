@@ -167,6 +167,7 @@ const ICON_DRAWS: Readonly<Record<OwnWorkspaceIcon, IconName>> = {
   'prompt-replace': 'prompt-replace',
   'prompt-update': 'prompt-update',
   'params-apply': 'params-apply',
+  detach: 'detach',
   'ratio-16-9': 'ratio-16-9',
   'ratio-4-3': 'ratio-4-3',
   upscale: 'workspace-upscale',

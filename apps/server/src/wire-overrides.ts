@@ -30,6 +30,7 @@ export const wireOverrides = (
   | 'memory'
   | 'processes'
   | 'timers'
+  | 'now'
   | 'loras'
   | 'revealer'
   | 'folderOpener'
@@ -57,6 +58,7 @@ export const wireOverrides = (
   memory: options.memory,
   processes: options.processes,
   timers: options.timers,
+  now: options.now,
   loras: options.loras,
   revealer: options.revealer,
   folderOpener: options.folderOpener,

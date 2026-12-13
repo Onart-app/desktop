@@ -24,7 +24,7 @@ import type {
 } from '@onart/contracts';
 
 /** The answer of `threads.get`. */
-const ThreadFeedSchema = z.object({ thread: ThreadSchema, turns: z.array(TurnSchema) });
+export const ThreadFeedSchema = z.object({ thread: ThreadSchema, turns: z.array(TurnSchema) });
 
 /** The size of a request's aspect as the options that give it: a ratio `--aspect`, or an exact `--width` / `--height`. */
 const aspectFlags = (aspect: StoredGenerationRequest['aspect']): RunFlags =>

@@ -38,6 +38,7 @@ export const SHIPPED_MIGRATIONS: readonly string[] = [
   '033-helper-origins-folder',
   '034-author-user',
   '035-spend-kind',
+  '036-model-origins',
 ];
 
 /** The shipped migrations from `first` on (itself included): what a database that has everything before it applies on opening. */

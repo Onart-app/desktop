@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PRODUCT_NAME } from '@onart/contracts';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 
 import {
   notesDoc,
@@ -10,7 +10,6 @@ import {
   useUpdateAct,
   useUpdateCheck,
   useUpdateInstalling,
-  useUpdateRowAsk,
   useUpdateStatus,
 } from '../../entities/update/index.ts';
 import { useSettingsNav } from '../../features/settings-nav/index.ts';
@@ -33,7 +32,7 @@ import { actLine } from './act-line.ts';
  * «Подяки» (opens that section, as its row of the list does) and the one act, on the PC only: «Перевірити» while nothing newer stands, the white «Оновити» while a newer version stands (another device sees the facts and no act). While a newer version
  * stands its notes stand under the row, inside the block. A press starts the studio's act, and the line follows it: what it waits for, the download's percent, the check of the installer, the copies, the hand-over to the installer, or why it failed
  * before anything was changed; «Скасувати» ends it until the studio is stopped. An unreachable repository is a line, never a toast. The studio checks by itself at start and every 24 hours and tells the state in `update.status` events. The releases
- * are public: nothing here asks for a key. The top bar's «Оновити» opens the section and this block scrolls into view. The block is a free block of the section's `c-page`. Test ids: `settings-update`, `update-line`, `update-check`, `update-install`, `update-cancel`, `update-credits`, `update-notes`.
+ * are public: nothing here asks for a key. The block is a free block of the section's `c-page`. Test ids: `settings-update`, `update-line`, `update-check`, `update-install`, `update-cancel`, `update-credits`, `update-notes`.
  */
 const status = useUpdateStatus();
 const check = useUpdateCheck();
@@ -119,25 +118,11 @@ async function runAct(call: () => Promise<void>): Promise<void> {
     // the studio did not answer, or refused: the block keeps the state the status events tell
   }
 }
-
-// the top bar's update button asks for this block: once it is drawn it scrolls into view (the section's rows are longer than the window)
-const rowAsk = useUpdateRowAsk();
-const block = ref<{ $el: HTMLElement } | null>(null);
-watch(
-  [block, () => rowAsk.pending],
-  ([drawn, asked]) => {
-    if (drawn !== null && asked) {
-      rowAsk.take();
-      drawn.$el.scrollIntoView({ block: 'start' });
-    }
-  },
-  { flush: 'post', immediate: true },
-);
 </script>
 
 <template>
   <c-settings-gate :pending="status.isPending.value" :failed="false">
-    <c-top-block v-if="view" ref="block" data-testid="settings-update">
+    <c-top-block v-if="view" data-testid="settings-update">
       <c-engine-row engine="onart" :name="PRODUCT_NAME" :version="`v${running}`" wrap>
         <template #logo><c-onart-mark variant="o" size="logo" /></template>
         <template #sub>

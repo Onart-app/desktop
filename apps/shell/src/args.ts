@@ -9,7 +9,7 @@
 import { isAbsolute, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { keepsOffSystemDrive } from '@onart/contracts/light';
+import { checkDataDir as checkDataFolder } from '@onart/contracts/light';
 
 import { AGENT_OPTIONS, readAgentArgs, shown } from './instance-args.ts';
 
@@ -37,41 +37,17 @@ export interface BuildKind {
   readonly packaged: boolean;
 }
 
-/** Why the resolved `dir` may not hold the data, or undefined. */
-const dataDirProblem = (dir: string, label: string, build: BuildKind): string | undefined => {
-  const plain = dir.replace(/^\\\\[?.]\\/, '');
-  if (plain.startsWith('\\\\') || /^unc\\/i.test(plain))
-    return `${label} ${dir} is a network path: use a local drive`;
-  return keepsOffSystemDrive(build) && /^c:/i.test(plain)
-    ? `${label} ${dir} is on C:: nothing of ours goes there`
-    : undefined;
-};
-
-/** The resolved absolute path of `dir` (`label` names where it came from), or why it is missing or relative. */
-const absoluteDir = (dir: unknown, label: string): string | { readonly error: string } => {
-  if (typeof dir !== 'string' || dir.trim() === '') return { error: `${label} <dir> is required` };
-  return isAbsolute(dir)
-    ? resolve(dir)
-    : { error: `${label} must be an absolute path, got ${dir}` };
-};
-
 /**
- * A folder for the app's data as the shell accepts it, from `--data-dir` or from the pointer file
- * (`label` is `--data-dir` or the pointer's name): absolute, local, and (in a build that guards the system drive:
- * every build but an installed app, so a PC with one drive works) not on C:, or why not. The check
- * runs on the resolved path. A data dir inside the install folder is allowed (that is the
- * default); the uninstaller deletes only the names it installed, so the gallery is safe there.
+ * A folder for the app's data as the shell accepts it from `--data-dir` (`label` names where it came from): the shared rules
+ * (`checkDataDir` of the contract, which the pointer file is held to as well), on the path as this process resolves it, so a
+ * rooted `\data` is taken on the current drive.
  */
 export const checkDataDir = (
   dir: unknown,
   label = '--data-dir',
   build: BuildKind = { packaged: false },
-): string | { readonly error: string } => {
-  const resolved = absoluteDir(dir, label);
-  if (typeof resolved !== 'string') return resolved;
-  const problem = dataDirProblem(resolved, label, build);
-  return problem === undefined ? resolved : { error: problem };
-};
+): string | { readonly error: string } =>
+  checkDataFolder(typeof dir === 'string' && isAbsolute(dir) ? resolve(dir) : dir, label, build);
 
 /** `raw` as a whole number, or 0 when it is not made of digits only. */
 const wholeNumber = (raw: unknown): number =>

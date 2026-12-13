@@ -7,6 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import { ModelDownloadEventSchema } from '@onart/contracts';
 import { makeAdapterRegistry } from '@onart/core';
@@ -291,6 +292,20 @@ export const tree = (root: string): string[] =>
         ),
     )
     .sort();
+
+/** The rows of the studio's record of downloaded model files (`model_origins`), read from its database beside the running studio. */
+export const originsOf = (): { sha256: string; path: string; bytes: number }[] => {
+  const db = new DatabaseSync(join(world.dataDir, 'studio.db'), { readOnly: true });
+  try {
+    return db.prepare('SELECT sha256, path, bytes FROM model_origins ORDER BY path').all() as {
+      sha256: string;
+      path: string;
+      bytes: number;
+    }[];
+  } finally {
+    db.close();
+  }
+};
 
 /** The states a file went through in the events, in order. */
 export const stateOf = (events: ModelDownloadEvent[], name: string): string[] =>

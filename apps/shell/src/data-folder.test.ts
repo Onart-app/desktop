@@ -2,9 +2,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { INSTALL_FOLDERS_FILE } from '@onart/contracts/light';
-
 import {
+  INSTALL_FOLDERS_FILE,
   POINTER_FILE,
   STUDIO_DATABASE,
   defaultRoot,
@@ -12,9 +11,11 @@ import {
   pointerFile,
   pointerText,
   readPointer,
-  resolveDataFolder,
   rootDataDir,
-} from './data-folder.ts';
+} from '@onart/contracts/light';
+import { DATA_FOLDER_LAYOUTS } from '@onart/contracts/testing';
+
+import { resolveDataFolder } from './data-folder.ts';
 import { FAKE_HOME, fakeFiles } from './testing/fakes-folder.ts';
 
 const INSTALL = join('E:\\', 'Onart');
@@ -242,6 +243,19 @@ describe('resolveDataFolder: a pointer that cannot start the studio', () => {
     expect(
       resolveDataFolder({ explicit: undefined, install: INSTALL, look: files.look }),
     ).toMatchObject({ kind: 'ready', dataDir: ELSEWHERE });
+  });
+});
+
+describe('resolveDataFolder: the layouts the CLI reads too', () => {
+  it('picks, for each layout of the shared table, the folder the table names', () => {
+    for (const layout of DATA_FOLDER_LAYOUTS) {
+      const files = fakeFiles();
+      for (const [file, text] of Object.entries(layout.files)) files.texts.set(file, text);
+      for (const folder of layout.folders) files.folders.add(folder);
+      const look = { ...files.look, home: layout.home };
+      const found = resolveDataFolder({ explicit: undefined, install: layout.install, look });
+      expect(found, layout.name).toMatchObject(layout.expect);
+    }
   });
 });
 

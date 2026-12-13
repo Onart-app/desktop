@@ -56,6 +56,8 @@ export interface Tracked {
   cpuAllowed: boolean;
   /** With `cpuAllowed`: its key while the video card computes it, under which its fixed place is kept. */
   gpuKey: MemoryPartKey | undefined;
+  /** A helper's companion file (a file its row needs beside its primary one): the key of the helper's primary part, whose row it counts in. */
+  partOf: MemoryPartKey | undefined;
   chosen: boolean;
   /** Which «Автоматично» switch governs the part: set where the part is built (its role's, or a procedure's own), read by every reader of the switch. */
   loadType: LoadType;

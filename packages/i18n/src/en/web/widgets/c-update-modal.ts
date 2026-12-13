@@ -5,4 +5,14 @@ import type { Words } from '../../../words.ts';
 export const cUpdateModal = {
   title: 'Update available',
   later: 'Later',
+  published: (day: string): string => `out ${day}`,
+  act: {
+    preparing: 'Starting the update',
+    waiting: (holds: string): string => `Waiting for this to finish: ${holds}`,
+    downloading: 'Downloading the installer',
+    verifying: 'Checking the installer',
+    keeping: (running: string): string => `Keeping ${running} so you can go back`,
+    copying: 'Saving copies of the database and settings',
+    stopping: 'Installing: the app closes and opens again by itself',
+  },
 } satisfies Words<typeof ukSibling>;

@@ -172,6 +172,8 @@ const ANY_HOST_FRAME_PROCEDURES = [
   'frames.move',
   // A copy of a frame in its own project: ids in, frames out, no path.
   'frames.duplicate',
+  // A version released into a card of its own: an id in, a frame out, no path.
+  'frames.detach',
   // A cut of a frame beside it: an id and a rectangle in, a frame out, no path.
   'frames.crop',
   // A place in the gallery's order: ids only, no path.

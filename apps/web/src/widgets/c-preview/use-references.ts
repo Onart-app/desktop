@@ -53,7 +53,9 @@ export function useReferences(frame: Ref<Frame>): ComputedRef<StackedReferences 
   const card = useCardVersions(frame);
   const generated = computed(() => {
     const open = frame.value;
-    return isGeneratedFrame(open) && (open.refs.length > 0 || isMaskedFrame(open))
+    // a start image counts too: one of another project is an asset the sidecar's hashes cannot name
+    return isGeneratedFrame(open) &&
+      (open.refs.length > 0 || open.init !== undefined || isMaskedFrame(open))
       ? open
       : undefined;
   });
@@ -74,6 +76,19 @@ export function useReferences(frame: Ref<Frame>): ComputedRef<StackedReferences 
       open === undefined || turns === undefined ? undefined : requestOfTurn(turns, open)?.mask,
     );
     return asset.success ? madeMaskUrl(asset.data) : undefined;
+  });
+  /**
+   * The base of a frame that names no parent, when the request's start image is an imported picture: a frame of another project (or
+   * workspace) follows into the request's project as an asset, so the stored request names that asset and the frame has no parent to draw.
+   */
+  const baseAsset = computed(() => {
+    const open = generated.value;
+    const turns = thread.data.value?.turns;
+    if (open === undefined || turns === undefined || open.parentId !== null) {
+      return undefined;
+    }
+    const asset = AssetIdSchema.safeParse(requestOfTurn(turns, open)?.init);
+    return asset.success ? asset.data : undefined;
   });
   /** The request's reference ids, once known (null while the row waits for the thread). */
   const refs = computed<string[] | null>(() => {
@@ -111,12 +126,17 @@ export function useReferences(frame: Ref<Frame>): ComputedRef<StackedReferences 
     const view = referencesView(refs.value, frame.value.parentId, name, {
       gone: out,
       baseMakesMain,
+      baseAsset: baseAsset.value,
     });
     return view === null
       ? null
       : {
           ...view,
-          mask: isMaskedFrame(frame.value) && parentId !== null ? { src: maskSrc.value } : null,
+          // the area is drawn over the base, whether the base is a frame or an imported picture
+          mask:
+            isMaskedFrame(frame.value) && view.circles.some((circle) => circle.parent)
+              ? { src: maskSrc.value }
+              : null,
         };
   });
 }

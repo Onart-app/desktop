@@ -2,15 +2,16 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { defaultRoot, pointerFile, pointerText, rootDataDir } from '@onart/contracts/light';
+
 import { handleDataFolderProblem, problemBoxPage } from './data-folder-box.ts';
-import { defaultRoot, pointerFile, pointerText, rootDataDir } from './data-folder.ts';
 import { actionUrl } from './shell-page.ts';
 import { fakeShell } from './testing/fakes.ts';
 import { FAKE_HOME } from './testing/fakes-folder.ts';
 import { settle } from './testing/fakes-tray.ts';
 
-import type { DataFolderProblem } from './data-folder.ts';
 import type { PageAction } from './shell-page.ts';
+import type { DataFolderProblem } from '@onart/contracts/light';
 
 const INSTALL = join('E:\\', 'Onart');
 const PLACE = { install: INSTALL, home: FAKE_HOME, bootDir: join(INSTALL, 'resources', 'boot') };

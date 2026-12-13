@@ -201,6 +201,7 @@ export const workspace = {
       palette: 'Палітра',
       'panel-left': 'Ліва панель',
       'params-apply': 'Копія з повзунками',
+      detach: 'Два окремі квадрати',
       pause: common.pause,
       'pencil-line': 'Олівець',
       'picture-frame': 'Картина в рамі',

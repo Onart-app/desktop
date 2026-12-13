@@ -21,7 +21,7 @@ export interface CardFollowSource {
  * The open card's history in the viewer: the viewer follows the card's main, Shift+← / → move the main along its live versions and a
  * version of the history is pressed. A main that changes while the viewer is open (a version was pressed or stepped to, an edit
  * finished and took main, a version the open one replaced was deleted) is followed, so the picture, the prompt and the parameters
- * are the main's. Not on the first answer, nor when the viewer steps to another card, nor in a comparison or the trash.
+ * are the main's. Not on the first answer, nor when the viewer steps to another card or the open frame left this one, nor in a comparison or the trash.
  */
 export function useCardFollow({ card, frameId, still, open }: CardFollowSource) {
   watch(
@@ -35,6 +35,8 @@ export function useCardFollow({ card, frameId, still, open }: CardFollowSource) 
         mainId !== beforeMain &&
         mainId !== frameId() &&
         frameId() !== null &&
+        // a frame that left the card («Відокремити») is no row of it any more: the viewer stays on it
+        card.items.value.some((row) => row.id === frameId()) &&
         !still()
       ) {
         open(mainId);

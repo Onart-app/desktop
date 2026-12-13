@@ -1,11 +1,11 @@
 ---
 name: onart
-description: Generate, edit, upscale and cut out images with Onart, the user's local image studio, and read their likes and comments on frames. Use when a task needs a picture made or changed, a variant, a 2048 upscale or a cutout. Never run ComfyUI or another image model yourself.
+description: Generate, edit, upscale and cut out images with Onart, the user's image studio, and read their likes and comments on frames. Use when a task needs a picture made or changed, an upscale or a cutout. Never run ComfyUI or another image model yourself.
 ---
 
 # Onart — the user's image studio, from any project
 
-Onart is the user's local app: it owns the GPU and models, queues every job, keeps each frame's prompt and seed.
+Onart is the user's local app: it owns the GPU and models and queues every job.
 
 `onart` alone says what the app does and its state; `onart <word> --help` goes deeper.
 
@@ -36,7 +36,8 @@ Onart is the user's local app: it owns the GPU and models, queues every job, kee
    `onart prompt write "<brief>" --image base=<frm_…>`: the helper sees it.
 4. `onart pp 2048|cutout|restore|whiten <frm_…> --wait` makes a child frame.
    `onart frames crop <frm_…> --rect l,t,w,h`: a cut; past the edges a job draws the margin.
-5. Their word on frames: `onart picks --project <slug>` (likes, dislikes, comments; skip a disliked frame), `onart wait-picks --since <lastSeq>`, and `onart post --project <slug> --message-file note.txt --frame <frm_…>` to answer. Search: `frames list --query`.
+   `onart frames detach <frm_…>`: a version becomes an image of its own.
+5. Their word on frames: `onart picks --project <slug>` (likes, dislikes, comments), `onart wait-picks --since <lastSeq>`, and `onart post --project <slug> --message-file note.txt --frame <frm_…>` to answer. Search: `frames list --query`.
 6. Else: `onart board`, `onart window` (what is on screen: `show`, `fill`, `undo`, `open`), `onart settings`.
    Models: `onart hardware`, then `onart models install <id> --wait` (`hf-…`: a catalog repo). LoRAs: `onart loras hub [--provider civitai]`,
    `loras install <repo> [file]` (`civitai/<id>`: its key is the user's); `run --lora-recommended` applies its settings.

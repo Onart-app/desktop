@@ -355,10 +355,12 @@ export function applyRecipes(
     source,
     path === undefined ? undefined : { path, texts: options.texts ?? [] },
   );
-  if (job.detail !== undefined && path !== undefined) {
-    addDetail(run, job.detail, path, options.texts);
-  }
+  // the pictures go in first: a detail area's own conditioning is a copy of the encoder and keeps the references
   fillRefs(run, base);
+  if (job.detail !== undefined && path !== undefined) {
+    // the area edit's base takes the encoder's first picture slot
+    addDetail(run, job.detail, path, { texts: options.texts, from: Number(base !== undefined) });
+  }
   if (source !== 'empty') {
     const keep = reachableFrom(graph, anchors.picture.node);
     for (const { node } of options.pictures ?? []) {

@@ -25,6 +25,7 @@ import type {
   LayoutBox,
   ModelInfo,
   ModelLimits,
+  ModelModeInfo,
   StoredGenerationRequest,
 } from '@onart/contracts';
 
@@ -107,18 +108,33 @@ export interface FrameParams {
   modelFound: boolean;
 }
 
-/** Whether the request repainted an area: it had an init image and a mask (mode names are open). */
-const isMaskedRequest = (request: StoredGenerationRequest): boolean =>
-  request.init !== undefined && request.mask !== undefined;
+/**
+ * Whether the request repainted an area: it had an init image and a mask, in a mode that takes a mask (mode names are open; a mode
+ * the model does not list counts as one that does, as `isMaskedFrame` has it). A detail pass has them too, in a mode that takes none:
+ * its mask only carries the detail areas, so it is no painted area and never comes back as one.
+ */
+const isMaskedRequest = (
+  request: StoredGenerationRequest,
+  modes: readonly ModelModeInfo[] | undefined,
+): boolean =>
+  request.init !== undefined &&
+  request.mask !== undefined &&
+  modes?.find((mode) => mode.name === request.mode)?.inputs.mask !== false;
 
 /**
  * The references of a stored request in order: a frame of the gallery or an imported file each. A request that grew from a picture names
  * it as `init` (the base of an area, or a start image `takesInit` says the model takes), so it stands first and the references follow
  * it, as the panel holds them.
  */
-function refsOf(request: StoredGenerationRequest, takesInit: boolean): DraftRef[] {
+function refsOf(
+  request: StoredGenerationRequest,
+  takesInit: boolean,
+  modes: readonly ModelModeInfo[] | undefined,
+): DraftRef[] {
   const base =
-    (isMaskedRequest(request) || takesInit) && request.init !== undefined ? [request.init] : [];
+    (isMaskedRequest(request, modes) || takesInit) && request.init !== undefined
+      ? [request.init]
+      : [];
   return draftRefsOf([...base, ...(request.refs ?? [])]);
 }
 
@@ -223,9 +239,13 @@ export function appliedText(bent = false): string {
 }
 
 /** The painted area of an inpainting request (an uploaded mask file) with the base's size, which the frame has; null for any other request. */
-function maskOf(request: StoredGenerationRequest, frame: GeneratedFrame): MaskRef | null {
+function maskOf(
+  request: StoredGenerationRequest,
+  frame: GeneratedFrame,
+  modes: readonly ModelModeInfo[] | undefined,
+): MaskRef | null {
   const id = AssetIdSchema.safeParse(request.mask);
-  return isMaskedRequest(request) && id.success
+  return isMaskedRequest(request, modes) && id.success
     ? { id: id.data, width: frame.width, height: frame.height }
     : null;
 }
@@ -240,12 +260,13 @@ function picturesOf(
   request: StoredGenerationRequest,
   info: ModelInfo | undefined,
 ): Partial<DraftParams> {
-  const takesInit = info !== undefined && initModeOf(info.modes) !== undefined;
-  const refs = refsOf(request, takesInit);
-  const mask = maskOf(request, frame);
+  const modes = info?.modes;
+  const takesInit = modes !== undefined && initModeOf(modes) !== undefined;
+  const refs = refsOf(request, takesInit, modes);
+  const mask = maskOf(request, frame, modes);
   const start = takesInit && request.init !== undefined && mask === null;
   const base =
-    refs.length > 0 && (modeEditedFromBase(request.mode, info?.modes) || mask !== null || start);
+    refs.length > 0 && (modeEditedFromBase(request.mode, modes) || mask !== null || start);
   return {
     refs,
     base,

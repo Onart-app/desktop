@@ -27,6 +27,8 @@ export interface RoomPart {
   readonly sizeMb: number;
   readonly inUse: boolean;
   readonly placement: MemoryPlacement | null;
+  /** The part computes on the CPU (a text encoder set to the processor): the engine never puts it on the card for a frame. */
+  readonly onCpu?: boolean;
 }
 
 /**
@@ -330,12 +332,14 @@ const llmRoom = (needMb: number, device: 'gpu' | 'cpu', snap: RoomSnapshot): Roo
 };
 
 /**
- * The job's own VRAM that steps aside for its largest part: the engine runs one stage at a time (encoder, then diffusion,
- * then VAE) and moves the parts of the other stages to RAM itself, so only the largest of the job's parts stays.
+ * The job's own VRAM that steps aside for its largest part (`loadingOf`): the engine runs one stage at a time (encoder, then
+ * diffusion, then VAE) and moves the parts of the other stages to RAM itself, so only the largest of the job's parts stays — the
+ * one still to load among them, whose stage the others make room for.
  */
 const ownStepAside = (snap: RoomSnapshot): number => {
+  const loading = loadingOf(snap);
   const own = snap.ours.filter((part) => part.inUse).map((part) => part.vramMb);
-  return own.length === 0 ? 0 : sum(own) - Math.max(...own);
+  return loading === undefined ? 0 : sum(own) - loading.part.vramMb;
 };
 
 /**
@@ -373,11 +377,14 @@ const gateRoom = (floorMb: number, workMb: number, snap: RoomSnapshot): RoomVerd
   };
 };
 
-/** The job's largest part and the part of it that is not on the card yet: the load the engine makes when the frame starts. */
+/**
+ * The job's largest part on the card's side and the part of it that is not on the card yet: the load the engine makes when the
+ * frame starts. A part that computes on the CPU is never that load, however large: it stays in RAM through its stage.
+ */
 const loadingOf = (
   snap: RoomSnapshot,
 ): { readonly part: RoomPart; readonly missingMb: number } | undefined => {
-  const own = snap.ours.filter((part) => part.inUse);
+  const own = snap.ours.filter((part) => part.inUse && part.onCpu !== true);
   const part = own.reduce<RoomPart | undefined>(
     (largest, one) => (largest === undefined || one.sizeMb > largest.sizeMb ? one : largest),
     undefined,

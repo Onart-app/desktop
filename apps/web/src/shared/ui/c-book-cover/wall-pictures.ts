@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue';
 
-import { WALLS, wallUrl } from '../../../../shared/assets/index.ts';
+import { WALLS, wallUrl } from '../../assets/index.ts';
 
 import type { Ref } from 'vue';
 

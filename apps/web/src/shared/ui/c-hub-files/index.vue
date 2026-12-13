@@ -255,6 +255,7 @@ const keep = (key: string) => (el: unknown) => {
         <c-hub-action
           v-if="!plainEnd(row)"
           class="c-hub-files__act"
+          :class="{ 'c-hub-files__act_cells': picker && row.action !== 'cancel' }"
           :test-prefix="`${testPrefix}-file`"
           :action="row.action"
           :label="row.label"
@@ -396,6 +397,9 @@ const keep = (key: string) => (el: unknown) => {
         margin-inline-start: space(2)
         opacity: 1
         pointer-events: auto
+      // in a choice's grid the icon takes the slot's column whole, so it keeps no gap of its own
+      .c-hub-files__act_cells :deep(.c-hub-action__get)
+        margin-inline-start: 0
 
 .c-hub-files__word
   +text(label, 2)
@@ -441,7 +445,7 @@ const keep = (key: string) => (el: unknown) => {
 // one stands on the surface lifted once, a pickable one lifts under the pointer
 .c-hub-files_picker
   display: grid
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto
+  +hub-picker-columns
   padding-inline: space(2)
 
 .c-hub-files_picker .c-hub-files__file
@@ -540,11 +544,28 @@ const keep = (key: string) => (el: unknown) => {
   grid-row: 1
   justify-self: end
 
-// the download button takes the size column and the slot's together
+// the act takes the size column and the slot's together (a running word with its ×, one filled button, stands at the end of both)
 .c-hub-files_picker .c-hub-files__act
   grid-column: 5 / 7
   grid-row: 1
   justify-self: end
+
+// a file not yet here rests as its size, which stands in the size column like the size of a file that is here; the install icon slides into the slot's column
+// under the pointer or the focus (always there on touch), so the sizes never move and the slot keeps the width of one button
+.c-hub-files_picker .c-hub-files__act_cells
+  display: grid
+  grid-template-columns: subgrid
+  justify-self: stretch
+  gap: 0
+  padding-inline: 0
+  :deep(.c-hub-action__caption)
+    grid-column: 1
+    justify-self: end
+    margin-inline-end: space(2)
+  :deep(.c-hub-action__get)
+    grid-column: 2
+    justify-self: end
+    margin-inline-start: 0
 
 // a narrow section (a phone): still one line, the name gives way; the controls of a diffusion row take a line of their own under it
 +container-below(panel, panel-narrow)

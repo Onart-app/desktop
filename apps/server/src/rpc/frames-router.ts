@@ -12,6 +12,7 @@ import type {
   ListFrames,
   ListVersions,
   DuplicateFrames,
+  makeFrameActions,
   MoveFrames,
   ArrangeFrames,
   OrderFrames,
@@ -69,6 +70,8 @@ export interface FrameRoutes {
   commentFrame: CommentFrame;
   /** `frames.setMain`: a version becomes its card's main, open to a phone guest. */
   setMainFrame: SetMainFrame;
+  /** `frames.detach`: a version leaves its card as an image of its own, open to a phone guest. */
+  detachFrame: ReturnType<typeof makeFrameActions>['detachFrame'];
 }
 
 /**
@@ -95,6 +98,9 @@ export const frameRouter = (os: Implementer, deps: FrameRoutes) => ({
     areas: os.frames.areas.handler(({ input }) => deps.listAreaPictures(input)),
     setMain: os.frames.setMain.handler(({ input, context }) =>
       deps.setMainFrame(authored(input, context)),
+    ),
+    detach: os.frames.detach.handler(({ input, context }) =>
+      deps.detachFrame(authored(input, context)),
     ),
     import: os.frames.import.handler(async ({ input, context }) =>
       deps.importFrames({

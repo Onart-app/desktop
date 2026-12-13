@@ -11,6 +11,7 @@ afterEach(stopFakeStudio);
 const SIGNING: readonly (readonly [command: string, route: string])[] = [
   ['project delete demo', '/rpc/projects/delete'],
   [`frames main ${FRAME.id}`, '/rpc/frames/setMain'],
+  [`frames detach ${FRAME.id}`, '/rpc/frames/detach'],
   [`frames vote ${FRAME.id} like`, '/rpc/frames/vote'],
   [`frames comment ${FRAME.id} hello`, '/rpc/frames/comment'],
   [`frames trash ${FRAME.id}`, '/rpc/frames/trash'],

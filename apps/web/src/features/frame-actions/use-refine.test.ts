@@ -6,6 +6,7 @@ import { shortcutKeys } from '../../shared/lib/index.ts';
 import { fakeFrame, makeFakeGallery } from '../../testing/fake-gallery.ts';
 import { fakeImported } from '../../testing/fake-import.ts';
 import { refusal } from '../../testing/fake-refusal.ts';
+import { modelInfoFixture } from '../../testing/fixtures.ts';
 import { mountHooks } from '../../testing/hook-app.ts';
 import { useRefine } from './use-refine.ts';
 
@@ -169,6 +170,133 @@ describe('useRefine', () => {
     await refine(generated.id);
 
     expect(toasts.map((toast) => toast.text)).toEqual([w().web.features.frameActions.refineFailed]);
+  });
+
+  describe('a frame made with references', () => {
+    const REFS = ['frm_0000000071', 'ast_0000000072'];
+
+    /** A gallery whose model has an image-to-image mode that takes `max` references, and a frame made with `REFS` as its turn stored them. */
+    function withRefs(max: number | null, trashed: string[] = [], masked = false) {
+      const { gallery, generated } = build();
+      const [info] = gallery.models;
+      if (info === undefined) {
+        throw new Error('the fake gallery has a model');
+      }
+      const inpaint = modelInfoFixture(undefined, true).modes.filter(
+        (mode) => masked && mode.name === 'inpaint',
+      );
+      gallery.models = [
+        {
+          ...info,
+          modes: [
+            ...info.modes.map((mode) =>
+              mode.name === 'img2img'
+                ? {
+                    ...mode,
+                    inputs: { ...mode.inputs, refs: max === null ? null : { min: 0, max } },
+                  }
+                : mode,
+            ),
+            ...inpaint,
+          ],
+        },
+      ];
+      const made = { ...generated, refs: REFS.map(() => 'e'.repeat(64)) };
+      gallery.frames = [
+        made,
+        ...trashed.map((id) => fakeFrame({ id, status: 'trashed' as const })),
+        ...REFS.filter((id) => id.startsWith('frm') && !trashed.includes(id)).map((id) =>
+          fakeFrame({ id }),
+        ),
+      ];
+      const { client } = gallery.studio;
+      const turns = [
+        { id: made.turnId, kind: 'generate', request: { ...made, refs: REFS, mode: 'img2img' } },
+      ];
+      const uploads: { projectId: string; file: File }[] = [];
+      const mounted = mountHooks(
+        {
+          ...client,
+          threads: { get: () => Promise.resolve({ thread: { id: made.threadId }, turns }) },
+          assets: {
+            ...client.assets,
+            upload: (input: { projectId: string; file: File }) => {
+              uploads.push(input);
+              return Promise.resolve({ id: 'ast_0000000099' });
+            },
+          },
+        } as unknown as StudioClient,
+        () => useRefine(),
+      );
+      opened.push(mounted);
+      return { gallery, made, uploads, refine: mounted.api };
+    }
+
+    it('runs in the mask mode over a mask of the whole frame when the image-to-image mode takes none', async () => {
+      const { gallery, made, uploads, refine } = withRefs(null, [], true);
+
+      expect(await refine(made.id)).toEqual({ kind: 'queued' });
+
+      expect(uploads).toHaveLength(1);
+      expect(uploads[0]?.projectId).toBe(made.projectId);
+      expect(gallery.calls.submit).toMatchObject([
+        {
+          mode: 'inpaint',
+          profile: 'detail',
+          init: made.id,
+          mask: 'ast_0000000099',
+          refs: REFS,
+          detail: {},
+          asVersion: true,
+        },
+      ]);
+      expect(toasts).toEqual([]);
+    });
+
+    it('uploads no mask when the image-to-image mode takes the references', async () => {
+      const { gallery, made, uploads, refine } = withRefs(3, [], true);
+
+      await refine(made.id);
+
+      expect(uploads).toEqual([]);
+      expect(gallery.calls.submit[0]).not.toHaveProperty('mask');
+    });
+
+    it('sends both references to the detail pass', async () => {
+      const { gallery, made, refine } = withRefs(3);
+
+      expect(await refine(made.id)).toEqual({ kind: 'queued' });
+
+      expect(gallery.calls.submit).toMatchObject([{ init: made.id, refs: REFS, asVersion: true }]);
+      expect(toasts).toEqual([]);
+    });
+
+    it('says once that a mode that takes none ran without them', async () => {
+      const { gallery, made, refine } = withRefs(null);
+
+      await refine(made.id);
+
+      expect(gallery.calls.submit[0]).not.toHaveProperty('refs');
+      expect(toasts.map((toast) => toast.text)).toEqual([w().common.refsNotTaken]);
+    });
+
+    it('sends no more than the mode takes, and says so', async () => {
+      const { gallery, made, refine } = withRefs(1);
+
+      await refine(made.id);
+
+      expect(gallery.calls.submit).toMatchObject([{ refs: [REFS[0]] }]);
+      expect(toasts.map((toast) => toast.text)).toEqual([w().common.refsFewer]);
+    });
+
+    it('leaves a reference that is in the trash out and says how many', async () => {
+      const { gallery, made, refine } = withRefs(3, ['frm_0000000071']);
+
+      await refine(made.id);
+
+      expect(gallery.calls.submit).toMatchObject([{ refs: ['ast_0000000072'] }]);
+      expect(toasts.map((toast) => toast.text)).toEqual([w().common.refsGone(1)]);
+    });
   });
 
   it('tells the user when the studio bent the request, as it does for a ratio past the model’s range (5000×100)', async () => {

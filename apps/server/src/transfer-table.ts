@@ -66,6 +66,7 @@ const TABLES: Readonly<Record<string, TableCarry>> = {
   lora_origins: { carry: 'pc', why: "where this PC's LoRA files came from" },
   llm_origins: { carry: 'pc', why: "where this PC's assistant models came from" },
   helper_origins: { carry: 'pc', why: "where this PC's helper models came from" },
+  model_origins: { carry: 'pc', why: "where this PC's model files came from" },
   presets: { carry: 'library', projectRowsInGallery: true },
   profiles: { carry: 'library' },
   lora_trigger_words: { carry: 'library' },

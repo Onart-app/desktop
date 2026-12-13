@@ -36,8 +36,6 @@
   "apps/web/src/widgets/c-projects-panel/c-workspace-head/index.vue": 1,
   "apps/web/src/widgets/c-projects-panel/index.vue": 2,
   "apps/web/src/widgets/c-settings-agent/c-agent-log/index.vue": 1,
-  "apps/web/src/widgets/c-settings-agent/c-agent-step/index.vue": 2,
-  "apps/web/src/widgets/c-settings-app/c-app-note/index.vue": 1,
   "apps/web/src/widgets/c-settings-folders/c-folder-result/index.vue": 1,
   "apps/web/src/widgets/c-settings-loras/c-lora-hub-words/index.vue": 3,
   "apps/web/src/widgets/c-settings-models/c-diffusion-files/index.vue": 1,

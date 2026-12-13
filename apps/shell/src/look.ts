@@ -6,11 +6,10 @@
  */
 import { dirname, join } from 'node:path';
 
-import { LookSchema } from '@onart/contracts/light';
+import { LookSchema, STUDIO_DATABASE } from '@onart/contracts/light';
 import { resolve } from '@onart/i18n';
 
 import { LOOK_CHANNEL } from './bridge.ts';
-import { STUDIO_DATABASE } from './data-folder.ts';
 import { errorText } from './shell-log.ts';
 import { setShellDark } from './shell-look.ts';
 import { setShellLanguage } from './speech.ts';

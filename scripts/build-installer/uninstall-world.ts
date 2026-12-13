@@ -128,10 +128,14 @@ const frameBody = (folder: string): string =>
     },
   });
 
-/** The models: a catalog image model, a downloaded LoRA, a language model of his own, a LoRA of his own; their records. */
-const putModels = (models: string, data: string, scripts: string) => {
+/**
+ * The models: an image model the studio downloaded, a copy of its bytes he placed himself, a downloaded LoRA, a language model of his
+ * own, a LoRA of his own; their records.
+ */
+const putModels = (models: string, data: string) => {
   const files = {
-    pinned: put(join(models, 'checkpoints', 'qwen.safetensors'), 'qwen-weights'),
+    checkpoint: put(join(models, 'checkpoints', 'qwen.safetensors'), 'qwen-weights'),
+    copied: put(join(models, 'checkpoints', 'qwen-copy.safetensors'), 'qwen-weights'),
     lora: put(join(models, 'loras', 'downloaded.safetensors'), 'lora-weights'),
     llm: put(join(models, 'llm', 'assistant.gguf'), 'llm-weights'),
     helper: put(join(models, 'upscale_models', 'up.pth'), 'helper-weights'),
@@ -141,7 +145,8 @@ const putModels = (models: string, data: string, scripts: string) => {
   };
   const records: Record<string, { sizeBytes: number; mtimeMs: number; sha256: string }> = {};
   for (const [key, text] of Object.entries({
-    pinned: 'qwen-weights',
+    checkpoint: 'qwen-weights',
+    copied: 'qwen-weights',
     lora: 'lora-weights',
     llm: 'llm-weights',
     helper: 'helper-weights',
@@ -158,7 +163,6 @@ const putModels = (models: string, data: string, scripts: string) => {
   }
   records[files.changed.toLowerCase()] = { sizeBytes: 1, mtimeMs: 1, sha256: sha('lora-weights2') };
   put(join(data, 'cache', 'models.json'), JSON.stringify({ version: 1, files: records }));
-  put(join(scripts, 'pinned-sha256.json'), JSON.stringify([sha('qwen-weights')]));
   const db = new DatabaseSync(join(data, 'studio.db'));
   db.exec(`
     CREATE TABLE projects (id TEXT, output_root TEXT);
@@ -166,6 +170,8 @@ const putModels = (models: string, data: string, scripts: string) => {
     CREATE TABLE lora_origins (sha256 TEXT);
     CREATE TABLE llm_origins (sha256 TEXT);
     CREATE TABLE helper_origins (sha256 TEXT, source TEXT);
+    CREATE TABLE model_origins (sha256 TEXT, path TEXT, bytes INTEGER);
+    INSERT INTO model_origins VALUES ('${sha('qwen-weights')}', 'checkpoints/qwen.safetensors', 12);
     INSERT INTO projects VALUES ('p1', '${join(data, 'projects', 'harbour').replaceAll("'", "''")}');
     INSERT INTO frames VALUES ('p1', 'frame', '${frameBody(join(data, 'projects', 'harbour')).replaceAll("'", "''")}');
     INSERT INTO lora_origins VALUES ('${sha('lora-weights')}'), ('${sha('lora-weights2')}');
@@ -189,13 +195,12 @@ export const world = (name: string, marked = true) => {
   const home = join(root, 'engine');
   const models = join(root, 'models');
   const gallery = join(data, 'projects');
-  const scripts = join(top, 'scripts');
   putInstall(install, root);
   putEngine(home);
   putData(data);
-  const files = putModels(models, data, scripts);
+  const files = putModels(models, data);
   if (marked) for (const folder of [gallery, home, models]) mark(folder);
-  return { top, install, root, data, home, models, gallery, scripts, files };
+  return { top, install, root, data, home, models, gallery, files };
 };
 
 /** The world's folders and files with their bytes: a picture of what lies there, to hold against what is left. */

@@ -4,7 +4,7 @@
  * other only by the files Onart's records name) and who else keeps it. Only `node:` and its own folder are imported.
  */
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import {
   absolute,
@@ -24,7 +24,7 @@ import {
   hashRecords,
   isMarked,
   knownHash,
-  pinnedHashes,
+  modelKey,
 } from './records.ts';
 
 import type { Weight } from './files.ts';
@@ -70,7 +70,6 @@ export type Weigher = (paths: readonly string[], skip: readonly string[]) => Wei
 export interface Seen {
   readonly places: Places;
   readonly origins: Origins;
-  readonly scriptDir: string;
   readonly engineSharers: readonly OtherCopy[];
   readonly modelUsers: readonly OtherCopy[];
   /** Weighs folders and files, leaving out the places of other rows; a removal weighs nothing. */
@@ -219,18 +218,24 @@ const enginesRow = (seen: Seen): Draft[] => {
   ];
 };
 
-/** Which downloaded file a recorded hash vouches for: the origin tables and the catalog's pins; false for a file of his. */
-const isOurs = (origins: Origins, pinned: ReadonlySet<string>, sha: string): boolean =>
-  origins.lora.has(sha) || origins.llm.has(sha) || origins.helper.has(sha) || pinned.has(sha);
+/**
+ * Whether Onart's records say it downloaded `file`: a language-model, LoRA or helper origin names its sha256, or an image-model
+ * record names its sha256 and its path under the models folder. A hash match proves the bytes and never who put them there, so
+ * a file of his that equals a catalog file is no one's but his.
+ */
+const isOurs = (origins: Origins, models: string, file: string, sha: string): boolean =>
+  origins.lora.has(sha) ||
+  origins.llm.has(sha) ||
+  origins.helper.has(sha) ||
+  origins.model.has(modelKey(sha, relative(models, file).replaceAll('\\', '/')));
 
-/** The downloads Onart's records vouch for: a file whose unchanged bytes the hash caches know and an origin table or pin names. */
-const downloaded = ({ places, origins, scriptDir }: Seen): string[] => {
+/** The downloads Onart's records vouch for: a file whose unchanged bytes the hash caches know and an origin record names. */
+const downloaded = ({ places, origins }: Seen): string[] => {
   if (!origins.known) return [];
   const records = hashRecords(places.dataDir);
-  const pinned = pinnedHashes(join(scriptDir, 'pinned-sha256.json'));
   return walk(places.modelsRoot).files.filter((file) => {
     const sha = knownHash(records, file);
-    return sha !== undefined && isOurs(origins, pinned, sha);
+    return sha !== undefined && isOurs(origins, places.modelsRoot, file, sha);
   });
 };
 

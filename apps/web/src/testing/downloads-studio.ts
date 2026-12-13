@@ -261,7 +261,8 @@ function withDownloads(studio: FakeStudio, files: ActiveDownload[] = []): Downlo
     update: {
       ...shell.update,
       cancel: recorded(cancels, 'update', () => ({})),
-      apply: recorded(queued, 'update', () => ({})),
+      // the studio answers a press with its whole status, which the app writes into its cache
+      apply: recorded(queued, 'update', () => (shell.update?.status as () => unknown)()),
     },
     // an engine that idles is stopped before its install is run again
     system: { ...shell.system, stopEngine: () => Promise.resolve({ stopped: [] }) },

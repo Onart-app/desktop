@@ -158,18 +158,22 @@ interface DetailSource {
   readonly path: SamplingPath;
   readonly current: ComfyLink;
   readonly texts: readonly TemplateSlot[];
+  /** The first picture slot of the encoder an area's own conditioning keeps: the slots before it hold the base of an area edit. */
+  readonly from: number;
 }
 
 /**
  * An area's own conditioning: a copy of every node on the way from the prompt's text slots to the sampler's path (the encoders, the
- * guidance, whatever reads their output on the way), numbered after the sampler's copy. The text lands in the copy's own slots, and an
- * encoder that takes pictures (the anchors' `refs`) keeps none of them: an edit model given the base or a blurred crop draws it back
- * instead of what the text says. Returns the copies by their originals' ids, for the sampler's copy to read.
+ * guidance, whatever reads their output on the way), numbered after the sampler's copy. The text lands in the copy's own slots. An
+ * encoder that takes pictures (the anchors' `refs`) keeps the pictures its slots hold from slot `from` on (the references, which a
+ * detail area redraws with as the frame's own conditioning does) and none before it: the base an area edit puts in the first slot would
+ * be drawn back instead of what the text says. Without `from` it keeps none (a remove pass has no picture of what it takes away).
+ * Returns the copies by their originals' ids, for the sampler's copy to read.
  * @throws {Error} when the graph has no slot for the text, or the text's encoder does not feed the sampler.
  */
 export function addAreaConditioning(
   run: Run,
-  at: { readonly first: number; readonly prompt: string },
+  at: { readonly first: number; readonly prompt: string; readonly from?: number },
   source: Pick<DetailSource, 'path' | 'texts'>,
 ): ReadonlyMap<string, string> {
   const [positive] = source.texts;
@@ -201,7 +205,7 @@ export function addAreaConditioning(
   const encoder = refs === undefined ? undefined : made.get(refs.node);
   if (refs !== undefined && encoder !== undefined) {
     const { inputs } = nodeOf(run, { node: encoder });
-    for (const slot of refs.slots) {
+    for (const slot of refs.slots.slice(0, at.from ?? refs.slots.length)) {
       Reflect.deleteProperty(inputs, slot);
     }
   }
@@ -306,7 +310,7 @@ function addDetailArea(
   const conditioning =
     box.prompt === undefined
       ? new Map<string, string>()
-      : addAreaConditioning(run, { first, prompt: box.prompt }, source);
+      : addAreaConditioning(run, { first, prompt: box.prompt, from: source.from }, source);
   const drawn = cloneSampling(run, source.path, {
     first: first + COPY_AT,
     latent: refFor(noised),
@@ -344,14 +348,17 @@ function addDetailArea(
  * The detail pass (node 320 loads the mask file, then 100 numbers an area from 400): each area of `detail.boxes` in turn,
  * on the result of the one before. It works on the edit's result when the mode repaints a masked area and the job has an edit or remove
  * pass, else on the start image alone (its alpha laid back as the area edit does), and it is the picture the output reads. `texts` are the template's prompt slots (the
- * positive's first, then the other inputs that carry the same text): a box with a `prompt` writes it into its own copy of them.
+ * positive's first, then the other inputs that carry the same text): a box with a `prompt` writes it into its own copy of them. The
+ * encoder's picture slots are filled before it runs, and `from` is the first of them a copy keeps (see `addAreaConditioning`); both
+ * are `prompts`.
  */
 export function addDetail(
   run: Run,
   detail: ResolvedDetail,
   path: SamplingPath,
-  texts: readonly TemplateSlot[] = [],
+  prompts: { readonly texts?: readonly TemplateSlot[] | undefined; readonly from?: number } = {},
 ): void {
+  const { texts = [], from = 0 } = prompts;
   const { init, mask } = run.job;
   if (init === undefined || mask === undefined) {
     throw new Error('detail areas need an init image and a mask');
@@ -374,7 +381,7 @@ export function addDetail(
         box,
         strength: box.strength ?? detail.strength,
       },
-      { file, path, current, texts },
+      { file, path, current, texts, from },
     );
   });
   nodeOf(run, run.anchors.picture).inputs[run.anchors.picture.input] = current;

@@ -83,6 +83,7 @@ const newTracked = (ctx: TableContext, spec: EnginePart): Tracked => ({
   rests: false,
   cpuAllowed: false,
   gpuKey: undefined,
+  partOf: undefined,
   chosen: false,
   loadType: partLoadType(spec),
   auto: autoOf(ctx, { loadType: partLoadType(spec) }),

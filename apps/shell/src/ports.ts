@@ -15,6 +15,7 @@ import type {
   SystemStatus,
   UpdateWait,
 } from '@onart/contracts';
+import type { DataFolderReadPort } from '@onart/contracts/light';
 
 /** The four folders Electron writes to; `app.setPath` moves each under the data dir. */
 export type ShellPathName = 'userData' | 'sessionData' | 'crashDumps' | 'logs';
@@ -377,15 +378,7 @@ export interface InstallerPort {
  * after an `await` is too late, and Electron writes `%APPDATA%\<name>`). The real binding is
  * `data-folder-files.ts` `nodeDataFolderLook`; tests use the fake's `look`.
  */
-export interface DataFolderLookPort {
-  /** The user's home folder (`%USERPROFILE%`): where a fresh install puts its root, `<home>\Onart`. */
-  readonly home: string;
-  /** The text of `file`; undefined when it does not exist; throws on any other failure. */
-  readText(file: string): string | undefined;
-  /** Whether `path` is an existing folder; throws when it cannot be checked. */
-  isFolder(path: string): boolean;
-  /** Whether `path` is an existing file, whatever its size (it is never read); throws when it cannot be checked. */
-  isFile(path: string): boolean;
+export interface DataFolderLookPort extends DataFolderReadPort {
   /** Creates `path` and any missing parents; nothing happens when it exists. */
   makeFolder(path: string): void;
 }

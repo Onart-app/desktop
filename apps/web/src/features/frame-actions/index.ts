@@ -56,5 +56,6 @@ export { useFootDrops } from './use-foot-drops.ts';
 export { useRestoreFrames } from './api-actions.ts';
 export { usePlaceDialog } from './use-place-dialog.ts';
 export { useMovePick } from './use-move-pick.ts';
-export { useRemoveVersion } from './use-version.ts';
+export { useDetachVersion, useRemoveVersion } from './use-version.ts';
+export { useDuplicateFrames } from './use-duplicate.ts';
 export { useVersionsWith } from './use-versions-with.ts';

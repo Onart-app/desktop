@@ -1,9 +1,13 @@
+import { isUrlVariant, TEXT_ENCODER_ROLE } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { reasonOf } from '../../template-catalog/index.ts';
 import { BUDGET, detailOf, fakeFamily, readOf } from '../testing/hub.ts';
+import { modelFilesSummary } from '../domain/catalog-row.ts';
 import { hubModelId, modelFiles } from '../domain/hub-repo.ts';
+import { hubRow } from '../domain/hub-row.ts';
 import { viewHubRepo } from '../domain/hub-verdict.ts';
+import { fitDefaultVariants } from '../domain/variant-pick.ts';
 
 import type { FakeFile, FakeRepo } from '../testing/hub.ts';
 import type { MemoryBudget } from '../domain/catalog-row.ts';
@@ -44,6 +48,65 @@ describe('a repo whose file runs', () => {
     expect(view.main?.judgement?.family).toBe('flux');
     // the file, the encoder and the VAE of the family's entry: the set is bigger than the file
     expect(view.main?.setBytes).toBeGreaterThan(view.main?.file.bytes ?? Infinity);
+  });
+
+  it('says in its row the size the page totals: the chosen variant of each part, never the sum of every variant', () => {
+    const [flux, ...rest] = family.entries.filter((entry) => entry.manifest.id === 'flux');
+    const encoder = flux?.manifest.sources?.[TEXT_ENCODER_ROLE];
+    const standard = encoder?.variants
+      .filter(isUrlVariant)
+      .find((variant) => variant.id === encoder.default);
+    if (flux === undefined || encoder === undefined || standard === undefined) {
+      throw new Error('the fake family has no text encoder');
+    }
+    // the encoder comes in two files: the family's own and a smaller one that is not the pick
+    const small = { ...standard, id: 'small', bytes: standard.bytes / 4, sha256: 'f'.repeat(64) };
+    const withVariants = {
+      ...flux,
+      manifest: {
+        ...flux.manifest,
+        sources: {
+          ...flux.manifest.sources,
+          [TEXT_ENCODER_ROLE]: { ...encoder, variants: [...encoder.variants, small] },
+        },
+      },
+    };
+    const budget = { gpuTotalMb: 24 * 1024, ramTotalMb: 64 * 1024 };
+    const repo = detailOf({
+      id: 'acme/model',
+      files: [{ path: 'f.safetensors', gib: 11.9, shapes: 'flux' }],
+    });
+    const view = viewHubRepo({
+      id: hubModelId(repo.id),
+      repo,
+      detailed: true,
+      read: () => readOf('flux'),
+      family: { ...family, entries: [withVariants, ...rest] },
+      budget,
+    });
+
+    const row = hubRow({
+      repo,
+      id: hubModelId(repo.id),
+      place: 0,
+      view,
+      budget,
+      labels: () => undefined,
+    });
+
+    // the install of that repo lists the same files: the judged entry's manifest, each role at its chosen variant
+    const manifest = view.main?.judgement?.entry?.manifest;
+    if (manifest === undefined) {
+      throw new Error('the repo did not run');
+    }
+    const chosen = fitDefaultVariants(manifest, budget.gpuTotalMb);
+    expect(row.bytes).toBe(modelFilesSummary(manifest, [], chosen).bytes);
+    expect(row.bytes).toBeLessThan(
+      Object.values(manifest.sources ?? {}).reduce(
+        (sum, role) => sum + role.variants.reduce((all, variant) => all + variant.bytes, 0),
+        0,
+      ),
+    );
   });
 
   it('runs a whole file no entry knows on the generic graph', () => {

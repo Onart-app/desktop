@@ -214,7 +214,7 @@ const reveal = (key: string): void => {
 // one grid for the block, the groups and their lists subgrids of it: the variant words, the names and the sizes line up across the roles
 .c-diffusion-files__roles
   display: grid
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto
+  +hub-picker-columns
 
 .c-diffusion-files__role
   display: grid

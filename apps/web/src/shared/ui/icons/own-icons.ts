@@ -152,6 +152,8 @@ export const OWN_ICONS = {
   'box-object': {
     nodes: [path('M10 3.4L15.7 6.7V13.3L10 16.6L4.3 13.3V6.7ZM4.3 6.7L10 10L15.7 6.7M10 10V16.6')],
   },
+  // «Відокремити»: two squares standing apart on the diagonal, the version that left the stack of `versions`
+  detach: { nodes: [rect(EDGE, EDGE, [5.6, 5.6]), rect(11.2, 11.2, [5.6, 5.6])] },
   // the card's versions: a square with the edges of another one behind it, down and to the right; on, the front square is solid
   versions: {
     nodes: [

@@ -11,7 +11,7 @@ import {
   VERSION_WORDS,
 } from '../../entities/frame/index.ts';
 
-import { FrameIdSchema } from '@onart/contracts';
+import { AssetIdSchema, FrameIdSchema } from '@onart/contracts';
 
 import { formatDecimal, formatKb, formatMb, knobWord } from '../../shared/lib/index.ts';
 
@@ -19,7 +19,7 @@ import { f, w } from '../../shared/i18n/index.ts';
 
 import type { InfoNames } from '../../entities/frame/index.ts';
 
-import type { Frame, FrameId, GeneratedFrame, ImportedFrame } from '@onart/contracts';
+import type { AssetId, Frame, FrameId, GeneratedFrame, ImportedFrame } from '@onart/contracts';
 
 /** How a row lays its values out: stacked lines, or one line split by thin vertical hairlines. */
 export type InfoLayout = 'stack' | 'inline';
@@ -189,6 +189,11 @@ export interface ReferenceCircle {
   key: string;
   /** The frame that is drawn and opened; undefined for a reference the studio serves no picture of (an uploaded file, a hash). */
   frameId: FrameId | undefined;
+  /**
+   * The imported picture that is drawn, for a reference the request names by an asset: an uploaded file, or a frame of another
+   * project that followed into this one as an asset. It has a picture and no frame to open.
+   */
+  assetId: AssetId | undefined;
   /** The frame's parent: a click opens it in the viewer itself, the others in the light viewer. */
   parent: boolean;
   /** The tooltip: who it is, then (where the circle opens) what a click does, or «Видалено» for a frame that is gone. */
@@ -206,6 +211,65 @@ export interface ReferencesView {
   circles: ReferenceCircle[];
 }
 
+/** The circle of reference `ref` (the `index`th): its frame or its asset, drawn gone when its frame is in `gone`. */
+function circleOf(
+  ref: string,
+  index: number,
+  { parentId, gone, word }: { parentId: FrameId | null; gone: ReadonlySet<string>; word: string },
+): ReferenceCircle {
+  const parsed = FrameIdSchema.safeParse(ref);
+  const frameId = parsed.success ? parsed.data : undefined;
+  const asset = AssetIdSchema.safeParse(ref);
+  const name = `${word} ${String(index + 1)}`;
+  return {
+    key: `${String(index)}-${ref}`,
+    frameId,
+    assetId: asset.success ? asset.data : undefined,
+    parent: frameId !== undefined && frameId === parentId,
+    gone: frameId !== undefined && gone.has(frameId),
+    hint:
+      frameId === undefined ? name : `${name}\n${gone.has(frameId) ? goneHint() : t().row.view}`,
+  };
+}
+
+/**
+ * Puts the base first when it is not among `circles`: the parent frame, or, for a frame with no parent whose start image is an
+ * imported picture (a frame of another project followed in as an asset), that picture. One that is also a reference is that circle.
+ */
+function placeBase(
+  circles: ReferenceCircle[],
+  parentId: FrameId | null,
+  baseAsset: AssetId | undefined,
+  gone: ReadonlySet<string>,
+): void {
+  if (parentId !== null) {
+    if (!circles.some((circle) => circle.parent)) {
+      circles.unshift({
+        key: `parent-${parentId}`,
+        frameId: parentId,
+        assetId: undefined,
+        parent: true,
+        gone: gone.has(parentId),
+        hint: '',
+      });
+    }
+    return;
+  }
+  const own = circles.find((circle) => baseAsset !== undefined && circle.assetId === baseAsset);
+  if (own !== undefined) {
+    own.parent = true;
+  } else if (baseAsset !== undefined) {
+    circles.unshift({
+      key: `base-${baseAsset}`,
+      frameId: undefined,
+      assetId: baseAsset,
+      parent: true,
+      gone: false,
+      hint: '',
+    });
+  }
+}
+
 /**
  * The references row (one row for what were «Референси» and the parent, the frame's «База»): a circle per reference in request order, the
  * parent first when it is not among them. `refs` are frame ids, or file ids and hashes, which have no picture. A parent that
@@ -218,31 +282,16 @@ export function referencesView(
   refs: readonly string[],
   parentId: FrameId | null,
   parentName?: string,
-  states: { gone?: ReadonlySet<string>; baseMakesMain?: boolean; word?: string } = {},
+  states: {
+    gone?: ReadonlySet<string>;
+    baseMakesMain?: boolean;
+    word?: string;
+    baseAsset?: AssetId | undefined;
+  } = {},
 ): ReferencesView | null {
   const { gone = new Set<string>(), baseMakesMain = false, word = t().row.reference } = states;
-  const circles: ReferenceCircle[] = refs.map((ref, index) => {
-    const parsed = FrameIdSchema.safeParse(ref);
-    const frameId = parsed.success ? parsed.data : undefined;
-    const name = `${word} ${String(index + 1)}`;
-    return {
-      key: `${String(index)}-${ref}`,
-      frameId,
-      parent: frameId !== undefined && frameId === parentId,
-      gone: frameId !== undefined && gone.has(frameId),
-      hint:
-        frameId === undefined ? name : `${name}\n${gone.has(frameId) ? goneHint() : t().row.view}`,
-    };
-  });
-  if (parentId !== null && !circles.some((circle) => circle.parent)) {
-    circles.unshift({
-      key: `parent-${parentId}`,
-      frameId: parentId,
-      parent: true,
-      gone: gone.has(parentId),
-      hint: '',
-    });
-  }
+  const circles = refs.map((ref, index) => circleOf(ref, index, { parentId, gone, word }));
+  placeBase(circles, parentId, states.baseAsset, gone);
   const parent = circles.find((circle) => circle.parent);
   if (parent !== undefined) {
     // the file's name is a line of its own: «·» does not stand inside a line of text (ui-look)
@@ -253,7 +302,9 @@ export function referencesView(
         : `${base}
 ${parentName}`;
     const action = baseMakesMain ? VERSION_WORDS.makeMain : t().row.open;
-    parent.hint = `${who}\n${parent.gone ? goneHint() : action}`;
+    // a base that is an imported picture has no frame to open: its tooltip names it and says nothing of an action
+    parent.hint =
+      parent.frameId === undefined ? who : `${who}\n${parent.gone ? goneHint() : action}`;
   }
   return circles.length === 0 ? null : { count: circles.length, circles };
 }

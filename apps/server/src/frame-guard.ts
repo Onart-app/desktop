@@ -26,7 +26,7 @@ type RoutedFrameActions = Omit<
 
 /**
  * Frame actions change `files` and the index, so none runs while the gallery moves (`CONFLICT` `moving`): vote, favourite,
- * trash, restore (also into another project), move between projects, order, duplicate, crop (and the canvas a crop draws on), purge, comment and the pick of a card's main. A new action of
+ * trash, restore (also into another project), move between projects, order, duplicate, crop (and the canvas a crop draws on), purge, comment, the pick of a card's main and a version's release into a card of its own. A new action of
  * `makeFrameActions` is a type error here until it is guarded. A duplicate of a session frame and a move into the session add a
  * session frame: they pass the update's door too, as `frames.import` does.
  */
@@ -59,6 +59,7 @@ export const guardFrameActions = (
   purgeFrames: (input) => move.guard(() => actions.purgeFrames(input)),
   commentFrame: (input) => move.guard(() => actions.commentFrame(input)),
   setMainFrame: (input) => move.guard(() => actions.setMainFrame(input)),
+  detachFrame: (input) => move.guard(() => actions.detachFrame(input)),
 });
 
 /** `guardFrameActions` over the router's own gallery-move guard, update door and anonymous scope. */

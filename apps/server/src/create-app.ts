@@ -211,6 +211,8 @@ export interface StudioAppOptions {
   logLevel?: string;
   /** The time of the password gate (device sessions' age, the waits after wrong passwords); the real clock unless a test moves time by hand. */
   accessClock?: Clock;
+  /** Epoch ms the scan of the model files of his own reads to tell a scan is due; `Date.now` unless a test moves time by hand. */
+  now?: () => number;
 }
 
 /** The options that follow the data folder the studio serves (see {@link StudioAppOptions.bound}). */

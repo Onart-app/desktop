@@ -3,12 +3,16 @@ import { isGeneratedFrame } from '@onart/contracts';
 import { useQueryClient } from '@tanstack/vue-query';
 
 import {
+  detailPicturesOf,
   detailRequest,
   isProcedureMode,
+  leftOutNote,
   refineModeOf,
+  refinePlanOf,
   refineProfileOf,
-  refineRequest,
+  refineRequestOf,
   submitNoteText,
+  uploadWholeMask,
 } from '../../entities/frame/index.ts';
 import { useEngineMissingFor } from '../../entities/environment/index.ts';
 import { offerWaiting } from '../../entities/memory/index.ts';
@@ -20,7 +24,15 @@ import { useRefining } from './refine-pending.ts';
 import { useRecordWork } from './use-procedure.ts';
 import { DETAIL_WORDS } from './use-detail-support.ts';
 
-import type { Frame, FrameId, GenerationRequest, ModelInfo } from '@onart/contracts';
+import type {
+  Carried,
+  Frame,
+  FrameId,
+  FramePictures,
+  GenerationRequest,
+  ImageRef,
+  ModelInfo,
+} from '@onart/contracts';
 
 /** What «Деталізувати» did: queued a job, found the frame already made (cache hit), or told why not. */
 type RefineOutcome =
@@ -34,7 +46,19 @@ interface PanelSource {
 }
 
 /**
- * The request «Деталізувати» sends for `frame`, or null after a toast says why not. A generated frame refines with its own model and prompt;
+ * What a refine sends: the model it runs on, how to make its request (`whole` says it needs the mask the size of the frame, which
+ * the caller uploads and gives to `request`) and what it carries of the frame's pictures (nothing, for a picture from outside).
+ */
+interface Built {
+  model: string;
+  whole: boolean;
+  request: (mask?: ImageRef) => GenerationRequest;
+  carried: Carried;
+}
+
+/**
+ * The request «Деталізувати» sends for `frame`, or null after a toast says why not. A generated frame refines with its own model and prompt,
+ * and carries `pictures`, its own references, as far as the mode takes them;
  * a picture the user brought (not a procedure's child, whose cut-out would lose its transparency) takes the model and the prompt
  * from `panel`: an empty field is told, never filled by a helper. Without `panel` such a picture is not refined.
  */
@@ -42,7 +66,8 @@ function requestOf(
   frame: Frame,
   models: readonly ModelInfo[],
   panel: PanelSource | undefined,
-): GenerationRequest | null {
+  pictures: FramePictures,
+): Built | null {
   if (isProcedureMode(frame.mode)) {
     // a frame a procedure made (its cut-out would lose its transparency) is not refined: its row is hidden, this guards the key path
     return null;
@@ -53,8 +78,16 @@ function requestOf(
       showToast({ text: w().web.features.frameActions.modelGone });
       return null;
     }
-    const mode = refineModeOf(model);
-    return mode === null ? refused() : refineRequest(frame, mode, refineProfileOf(model));
+    const plan = refinePlanOf(model, pictures);
+    if (plan === null) {
+      return refused();
+    }
+    return {
+      model: frame.model,
+      whole: plan.whole !== undefined,
+      request: (mask) => refineRequestOf(frame, plan, refineProfileOf(model), mask),
+      carried: plan.carried,
+    };
   }
   if (panel === undefined) {
     return null;
@@ -67,14 +100,21 @@ function requestOf(
   const panelModel = models.find((one) => one.id === panel.modelId);
   const mode = refineModeOf(panelModel);
   const style = panel.style?.trim() ?? '';
-  return panel.modelId === null || mode === null
+  const own = panel.modelId;
+  return own === null || mode === null
     ? refused()
-    : detailRequest(
-        frame,
-        { model: panel.modelId, prompt, ...(style === '' ? {} : { style }) },
-        mode,
-        refineProfileOf(panelModel),
-      );
+    : {
+        model: own,
+        whole: false,
+        request: () =>
+          detailRequest(
+            frame,
+            { model: own, prompt, ...(style === '' ? {} : { style }) },
+            mode,
+            refineProfileOf(panelModel),
+          ),
+        carried: { left: 0 },
+      };
 }
 
 /** The toast of a model that cannot refine; null, so a caller returns it. */
@@ -90,7 +130,9 @@ function refused(): null {
  * caller can show it), or a failure. A frame whose refine still waits or runs answers `pending` with a toast instead of
  * queuing the same job again (D sends fixed seeds, so a second one would make the same frame). A model that cannot refine and a failure are a short toast, the
  * same wherever the action is asked. A picture from outside is refined only when the caller passes `panel`, the parameters panel's model and
- * prompt (`PanelSource`; the panel owns them, a feature cannot reach the composer): an empty field is a toast, and nothing is loaded for it. Call it in `setup`.
+ * prompt (`PanelSource`; the panel owns them, a feature cannot reach the composer): an empty field is a toast, and nothing is loaded for it.
+ * A generated frame's own references and named pictures go along as far as the mode takes them; what was left out is said once in a toast.
+ * Call it in `setup`.
  */
 export function useRefine() {
   const { orpc, client } = useStudioApi();
@@ -121,20 +163,27 @@ export function useRefine() {
     try {
       const frame = await queryClient.query(orpc.frames.get.queryOptions({ input: { id } }));
       const models = await queryClient.query(orpc.models.list.queryOptions());
-      const request = requestOf(frame, models, panel);
-      if (request === null) {
+      const { pictures, gone } = await detailPicturesOf(client, frame);
+      const built = requestOf(frame, models, panel, pictures);
+      if (built === null) {
         return { kind: 'failed' };
       }
+      const { carried } = built;
       // nothing to run it on: the studio would queue it on a stand-in and the job would fail on its tile
-      if (await engineMissing(() => request.model)) {
+      if (await engineMissing(() => built.model)) {
         toastEngineMissing();
         return { kind: 'failed' };
       }
+      const request = built.request(built.whole ? await uploadWholeMask(client, frame) : undefined);
       const result = await client.generate.submit(request);
       offerWaiting(result.waitingFor, client);
       const note = submitNoteText(result);
       if (note !== undefined) {
         showToast({ text: note });
+      }
+      const leftOut = leftOutNote(carried, gone);
+      if (leftOut !== undefined) {
+        showToast({ text: leftOut });
       }
       record('refine', [{ kind: 'generate', request, result }]);
       state.jobs.set(id, result.jobIds);

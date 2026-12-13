@@ -12,8 +12,9 @@ import { invalidInput, invalidSchema, isFailure, parseFrameId, parseFrameIds } f
 import { findProject } from './run-command.ts';
 import { ask, askChange, succeed } from './studio-call.ts';
 
+import type { CliFailure } from './failure.ts';
 import type { CliOutcome, StudioContext } from './studio-call.ts';
-import type { Frame, FrameAreas, FramesCropResult, FrameVersions } from '@onart/contracts';
+import type { Author, Frame, FrameAreas, FramesCropResult, FrameVersions } from '@onart/contracts';
 
 /** What `onart frames favorite` takes besides the ids. */
 export interface FavoriteFlags {
@@ -213,18 +214,55 @@ export async function mainCommand(
   id: string,
   flags: MainFlags,
 ): Promise<CliOutcome<Frame>> {
+  const asked = askedFrame(ctx, id, flags);
+  if (isFailure(asked)) {
+    return asked;
+  }
+  const main = await askChange(ctx, 'frames.setMain', FrameSchema, (client, options) =>
+    client.frames.setMain(asked, options),
+  );
+  return succeed(main, `${main.id} is the main of its card`);
+}
+
+/**
+ * `onart frames detach <frm_…> [--author a]`: releases a version from its card (`frames.detach`): it becomes an image of its own,
+ * with no mark, right after its old card; nothing is lost. Answers the frame as it is now. A main goes with its marks passed to
+ * its base (else the newest version) first. A card of one has nothing to release (`INVALID_INPUT`); an agent cannot release a
+ * version of a card that holds a row of the user's: `CONFLICT` with `details.reason: 'user-card'` (exit 1).
+ */
+export async function detachCommand(
+  ctx: StudioContext,
+  id: string,
+  flags: MainFlags,
+): Promise<CliOutcome<Frame>> {
+  const asked = askedFrame(ctx, id, flags);
+  if (isFailure(asked)) {
+    return asked;
+  }
+  const changed = await askChange(ctx, 'frames.detach', FramesChangedSchema, (client, options) =>
+    client.frames.detach(asked, options),
+  );
+  const [detached] = changed.items;
+  if (detached === undefined) {
+    return invalidInput('The studio answered no frame', { id });
+  }
+  return succeed(detached, `${detached.id} is an image of its own`);
+}
+
+/** The frame id and the author a command on one card's frame sends (`--author`, else the context's own), or the failure that refuses them. */
+function askedFrame(
+  ctx: StudioContext,
+  id: string,
+  flags: MainFlags,
+): { id: Frame['id']; author: Author } | CliFailure {
   const frameId = parseFrameId(id);
   if (isFailure(frameId)) {
     return frameId;
   }
   const author = AuthorSchema.safeParse(flags.author ?? ctx.author);
-  if (!author.success) {
-    return invalidInput(`"${flags.author ?? ''}" is not an author: use user or agent:<name>`, {
-      author: flags.author,
-    });
-  }
-  const main = await askChange(ctx, 'frames.setMain', FrameSchema, (client, options) =>
-    client.frames.setMain({ id: frameId, author: author.data }, options),
-  );
-  return succeed(main, `${main.id} is the main of its card`);
+  return author.success
+    ? { id: frameId, author: author.data }
+    : invalidInput(`"${flags.author ?? ''}" is not an author: use user or agent:<name>`, {
+        author: flags.author,
+      });
 }

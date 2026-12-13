@@ -56,6 +56,7 @@ import type {
   MemoryProbe,
   ModelCatalog,
   ModelFiles,
+  ModelOriginStore,
   InventoryPart,
   ModelFileSpec,
   ModelRoot,
@@ -131,6 +132,8 @@ export interface ModelFilesRoutes {
   leftovers: DownloadLeftovers;
   /** The name `models.list` gives a model, `undefined` for a post-processing model or one nobody registered. */
   modelName: (target: string) => string | undefined;
+  /** The record of the files this queue downloaded; the purge of a deleted file ends its row. */
+  origins: ModelOriginStore;
   /** Studio shutdown: aborts the downloads, waits for them to end and publishes nothing more. */
   stop(): Promise<void>;
 }
@@ -158,6 +161,8 @@ export interface ModelFilesContext {
   memory: MemoryProbe;
   /** The assistant's catalog of the files on disk: the leftovers list the finished parts of a split GGUF download that failed (without it, only `.part` files). */
   llmCatalog?: Pick<LlmCatalog, 'files'> | undefined;
+  /** Where a finished download writes its row, the uninstaller's proof that the studio fetched the file. */
+  origins: ModelOriginStore;
   overrides?: ModelFileOverrides | undefined;
 }
 
@@ -352,12 +357,11 @@ const prepare = async (
     root,
     fresh.map(({ spec }) => spec),
   );
-  return fresh.map(({ target, spec }) => ({
-    key: keyOf(target.id, spec.role, spec.variant?.id),
-    meta: { ...refOf({ target, spec }), name: spec.name },
-    source: sourceOf(deps.sources, target, spec),
-    root,
-  }));
+  return fresh.map(({ target, spec }) => {
+    const source = sourceOf(deps.sources, target, spec);
+    const meta = { ...refOf({ target, spec }), name: spec.name, folder: source.folder };
+    return { key: keyOf(target.id, spec.role, spec.variant?.id), meta, source, root };
+  });
 };
 
 /**
@@ -443,7 +447,7 @@ export const buildModelFiles = (context: ModelFilesContext): ModelFilesRoutes =>
       modelLog.warn({ err: error, path }, 'cannot hash a model file');
     },
   });
-  const queue = makeModelQueue({ chain, bus, log: modelLog });
+  const queue = makeModelQueue({ chain, bus, log: modelLog, origins: context.origins });
   const presence = makePresence({
     files: modelFiles,
     roots: sources.roots,
@@ -474,6 +478,7 @@ export const buildModelFiles = (context: ModelFilesContext): ModelFilesRoutes =>
     inventory: async (queued) =>
       diffusionInventory(sources.manifests(), await catalog.check(targets()), queued),
     modelName,
+    origins: context.origins,
     leftovers: leftoversOf(
       context.llmCatalog,
       () => firstWritable(sources.roots())?.path,

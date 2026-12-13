@@ -245,5 +245,6 @@ export { makeHelperWeb } from './helper-hub/web-client.ts';
 export type { HelperWebOptions } from './helper-hub/web-client.ts';
 export type { HelperPictures } from './helper-hub/pictures.ts';
 export { makeSqliteHelperOrigins } from './sqlite/helper-origin-store.ts';
+export { makeSqliteModelOrigins } from './sqlite/model-origin-store.ts';
 export { makeTlsVault } from './tls/tls-vault.ts';
 export { isDnsName } from './tls/certificates.ts';

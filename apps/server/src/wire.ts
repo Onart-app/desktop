@@ -112,6 +112,8 @@ export interface WireContext {
   templates?: TemplateDoor | undefined;
   /** Idle and gate timers; real ones unless a test moves time by hand. */
   timers?: Timers | undefined;
+  /** Epoch ms the scan of the model files of his own reads; `Date.now` unless a test moves time by hand. */
+  now?: (() => number) | undefined;
   /** The LoRA folders and opener; the real ones unless a test brings its own. */
   loras?: LoraOverrides | undefined;
   /** Shows a frame's file in Explorer; the real one unless a test brings its own. */

@@ -64,6 +64,7 @@ describe('makeFormat: the same figure in each language', () => {
     const at = Date.parse('2026-10-03T23:30:00Z');
     expect([uk.releaseShort(at), uk.releaseLong(at)]).toEqual(['3 жовт. 2026', '3 жовтня 2026 р.']);
     expect([en.releaseShort(at), en.releaseLong(at)]).toEqual(['Oct 3, 2026', 'October 3, 2026']);
+    expect([uk.releaseDay(at), en.releaseDay(at)]).toEqual(['3 жовтня', 'October 3']);
   });
 
   it('keeps the device region of a locale whose language matches (en-GB writes the day first)', () => {

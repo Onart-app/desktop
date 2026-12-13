@@ -83,6 +83,11 @@ const LOOPBACK_GUARD = join(REPO, 'scripts', 'testing', 'loopback-guard.ts');
  * llama.cpp builds); a write is refused in the test that makes it and fails its file.
  */
 const ENGINES_GUARD = join(REPO, 'scripts', 'checks', 'engines-untouched-setup.ts');
+/**
+ * The setup file of the same projects: a test never reaches a host but loopback. It lists the hosts a test reaches (report mode,
+ * the default) or fails the test naming the host (`ONART_TEST_NETWORK=fail`).
+ */
+const OUTBOUND_GUARD = join(REPO, 'scripts', 'testing', 'outbound-guard.ts');
 const WEB_PROJECT = '@onart/web';
 
 /**
@@ -158,7 +163,7 @@ export const splitByWorker = (root: string, extra: { globalSetup?: string[] } = 
       env: TEST_ENV,
       name,
       root,
-      setupFiles: [LOOPBACK_GUARD, ENGINES_GUARD],
+      setupFiles: [LOOPBACK_GUARD, OUTBOUND_GUARD, ENGINES_GUARD],
       projects: alone.length === 0 ? [shared] : [own, shared],
     },
   });
@@ -189,7 +194,7 @@ const packageProjects = () =>
             env: TEST_ENV,
             name,
             root,
-            setupFiles: name === WEB_PROJECT ? [] : [LOOPBACK_GUARD, ENGINES_GUARD],
+            setupFiles: name === WEB_PROJECT ? [] : [LOOPBACK_GUARD, OUTBOUND_GUARD, ENGINES_GUARD],
             ...(SHARED_WORKER_PROJECTS.has(name) ? { isolate: false } : {}),
           },
         };
@@ -242,7 +247,7 @@ export default defineConfig({
         test: {
           name: 'repo',
           include: ['scripts/**/*.test.ts'],
-          setupFiles: [LOOPBACK_GUARD, ENGINES_GUARD],
+          setupFiles: [LOOPBACK_GUARD, OUTBOUND_GUARD, ENGINES_GUARD],
         },
       },
     ],

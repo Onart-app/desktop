@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { StoredGenerationRequestSchema } from '@onart/contracts';
 
 import { frameFixture } from '../../testing/fixtures.ts';
-import { qwenInfo, stubInfo } from '../../testing/fake-models.ts';
+import { qwenInfo, stubInfo, withAreaMode } from '../../testing/fake-models.ts';
 import { assetFileUrl } from '../../shared/lib/index.ts';
 import { paramsOfFrame, snapshotParams } from './frame-params.ts';
 
@@ -203,6 +203,27 @@ describe('an inpainted frame', () => {
 
   it('clears the area of a draft that had one when the frame had none', () => {
     expect(apply(requestOf({ mode: 'edit', refs: [REF_FRAME as never] })).values.mask).toBeNull();
+  });
+});
+
+describe('a detail pass', () => {
+  // its mask only carries the detail areas, in a mode that takes no mask: it is no painted area
+  const detailed = requestOf({
+    mode: 'img2img',
+    init: REF_FRAME as never,
+    mask: 'ast_000000000c' as never,
+  });
+
+  it('brings its source back as the start image and never its mask as an area', () => {
+    const { values } = apply(detailed, { width: 1024, height: 1536 });
+    expect(values.mask).toBeNull();
+    expect(values.refs?.map((one) => one.id)).toEqual([REF_FRAME]);
+    expect(values).toMatchObject({ base: true, startImage: true });
+  });
+
+  it('brings the mask as the area when the frame’s mode takes one', () => {
+    const { values } = apply({ ...detailed, mode: 'repaint' }, {}, withAreaMode(qwenInfo()));
+    expect(values.mask).toMatchObject({ id: 'ast_000000000c' });
   });
 });
 

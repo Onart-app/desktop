@@ -1,4 +1,4 @@
-import { AREA_CHANNELS } from '@onart/contracts';
+import { AREA_CHANNELS, wholeFrameMask } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { readMaskChannel } from './mask-channel.ts';
@@ -48,6 +48,20 @@ describe('readMaskChannel', () => {
     expect([...edit.values]).toEqual([0, 255, 0]);
     // the white pixel is an edit area, not a detail one
     expect([...detail.values]).toEqual([0, 0, 255]);
+  });
+
+  it('reads the studio’s whole-frame mask as one detail area over every pixel and no edit or remove area', async () => {
+    // wide enough that the file's data crosses a block of the stored stream, and a width off the byte
+    const png = wholeFrameMask(1203, 800);
+
+    const detail = await readMaskChannel(png, AREA_CHANNELS.detail);
+    const edit = await readMaskChannel(png, AREA_CHANNELS.edit);
+    const remove = await readMaskChannel(png, AREA_CHANNELS.remove);
+
+    expect({ width: detail.width, height: detail.height }).toEqual({ width: 1203, height: 800 });
+    expect(detail.values.every((value) => value === 255)).toBe(true);
+    expect(edit.values.every((value) => value === 0)).toBe(true);
+    expect(remove.values.every((value) => value === 0)).toBe(true);
   });
 
   it('refuses bytes that are no picture', async () => {

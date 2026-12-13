@@ -25,6 +25,10 @@ export const cTopBar = {
   },
   /** The tooltip of the update button (its word is the update row's «Оновити»): the version that is out. */
   updateTip: (version: string): string => `Доступна версія ${version}`,
+  /** The update button's word while the update runs (it stands grey, beside the percent). */
+  updating: 'Оновлюю',
+  /** Its tooltip: a press opens the update window with the progress. */
+  updatingTip: 'Показати, як іде оновлення',
   /** The «more» sheet: its button and its two rows. */
   moreEntries: {
     menu: 'Меню',

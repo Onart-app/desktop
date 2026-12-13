@@ -2,6 +2,7 @@ import { open, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { mayCarryPrompt, resolvePathArg, WITHHELD_LINE } from '@onart/contracts';
+import { dataFolderProblemText, resolveDataFolder } from '@onart/contracts/light';
 
 import { invalidInput } from './failure.ts';
 import { succeed } from './studio-call.ts';
@@ -236,15 +237,34 @@ const chosen = (
 };
 
 /**
- * The data folder to read: `--data-dir` in any path form, else the CLI's own. The CLI's own is surely the studio's only when
- * `ONART_URL` does not name another studio, whose folder is unknown here: then undefined.
+ * The data folder to read: `--data-dir` in any path form, else the CLI's own: the repo's, or an installed CLI's, found by the
+ * order the app starts by (it only looks, and makes nothing). The CLI's own is surely the studio's only when `ONART_URL` does
+ * not name another studio, whose folder is unknown here: then undefined.
+ * @throws {Error} with the reason when the install's pointer cannot start a studio (a folder that is not there, a broken file).
  */
 export const dataDirOf = (io: CliEnvironment, typed: string | undefined): string | undefined => {
   if (typed !== undefined) {
     return resolvePathArg(typed, { cwd: io.cwd, distro: io.env.WSL_DISTRO_NAME }).win;
   }
   const named = io.env.ONART_URL;
-  return named === undefined || named.trim() === '' ? io.dataDir : undefined;
+  if (named !== undefined && named.trim() !== '') return undefined;
+  if (io.dataDir !== undefined || io.install === undefined) return io.dataDir;
+  const found = resolveDataFolder({
+    explicit: undefined,
+    install: io.install.folder,
+    look: io.install.look,
+  });
+  if (found.kind === 'ready') return found.dataDir;
+  throw new Error(found.kind === 'problem' ? dataFolderProblemText(found.problem) : found.message);
+};
+
+/** The data folder to read, or the refusal: «not known» when `ONART_URL` names a studio, else the reason it cannot be found. */
+const knownDataDir = (io: CliEnvironment, typed: string | undefined): string | CliFailure => {
+  try {
+    return dataDirOf(io, typed) ?? noDataDir();
+  } catch (error) {
+    return invalidInput(error instanceof Error ? error.message : String(error));
+  }
 };
 
 /** The refusal when no data folder is surely known: reading the wrong one would answer «no lines» as if nothing was wrong. */
@@ -266,8 +286,8 @@ export async function logSourcesCommand(
   io: CliEnvironment,
   typedDataDir?: string,
 ): Promise<CliOutcome> {
-  const dir = dataDirOf(io, typedDataDir);
-  if (dir === undefined) return noDataDir();
+  const dir = knownDataDir(io, typedDataDir);
+  if (typeof dir !== 'string') return dir;
   const sources = await Promise.all(
     LOG_SOURCES.map(async (name) => {
       try {
@@ -305,8 +325,8 @@ export async function logsCommand(
       since: query.since,
     });
   }
-  const dir = dataDirOf(io, query.dataDir);
-  if (dir === undefined) return noDataDir();
+  const dir = knownDataDir(io, query.dataDir);
+  if (typeof dir !== 'string') return dir;
   const file = join(dir, ...relative);
   const read = await tailLines(file);
   const entries = chosen(

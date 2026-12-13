@@ -13,12 +13,17 @@ import {
 import {
   compareLabel,
   frameActionWords,
+  HOLD_WORDS,
+  useDetachVersion,
+  useDuplicateFrames,
   useRemoveVersion,
   usePurgeConfirm,
   usePurgeFrames,
   useFrameHolds,
+  useRestoreFrames,
   useShiftForGood,
 } from '../../../features/frame-actions/index.ts';
+import { useScopeAnonymous } from '../../../entities/project/index.ts';
 import { useQueueActions } from '../../../features/queue-actions/index.ts';
 import { useStudioApi } from '../../../shared/api/index.ts';
 import {
@@ -33,6 +38,7 @@ import {
 import { CConfirm, CMenu, CRefCircles } from '../../../shared/ui/index.ts';
 import { historyView } from '../preview-history.ts';
 
+import type { FrameHold } from '../../../features/frame-actions/index.ts';
 import type { HistoryThumb } from '../preview-history.ts';
 import type { MenuEntry, MenuPick, RefCircleItem } from '../../../shared/ui/index.ts';
 import type { CardId, Frame, FrameId } from '@onart/contracts';
@@ -65,6 +71,36 @@ const removeOrPurgeRows = (): MenuEntry[] => [
 const compareRowOf = (): MenuEntry[] => [
   { value: 'compare', label: compareLabel(), icon: 'preview' },
 ];
+/**
+ * The rows that make a version a picture apart: «Відокремити» (only where the card keeps another live version) and «Дублювати» (not in
+ * the anonymous session, whose pictures are sealed). A version a job reads, or any while the gallery moves, keeps its rows disabled with
+ * the reason in the tooltip and the sheet's second line.
+ */
+const makeRows = (
+  thumb: HistoryThumb,
+  hold: FrameHold | null,
+  duplicates: boolean,
+): MenuEntry[] => {
+  const reason = hold === null ? undefined : HOLD_WORDS[hold];
+  const held = reason === undefined ? {} : { disabled: true, hint: reason, words: reason };
+  const duplicate = frameActionWords('duplicate');
+  return [
+    ...(thumb.removable
+      ? [
+          {
+            value: 'detach',
+            label: VERSION_WORDS.detach,
+            icon: 'detach',
+            words: VERSION_WORDS.detachHint,
+            ...held,
+          } as const,
+        ]
+      : []),
+    ...(duplicates
+      ? [{ value: 'duplicate', label: duplicate.label, icon: duplicate.icon, ...held } as const]
+      : []),
+  ];
+};
 /** The work cell's one row: the job making the next version is cancelled. */
 const cancelRows = (): MenuEntry[] => [
   { value: 'cancel', label: cancelJobWord(), icon: 'close', danger: true },
@@ -105,6 +141,9 @@ const versions = useCardVersions(() => props.frame);
 const jobs = useActiveJobs();
 const store = useFrameStore();
 const remove = useRemoveVersion();
+const detach = useDetachVersion();
+const duplicate = useDuplicateFrames(useRestoreFrames().bringBack);
+const anonymous = useScopeAnonymous();
 // a version a job reads, or any while the gallery moves, has no remove badge: the studio would refuse it
 const holds = useFrameHolds();
 const queue = useQueueActions();
@@ -295,14 +334,19 @@ const menuByTouch = ref(false);
 const menuRows = ref<MenuEntry[]>(removeRows());
 let menuFor: string | undefined;
 
-/** The rows of a version's menu: «Порівняти» on a finger (the PC has Ctrl+click) for a version that is not on screen, and the removal where it can go. */
+/**
+ * The rows of a version's menu, a divider between groups: «Порівняти» on a finger (the PC has Ctrl+click) for a version that is not on
+ * screen, «Відокремити» and «Дублювати», and the removal where it can go.
+ */
 function rowsOf(thumb: HistoryThumb): MenuEntry[] {
+  const hold = holds([thumb.id]);
   const compareRow = touch.value && thumb.id !== props.frame?.id ? compareRowOf() : [];
-  const removable = thumb.removable && holds([thumb.id]) === null;
-  const remove = removable ? (mayPurge.value ? removeOrPurgeRows() : removeRows()) : [];
-  return compareRow.length > 0 && remove.length > 0
-    ? [...compareRow, 'sep', ...remove]
-    : [...compareRow, ...remove];
+  const removable = thumb.removable && hold === null;
+  const removal = removable ? (mayPurge.value ? removeOrPurgeRows() : removeRows()) : [];
+  const groups = [compareRow, makeRows(thumb, hold, !anonymous.value), removal].filter(
+    (group) => group.length > 0,
+  );
+  return groups.flatMap((group, at): MenuEntry[] => (at === 0 ? group : ['sep', ...group]));
 }
 
 function askMenu(key: string, point: { x: number; y: number }): void {
@@ -336,6 +380,10 @@ function onMenuAction(value: string, picked: MenuPick): void {
   }
   if (value === 'compare') {
     compare(thumb);
+  } else if (value === 'detach') {
+    void detach(thumb.id);
+  } else if (value === 'duplicate') {
+    void duplicate([thumb.id]);
   } else if (value === 'remove') {
     removeVersion(thumb, picked.shift);
   }

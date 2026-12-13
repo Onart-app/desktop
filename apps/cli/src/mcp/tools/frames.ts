@@ -22,19 +22,13 @@ import {
   collectionRenameCommand,
   findCollection,
 } from '../../collection-commands.ts';
-import {
-  cropCommand,
-  duplicateCommand,
-  favoriteCommand,
-  mainCommand,
-  versionsCommand,
-} from '../../frame-commands.ts';
+import { cropCommand, duplicateCommand, favoriteCommand } from '../../frame-commands.ts';
 import { framesOrderCommand } from '../../order-commands.ts';
 import { findProject } from '../../run-command.ts';
 import { ask, succeed } from '../../studio-call.ts';
-import { conciseFrame } from '../result.ts';
 import { checkFields, placeFields, placeFlags, previewField } from '../schemas.ts';
 import { defineTool, onStudio } from '../tool-context.ts';
+import { runCard, shape } from './frames-card.ts';
 import { runSheet } from './frames-sheet.ts';
 
 import type { CliOutcome, StudioContext } from '../../studio-call.ts';
@@ -62,6 +56,7 @@ const ACTIONS = [
   'order',
   'versions',
   'main',
+  'detach',
   ...COLLECTION_ACTIONS,
 ] as const;
 
@@ -99,6 +94,7 @@ export const FRAMES_FIELDS: Readonly<Record<(typeof ACTIONS)[number], FieldRow>>
   order: { required: ['ids'], optional: ['to', 'before', 'after'] },
   versions: { required: ['id'], optional: ['detail'] },
   main: { required: ['id'], optional: ['detail'] },
+  detach: { required: ['id'], optional: ['detail'] },
   collections: { optional: ['workspace'] },
   collection_add: { required: ['name'], optional: ['workspace'] },
   collection_rename: { required: ['collection', 'name'], optional: ['workspace'] },
@@ -111,7 +107,7 @@ const FramesInput = z.strictObject({
     .enum(ACTIONS)
     .optional()
     .describe(
-      "list (default): frames, newest first (a project's own list: in the user's own order, newest first until he moves frames). get: one frame by id. sheet: one PNG contact sheet of a turn (turn: its active frames in request order) or of frames you name (ids: in the order given); answers the picture (and, with out, the file it wrote); Onart keeps no sheet, you store it; not a frame. favorite: put frames in the user's Favorites (his favourites, apart from his like / dislike; no pick), or take them out with off. duplicate: copy frames (ids, at most 500) in their own project, the same picture and parameters, the file name gets _copy, no vote, star, comment, collection or version; each copy stands right after its original in his order; answers the copies; a frame in the trash or on a missing drive is refused and nothing is copied. crop: make a new frame beside the source from a rectangle (id, rect: left, top, width, height in whole pixels from the top left corner of the picture as it is drawn; scale 0.1 to 8 scales the picture under it first; redraw redraws a picture scaled past its own pixels with the model instead of resampling it). A rectangle inside the picture is cut at once with no job and answers { kind: 'frame', frame }: exactly those pixels, the source's parameters and mode crop. A rectangle that passes the picture's edges (left and top may be negative) queues one job of the frame's own model (else the panel's) that draws the margin with the frame's own prompt and settings and a new seed, and answers { kind: 'job', jobId, size, scaled }: the frame lands beside the source when the job is done. The source is never changed; a rectangle with no pixel of the picture, a margin when no model edits an area (no-area-mode) or a frame in the trash is refused. order: put frames of one project at the start (to first) or the end (to last) of the user's own order of its gallery, or right before / after another frame of it (before, after); they keep their order between themselves. A new, imported or moved-in frame is first by itself, a restored one keeps its place. A reorder while you page a list can skip or repeat a frame. versions: the history of the card of a frame (id): every row, oldest first, deleted ones as stubs; main false marks a version the gallery does not show. main: make an active version (id) the one the gallery shows, signed by you; the user's card keeps his main, so your call on it is refused (user-card) and the version stays in the history. collections: the user's selections (named selections of frames, not his collections, which are projects; his approved people, objects and styles, kept per workspace) with their counts. collection_add: a new empty collection (name, workspace: the first when absent). collection_rename: a collection (id or name) under a new name. collection_put / collection_take: put frames (ids) in the collection or take them out; a version acts on its card's main; apart from his vote and Favorites; list with collection reads one back.",
+      "list (default): frames, newest first (a project's own list: in the user's own order, newest first until he moves frames). get: one frame by id. sheet: one PNG contact sheet of a turn (turn: its active frames in request order) or of frames you name (ids: in the order given); answers the picture (and, with out, the file it wrote); Onart keeps no sheet, you store it; not a frame. favorite: put frames in the user's Favorites (his favourites, apart from his like / dislike; no pick), or take them out with off. duplicate: copy frames (ids, at most 500) in their own project, the same picture and parameters, the file name gets _copy, no vote, star, comment, collection or version; each copy stands right after its original in his order; answers the copies; a frame in the trash or on a missing drive is refused and nothing is copied. crop: make a new frame beside the source from a rectangle (id, rect: left, top, width, height in whole pixels from the top left corner of the picture as it is drawn; scale 0.1 to 8 scales the picture under it first; redraw redraws a picture scaled past its own pixels with the model instead of resampling it). A rectangle inside the picture is cut at once with no job and answers { kind: 'frame', frame }: exactly those pixels, the source's parameters and mode crop. A rectangle that passes the picture's edges (left and top may be negative) queues one job of the frame's own model (else the panel's) that draws the margin with the frame's own prompt and settings and a new seed, and answers { kind: 'job', jobId, size, scaled }: the frame lands beside the source when the job is done. The source is never changed; a rectangle with no pixel of the picture, a margin when no model edits an area (no-area-mode) or a frame in the trash is refused. order: put frames of one project at the start (to first) or the end (to last) of the user's own order of its gallery, or right before / after another frame of it (before, after); they keep their order between themselves. A new, imported or moved-in frame is first by itself, a restored one keeps its place. A reorder while you page a list can skip or repeat a frame. versions: the history of the card of a frame (id): every row, oldest first, deleted ones as stubs; main false marks a version the gallery does not show. main: make an active version (id) the one the gallery shows, signed by you; the user's card keeps his main, so your call on it is refused (user-card) and the version stays in the history. detach: release a version (id) from its card as an image of its own, with no marks, standing right after its old card (a main passes its card to its base first; a card of one has nothing to release); refused (user-card) on a card that holds a row of the user's. collections: the user's selections (named selections of frames, not his collections, which are projects; his approved people, objects and styles, kept per workspace) with their counts. collection_add: a new empty collection (name, workspace: the first when absent). collection_rename: a collection (id or name) under a new name. collection_put / collection_take: put frames (ids) in the collection or take them out; a version acts on its card's main; apart from his vote and Favorites; list with collection reads one back.",
     ),
   ids: z
     .array(FrameIdSchema)
@@ -154,7 +150,7 @@ const FramesInput = z.strictObject({
       'With collections, collection_add, collection_rename, collection_put, collection_take or list with collection: the workspace (its name) the collection is in; without it every workspace is read, the first one gets a new collection.',
     ),
   id: FrameIdSchema.optional().describe(
-    'With get: the frame id (frm_…). With versions: any frame of the card. With main: the version to show. With crop: the frame to cut.',
+    'With get: the frame id (frm_…). With versions: any frame of the card. With main: the version to show. With detach: the version to release. With crop: the frame to cut.',
   ),
   rect: FrameCropRectSchema.optional().describe(
     'With crop: the new frame’s rectangle, in whole pixels from the top left corner of the picture (after scale); left and top may be negative and the rectangle may pass the right and bottom edges: the margin is drawn by a model.',
@@ -203,9 +199,6 @@ const FramesInput = z.strictObject({
   preview: previewField(),
 });
 
-const shape = (frame: Frame, detail: 'concise' | 'full'): unknown =>
-  detail === 'full' ? frame : conciseFrame(frame);
-
 /** The `frames.list` request a `list` action asks: the filters given, the project and the collection already resolved to ids. */
 function listRequest(
   input: z.infer<typeof FramesInput>,
@@ -248,33 +241,6 @@ async function listFrames(
     { frames: page.items.map((frame) => shape(frame, detail)), nextCursor: page.nextCursor },
     `${String(page.items.length)} frame(s)`,
   );
-}
-
-/** `versions` and `main`: the commands' frames shown as the tool shows frames, concise unless `detail: full`. */
-async function runCard(
-  action: 'versions' | 'main',
-  id: Frame['id'],
-  tool: ToolContext,
-  detail: 'concise' | 'full',
-): Promise<CliOutcome> {
-  return onStudio(tool, async (ctx) => {
-    if (action === 'main') {
-      const outcome = await mainCommand(ctx, id, { author: tool.author });
-      return 'error' in outcome
-        ? outcome
-        : succeed(shape(outcome.result, detail) as object, outcome.note);
-    }
-    const outcome = await versionsCommand(ctx, id);
-    return 'error' in outcome
-      ? outcome
-      : succeed(
-          {
-            cardId: outcome.result.cardId,
-            frames: outcome.result.items.map((frame) => shape(frame, detail)),
-          },
-          outcome.note,
-        );
-  });
 }
 
 type FramesInputValue = z.infer<typeof FramesInput>;
@@ -336,14 +302,14 @@ const OWN_RUNS: Readonly<Record<CollectionAction | 'crop', CollectionRun>> = {
 
 const isTabled = (action: string): action is CollectionAction | 'crop' => action in OWN_RUNS;
 
-/** The actions that are no list: `sheet` (a turn or frames), `favorite`, `duplicate` and `order` (frames), `versions` and `main` (a frame's card). */
+/** The actions that are no list: `sheet` (a turn or frames), `favorite`, `duplicate` and `order` (frames), `versions`, `main` and `detach` (a frame's card). */
 function runOwnAction(
-  action: 'favorite' | 'duplicate' | 'order' | 'sheet' | 'versions' | 'main',
+  action: 'favorite' | 'duplicate' | 'order' | 'sheet' | 'versions' | 'main' | 'detach',
   input: z.infer<typeof FramesInput>,
   tool: ToolContext,
 ): Promise<CliOutcome> | CliOutcome {
   const { ids, id } = input;
-  if (action === 'versions' || action === 'main') {
+  if (action === 'versions' || action === 'main' || action === 'detach') {
     if (id === undefined) {
       return invalidInput(`frames ${action} needs "id"`, { field: 'id' });
     }
@@ -381,7 +347,7 @@ function runList(
   return onStudio(tool, (ctx) => listFrames(ctx, input, detail));
 }
 
-/** `frames`: `frames.list`, `frames.get`, the `turns.sheet` contact sheet, `onart frames favorite | duplicate | order | versions | main`, `onart collection list | add | rename | put | take`; no thread is ever created. */
+/** `frames`: `frames.list`, `frames.get`, the `turns.sheet` contact sheet, `onart frames favorite | duplicate | order | versions | main | detach`, `onart collection list | add | rename | put | take`; no thread is ever created. */
 export async function runFrames(
   input: z.infer<typeof FramesInput>,
   tool: ToolContext,

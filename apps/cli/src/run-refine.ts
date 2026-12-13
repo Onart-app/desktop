@@ -1,17 +1,24 @@
 import {
   areaRouteOf,
+  AssetSchema,
   AuthorSchema,
   DETAIL_STRENGTH,
   DetailRequestSchema,
   detailAreasModeOf,
+  carriedBy,
   detailAreasRequest,
   FrameIdSchema,
   FrameSchema,
+  framePictures,
   isGeneratedFrame,
-  refineModeOf,
+  leaveGone,
+  NO_PICTURES,
+  refinePlanOf,
   refineProfileOf,
-  refineRequest,
+  refineRequestOf,
+  requestOfTurn,
   SubmitResultSchema,
+  wholeFrameMask,
 } from '@onart/contracts';
 
 import { ASSISTANT_GAPS, routesOfProject } from './area-route.ts';
@@ -19,6 +26,7 @@ import { CliAbort, invalidInput } from './failure.ts';
 import { studioModels } from './models-command.ts';
 import { writeDetailPrompts } from './prompt-write.ts';
 import { imageSource, resolveImage } from './run-images.ts';
+import { ThreadFeedSchema } from './run-from.ts';
 import { ask, askChange, succeed } from './studio-call.ts';
 import { submitNote, withNotes } from './submit-note.ts';
 import { readText } from './text-input.ts';
@@ -29,7 +37,14 @@ import type { CliFailure } from './failure.ts';
 import type { RunFlags } from './run-flags.ts';
 import type { ImageSource } from './run-images.ts';
 import type { CliOutcome, HelperBound, StudioContext } from './studio-call.ts';
-import type { Author, GeneratedFrame, GenerationRequest } from '@onart/contracts';
+import type {
+  AssetId,
+  Author,
+  Carried,
+  FramePictures,
+  GeneratedFrame,
+  GenerationRequest,
+} from '@onart/contracts';
 
 /**
  * The options `--refine` reads. Every other option of `run` describes a request of its own, or places the frame (its project, thread
@@ -201,27 +216,106 @@ async function withAreaPrompts(
 }
 
 /**
+ * The mask that covers the whole of `frame` (`wholeFrameMask`) uploaded as an asset of the frame's project, for a refine that runs in
+ * a mask mode. The studio makes it per request; the same bytes are one asset, and it is no picture of the person's.
+ */
+async function uploadWholeMask(ctx: StudioContext, frame: GeneratedFrame): Promise<AssetId> {
+  const file = new File([wholeFrameMask(frame.width, frame.height)], 'mask.png', {
+    type: 'image/png',
+  });
+  const asset = await askChange(ctx, 'assets.upload', AssetSchema, (client, options) =>
+    client.assets.upload({ projectId: frame.projectId, file }, options),
+  );
+  return asset.id;
+}
+
+/** Whether a frame of the gallery is out of reach as a reference: its record is gone, or it lies in the trash or was purged. */
+async function frameGone(ctx: StudioContext, id: string): Promise<boolean> {
+  const found = FrameIdSchema.safeParse(id);
+  if (!found.success) {
+    return false;
+  }
+  try {
+    const frame = await ask(ctx, 'frames.get', FrameSchema, (client, options) =>
+      client.frames.get({ id: found.data }, options),
+    );
+    return frame.status !== 'active';
+  } catch (error) {
+    if (error instanceof CliAbort && error.failure.error.code === 'NOT_FOUND') {
+      return true;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The pictures a refine of `frame` carries: its own references and named pictures from the request its turn stored (cut to the
+ * count the frame used), less the ones that are gone, and how many were. A frame made with none reads nothing more of its thread.
+ */
+async function picturesOf(
+  ctx: StudioContext,
+  frame: GeneratedFrame,
+): Promise<{ pictures: FramePictures; gone: number }> {
+  if (frame.refs.length === 0 && frame.images === undefined) {
+    return { pictures: NO_PICTURES, gone: 0 };
+  }
+  const feed = await ask(ctx, 'threads.get', ThreadFeedSchema, (client, options) =>
+    client.threads.get({ id: frame.threadId }, options),
+  );
+  const pictures = framePictures(frame, requestOfTurn(feed.turns, frame));
+  const ids = [...pictures.refs, ...Object.values(pictures.images).flat()];
+  const checked = await Promise.all(
+    ids.map(async (id) => ((await frameGone(ctx, id)) ? [id] : [])),
+  );
+  return leaveGone(pictures, new Set(checked.flat()));
+}
+
+/** The line of the answer that tells what the refine left out of the frame's pictures; none when it left nothing out. */
+function leftOutLine(carried: Carried, gone: number): string[] {
+  const kept = carried.refs !== undefined || carried.images !== undefined;
+  return [
+    ...(carried.left === 0
+      ? []
+      : [
+          kept
+            ? `the model takes fewer pictures than the frame was made with: ${String(carried.left)} left out of the refine`
+            : `the model takes no references: the ${String(carried.left)} picture(s) the frame was made with are not used`,
+        ]),
+    ...(gone === 0
+      ? []
+      : [`${String(gone)} reference(s) of the frame are gone (trash or purged) and left out`]),
+  ];
+}
+
+/**
  * The request of a refine of `frame`: the window's «Деталізувати» (`refineRequest`), or with `--mask` the detail areas of the
- * mask (`detailAreasRequest`, in the mode the model's start image takes). A model that takes none is refused with its reason.
+ * mask (`detailAreasRequest`, in the mode the model's start image takes), both carrying the frame's own references and named
+ * pictures as far as the mode takes them (`notes` says what was left out). A model that takes no start image is refused with its reason.
  */
 async function requestOf(
   ctx: StudioContext,
   frame: GeneratedFrame,
   areas: DetailAreas,
-): Promise<{ request: GenerationRequest } | { error: CliFailure }> {
+): Promise<{ request: GenerationRequest; notes: string[] } | { error: CliFailure }> {
   const model = (await studioModels(ctx)).find((one) => one.id === frame.model);
+  const { pictures, gone } = await picturesOf(ctx, frame);
   if (areas.mask === undefined) {
-    const mode = refineModeOf(model);
-    return mode === null
-      ? {
-          error: invalidInput(
-            `${frame.model} cannot refine a frame: it has no image-to-image mode or no detail profile`,
-            { model: frame.model },
-          ),
-        }
-      : { request: refineRequest(frame, mode, refineProfileOf(model)) };
+    const plan = refinePlanOf(model, pictures);
+    if (plan === null) {
+      return {
+        error: invalidInput(
+          `${frame.model} cannot refine a frame: it has no image-to-image mode or no detail profile`,
+          { model: frame.model },
+        ),
+      };
+    }
+    const mask = plan.whole === undefined ? undefined : await uploadWholeMask(ctx, frame);
+    return {
+      request: refineRequestOf(frame, plan, refineProfileOf(model), mask),
+      notes: leftOutLine(plan.carried, gone),
+    };
   }
-  const mode = detailAreasModeOf(model, false);
+  const mode = detailAreasModeOf(model, false, pictures);
   if (mode === null) {
     return {
       error: invalidInput(
@@ -233,11 +327,14 @@ async function requestOf(
     };
   }
   const mask = await resolveImage(ctx, { id: frame.projectId }, areas.mask);
+  const carried = carriedBy(model, mode, pictures);
   return {
     request: detailAreasRequest(frame, mode, {
       mask,
       ...(areas.strength === undefined ? {} : { strength: areas.strength }),
+      carried,
     }),
+    notes: leftOutLine(carried, gone),
   };
 }
 
@@ -307,7 +404,7 @@ export async function refineCommand(
     await askChange(ctx, 'generate.submit', SubmitResultSchema, (client, options) =>
       client.generate.submit(request, options),
     ),
-    prompted.warnings,
+    [...built.notes, ...prompted.warnings],
   );
   return flags.wait === true
     ? waitForTurn(ctx, result, waitSettings(flags.waitTimeout, io), where)

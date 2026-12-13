@@ -595,6 +595,12 @@ $hung-text-start: space(2) + size(icon-sm) + space(1)
   --row-h: #{size($height)}
   align-items: center
 
+// the columns of a model page's choice list (`c-hub-files`, a list with variants): fit bar, variant head, memory tag, name, size or state word, the trailing slot.
+// A block that makes its lists subgrids of one grid (the model page's roles) takes this same list, so no row's slot falls outside the tracks and every size
+// stands in one column
+@mixin hub-picker-columns
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto minmax(size(icon-btn), auto)
+
 // an icon on a square tile of side `$side` (a length, `size(...)` or a custom property): a quiet control's fill of the surface it sits on under
 // an icon in its brightest ink, centred; the tile never shrinks
 @mixin icon-tile($side)
@@ -1207,6 +1213,22 @@ $well-item-h: calc(#{row-h(slider)} - #{2 * space(.5)})
     $width: map.get($container-widths, $width)
   @container #{$name} (max-width: #{$width})
     @content
+
+// ---- a book window's page ----
+
+// the foot of a book window's right page (`c-book`, the first-run window): its parts apart, 24 between, at the window's inset; the
+// phone wraps them, the primary taking the first line whole and the quiet ways sharing the second, 12 between lines and 8 between buttons
+@mixin book-foot
+  display: flex
+  flex: none
+  align-items: center
+  justify-content: space-between
+  gap: space(6)
+  padding: space(8)
+  +phone
+    flex-wrap: wrap
+    gap: space(3) space(2)
+    padding: space(8) space(4) space(4)
 
 // ---- a workspace's colour ----
 

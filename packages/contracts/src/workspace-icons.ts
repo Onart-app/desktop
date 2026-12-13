@@ -186,6 +186,7 @@ const DRAWN_ICONS = [
   'prompt-replace',
   'prompt-update',
   'params-apply',
+  'detach',
   'ratio-16-9',
   'ratio-4-3',
   'ratio-1-1',

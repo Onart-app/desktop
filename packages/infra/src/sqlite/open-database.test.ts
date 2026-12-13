@@ -77,6 +77,7 @@ describe('openStudioDatabase', () => {
       'llm_origins',
       'lora_origins',
       'lora_trigger_words',
+      'model_origins',
       'pick_journal',
       'presets',
       'profiles',

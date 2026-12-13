@@ -267,6 +267,7 @@ export const LIBRARY_ANSWERS: Readonly<Record<string, Shaper>> = {
   'frames.versions': framesPlain,
   'frames.crop': onePlain,
   'frames.main': onePlain,
+  'frames.detach': onePlain,
   disk,
   'prompt.write': written,
   'prompt.describe': written,

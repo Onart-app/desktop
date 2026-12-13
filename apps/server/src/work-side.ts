@@ -256,6 +256,7 @@ type WorkSideInputs = Pick<
   | 'stopping'
   | 'hardware'
   | 'templates'
+  | 'now'
 > & {
   stores: Stores;
   bus: EventBus;
@@ -282,7 +283,7 @@ const nobgOf = (
 const buildCatalogAndSettings = async (
   inputs: Pick<
     WorkSideInputs,
-    'config' | 'bus' | 'network' | 'layout' | 'log' | 'stopping' | 'stores'
+    'config' | 'bus' | 'network' | 'layout' | 'log' | 'stopping' | 'stores' | 'now'
   >,
   given: WorkSideInputs['adapters'],
   door: WorkSideInputs['templates'],
@@ -308,6 +309,7 @@ const buildCatalogAndSettings = async (
     log: log.child({ module: 'local-models' }),
     gguf,
     signal: inputs.stopping,
+    ...(inputs.now === undefined ? {} : { now: inputs.now }),
   });
   await localModels.load();
   // the models a provider's own catalog lists: the engines (built after the registry) say which, so the registry reads them through this slot
@@ -356,7 +358,7 @@ export const buildWorkSide = async ({
   ...overrides
 }: WorkSideInputs) => {
   const catalog = await buildCatalogAndSettings(
-    { config, bus, network, layout, log, stopping, stores },
+    { config, bus, network, layout, log, stopping, stores, now: overrides.now },
     given,
     overrides.templates,
   );

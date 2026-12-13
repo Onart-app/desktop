@@ -1,8 +1,8 @@
-// What the first-run window's left page draws at a moment: where each wallpaper stands on the page. A pure function of the cover's frame
+// What the book's cover draws at a moment: where each wallpaper stands on the page. A pure function of the cover's frame
 // and the page's box; the component only writes it down.
-import { coverPlace } from '../../../../shared/lib/index.ts';
+import { coverPlace } from '../../lib/index.ts';
 
-import type { CoverBox, CoverFrame } from '../../../../shared/lib/index.ts';
+import type { CoverBox, CoverFrame } from '../../lib/index.ts';
 
 /** One wallpaper as it stands now. */
 export interface WallLayerView {

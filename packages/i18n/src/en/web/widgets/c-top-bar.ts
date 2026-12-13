@@ -21,6 +21,8 @@ export const cTopBar = {
     empty: 'No notifications yet',
   },
   updateTip: (version: string): string => `Version ${version} is available`,
+  updating: 'Updating',
+  updatingTip: 'Show how the update is going',
   moreEntries: {
     menu: 'Menu',
     keys: 'Show all keys',

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
-import { COnartMark } from '../../../../shared/ui/index.ts';
-import { coverFrame, usePlayClock } from '../../../../shared/lib/index.ts';
+import { coverFrame, usePlayClock } from '../../lib/index.ts';
+import COnartMark from '../c-onart-mark/index.vue';
 import { loadWall, useWallPictures, WALL_COUNT } from './wall-pictures.ts';
 import { wallView } from './wall-view.ts';
 
 import type { WallLoader } from './wall-pictures.ts';
 
 /**
- * `<c-first-run-wall />` — the first-run window's left page: the studio's own wallpapers under the shade (`shade()`) with the Onart O over
+ * `<c-book-cover />` — the left page of an open book (`c-book`): the studio's own wallpapers under the shade (`shade()`) with the Onart O over
  * them in white (`text-ink(1)` of the dark look), plain: no blur, no grain, no glow. Each wallpaper floats in from the middle by a slow
  * scale up, then holds with a slow drift and a light rotation, and the next fades in over it as it scales up (`coverFrame`). A wallpaper is
  * always larger than the page needs for its turn and drift (`coverPlace`), so no edge of it is ever seen. It plays while it is mounted
@@ -66,9 +66,9 @@ const moving = computed(() => frame.value.layers.length > 1);
 <template>
   <div
     ref="root"
-    class="c-first-run-wall"
+    class="c-book-cover"
     aria-hidden="true"
-    data-testid="first-run-wall"
+    data-testid="book-cover"
     :data-picture="standing"
     :data-moving="moving"
     :data-loading="drawn.length === 0"
@@ -77,20 +77,20 @@ const moving = computed(() => frame.value.layers.length > 1);
     <img
       v-for="layer in drawn"
       :key="layer.order"
-      class="c-first-run-wall__picture"
+      class="c-book-cover__picture"
       :src="layer.src"
       :style="{ '--wall-place': layer.transform, '--wall-opacity': layer.opacity }"
       alt=""
       draggable="false"
     />
-    <div class="c-first-run-wall__shade" />
-    <c-onart-mark class="c-first-run-wall__mark" variant="o" size="splash" />
+    <div class="c-book-cover__shade" />
+    <c-onart-mark class="c-book-cover__mark" variant="o" size="splash" />
   </div>
 </template>
 
 <style lang="sass" scoped>
 // the left page: the whole page of the book; it lies on a picture, so it keeps the dark look in either theme
-.c-first-run-wall
+.c-book-cover
   position: relative
   flex: 1
   display: flex
@@ -102,7 +102,7 @@ const moving = computed(() => frame.value.layers.length > 1);
   background: surface(panel)
 
 // a wallpaper covers the page whole: its place (scale, turn, drift) is the owner's, and never below what covers the page
-.c-first-run-wall__picture
+.c-book-cover__picture
   position: absolute
   inset: 0
   width: 100%
@@ -114,13 +114,13 @@ const moving = computed(() => frame.value.layers.length > 1);
   pointer-events: none
   user-select: none
 
-.c-first-run-wall__shade
+.c-book-cover__shade
   position: absolute
   inset: 0
   background: shade()
 
 // the O in the middle of the page, over the shade, in the dark look's white
-.c-first-run-wall__mark
+.c-book-cover__mark
   position: relative
   color: text-ink(1)
 </style>

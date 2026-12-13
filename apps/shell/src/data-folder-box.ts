@@ -8,16 +8,21 @@
  * under the installed `resources` (an uninstall removes it with them); the studio never runs in this process: every way out is
  * a fresh process through `relaunch` or `exit`.
  */
-import { PRODUCT_NAME } from '@onart/contracts/light';
+import {
+  layoutRoot,
+  pointerFile,
+  pointerText,
+  PRODUCT_NAME,
+  rootDataDir,
+} from '@onart/contracts/light';
 
-import { layoutRoot, pointerFile, pointerText, rootDataDir } from './data-folder.ts';
 import { chooseOn, openEarlyWindow } from './early-window.ts';
 import { applyShellPaths, shellPaths } from './paths.ts';
 import { buttons, escapeHtml, shellPage } from './shell-page.ts';
 import { words } from './speech.ts';
 
-import type { DataFolderProblem } from './data-folder.ts';
 import type { AppPort, DataFolderFilesPort, ShellPage, WindowFactory } from './ports.ts';
+import type { DataFolderProblem } from '@onart/contracts/light';
 
 /** The ports the page uses. */
 export interface BoxPorts {

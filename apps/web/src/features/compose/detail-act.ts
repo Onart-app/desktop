@@ -1,4 +1,5 @@
 import {
+  carriedBy,
   DETAIL_AREA_PROMPTS_MAX,
   detailAreasModeOf,
   detailAreasRequest,
@@ -6,7 +7,7 @@ import {
   modeTakesLoras,
 } from '@onart/contracts';
 
-import { maskHasEdits } from '../../entities/frame/index.ts';
+import { detailPicturesOf, leftOutNote, maskHasEdits } from '../../entities/frame/index.ts';
 import { w } from '../../shared/i18n/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
 import { assistantFailure } from './area-route.ts';
@@ -138,7 +139,8 @@ export interface PanelModel {
  * The request of a detail-only pass (`detailAreasRequest`): the frame's own prompt, style and seed with the painted mask and the strength
  * the panel holds, drawn on the model the panel shows (`panel`; the frame's own while it names none) in the mode that model's start image
  * takes. Another model than the frame's carries the panel's LoRAs, and the frame's negative only where it takes one. Null, after a toast
- * that says why, where the frame is not a generated one or the model takes no start image.
+ * that says why, where the frame is not a generated one or the model takes no start image. The frame's own references and named
+ * pictures go along as far as the mode takes them (every area of the pass is redrawn with them); what was left out is said once.
  */
 export async function detailOnlyRequest(
   client: StudioClient,
@@ -149,18 +151,25 @@ export async function detailOnlyRequest(
   const info = isGeneratedFrame(frame)
     ? models.find((model) => model.id === (panel?.id ?? frame.model))
     : undefined;
-  const mode = detailAreasModeOf(info, false);
+  const { pictures, gone } = await detailPicturesOf(client, frame);
+  const mode = detailAreasModeOf(info, false, pictures);
   if (!isGeneratedFrame(frame) || info === undefined || mode === null) {
     showToast({ text: w().common.noDetailMode });
     return null;
   }
   const modeInfo = info.modes.find((one) => one.name === mode);
+  const carried = carriedBy(info, mode, pictures);
+  const leftOut = leftOutNote(carried, gone);
+  if (leftOut !== undefined) {
+    showToast({ text: leftOut });
+  }
   return detailAreasRequest(
     frame,
     mode,
     {
       mask: mask.id,
       ...(mask.detail?.strength === undefined ? {} : { strength: mask.detail.strength }),
+      carried,
     },
     panel === undefined || info.id === frame.model
       ? undefined

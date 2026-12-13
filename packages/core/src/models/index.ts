@@ -1,5 +1,6 @@
 // The models module: the model-file catalog, the download queue and the downloader port.
 export { makeDownloadModels } from './application/download-models.ts';
+export type { ModelOrigin, ModelOriginStore } from './application/model-origins.ts';
 export type { DownloadModels, DownloadOutcome } from './application/download-models.ts';
 export type { ActFile, ActFileLanded, ActFiles, ActFilesRequest } from './application/act-files.ts';
 export type {

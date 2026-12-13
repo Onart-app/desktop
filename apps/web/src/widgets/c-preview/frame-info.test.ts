@@ -280,6 +280,24 @@ describe('referencesView', () => {
     expect(view?.circles[1]?.hint).toBe(`${reference} 2`);
   });
 
+  it('draws a file id by its asset, and a base asset of a frame with no parent as the base, which opens nothing', () => {
+    const asset = 'ast_0000000001';
+    const base = 'ast_0000000002';
+    expect(referencesView([R, asset], null)?.circles.map((circle) => circle.assetId)).toEqual([
+      undefined,
+      asset,
+    ]);
+    const view = referencesView([asset], null, undefined, { baseAsset: base });
+    expect(view?.circles.map((circle) => [circle.assetId, circle.parent])).toEqual([
+      [base, true],
+      [asset, false],
+    ]);
+    expect(view?.circles[0]?.hint).toBe(row_.base);
+    // the base asset is also a reference: one circle, marked as the base
+    expect(referencesView([asset], null, undefined, { baseAsset: asset })?.count).toBe(1);
+    expect(referencesView([asset], P, undefined, { baseAsset: base })?.circles[0]?.frameId).toBe(P);
+  });
+
   it('puts a parent that is not a reference first, named in its tooltip', () => {
     const view = referencesView([R], P, 'fox_s1.png');
     expect(view?.count).toBe(2);

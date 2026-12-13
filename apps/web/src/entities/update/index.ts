@@ -10,7 +10,9 @@ export {
   useUpdateStatus,
 } from './queries.ts';
 export { notesDoc, notesFor } from './notes-doc.ts';
+export { holdsOf } from './act-holds.ts';
 export { useUpdateNotice } from './use-update-notice.ts';
-export { useUpdateRowAsk } from './update-row-ask.ts';
+export type { NoticeRelease } from './use-update-notice.ts';
+export { useUpdateWindow } from './update-window.ts';
 export { updateView } from './update-view.ts';
 export type { UpdateView } from './update-view.ts';

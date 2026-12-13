@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { COVER_FADE, COVER_HOLD, coverFrame } from '../../../../shared/lib/index.ts';
+import { COVER_FADE, COVER_HOLD, coverFrame } from '../../lib/index.ts';
 import { wallView } from './wall-view.ts';
 
 const BOX = { width: 432, height: 604 };

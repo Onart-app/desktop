@@ -166,6 +166,27 @@ describe('onart frames versions and main', () => {
   });
 });
 
+describe('onart frames detach', () => {
+  it('answers the frame as a card of its own, signed as the agent it is, and ends 1 when the studio refuses', async () => {
+    const own = { ...FRAME, id: 'frm_9876543210', cardId: 'crd_0123456789' };
+    const url = await fakeStudio(studioRoutes({ '/rpc/frames/detach': () => ({ items: [own] }) }));
+
+    const detached = await gen(['frames', 'detach', own.id], { ONART_URL: url });
+
+    expect(detached.exitCode).toBe(0);
+    expect(detached.json).toMatchObject({ id: own.id, cardId: 'crd_0123456789' });
+    expect(inputsOf('/rpc/frames/detach')).toEqual([{ id: own.id, author: 'agent:cli' }]);
+    const refusing = await fakeStudio(
+      studioRoutes({
+        '/rpc/frames/detach': () => appError('CONFLICT', 409, 'the card is the user’s'),
+      }),
+    );
+    const refused = await gen(['frames', 'detach', own.id], { ONART_URL: refusing });
+    expect(refused.exitCode).toBe(1);
+    expect(refused.json).toMatchObject({ error: { code: 'CONFLICT' } });
+  });
+});
+
 describe('onart frames crop', () => {
   it('sends the rectangle, answers the new frame, and refuses a malformed one before any call', async () => {
     const child = { ...FRAME, id: 'frm_9876543210', mode: 'crop', parentId: FRAME.id };

@@ -3,6 +3,7 @@ import { ownPidsOf, ownVramOf, ramShareOf } from '../domain/ram-share.ts';
 import { mayStepToRam } from '../domain/idle.ts';
 import { holdersOf } from '../domain/room.ts';
 import { fitOf } from './part-fit.ts';
+import { rowsOf } from './table-members.ts';
 import { ALERT_MS, MINUTE_MS, mibOf } from './table-types.ts';
 import { untrackedPartsOf } from './untracked-parts.ts';
 
@@ -307,7 +308,7 @@ export const buildStatus = (ctx: TableContext): ModelMemory => {
     cpuLoadPct: null,
     engine: engineOf(ctx),
     parts: [
-      ...all.map((part) => toPart(ctx, part, minutes, room)),
+      ...rowsOf(all, (part) => toPart(ctx, part, minutes, room)),
       ...untrackedPartsOf(ctx.current?.engine, all),
     ],
     lane: ctx.hooks.laneStatus(),
@@ -388,6 +389,7 @@ export const snapshotOf = (ctx: TableContext, except?: MemoryPartKey): RoomSnaps
       sizeMb: part.sizeMb ?? part.vramMb ?? 0,
       inUse: part.use !== null,
       placement: part.placement,
+      onCpu: part.device === 'cpu',
     }));
   const llmInVram = llmInVramOf(ctx);
   const gpuNow = ctx.current?.gpu ?? null;

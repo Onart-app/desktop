@@ -111,6 +111,19 @@ export const VERSION_WORDS = {
   get makeFailed() {
     return words().makeFailed;
   },
+  /** The version menu's row that makes the version an image of its own, its tooltip, its toast and its failure. */
+  get detach() {
+    return words().detach;
+  },
+  get detachHint() {
+    return words().detachHint;
+  },
+  get detached() {
+    return words().detached;
+  },
+  get detachFailed() {
+    return words().detachFailed;
+  },
   /** The block's name for a screen reader. */
   get history() {
     return words().history;

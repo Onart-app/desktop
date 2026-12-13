@@ -26,7 +26,7 @@ from onart_ops import session  # noqa: E402
 from onart_ops.pictures import encode_png  # noqa: E402
 
 PROMPT = "11111111-2222-3333-4444-555555555555"
-KEY = "0123456789abcdef.png"
+STASHED = "0123456789abcdef.png"
 OTHER = "fedcba9876543210.png"
 
 
@@ -95,10 +95,10 @@ def test_a_save_node_runs_again_for_the_same_inputs() -> None:
 
 
 def test_the_stash_route_keeps_the_body_and_the_load_node_reads_it() -> None:
-    answer = asyncio.run(session.stash_route(FakeRequest(query={"key": KEY}, body=_png())))
+    answer = asyncio.run(session.stash_route(FakeRequest(query={"key": STASHED}, body=_png())))
 
     assert answer.status == 200
-    output = session.OnartLoadMemory.execute(image=KEY)
+    output = session.OnartLoadMemory.execute(image=STASHED)
     image, mask = output.args
     assert image.shape == (1, 3, 5, 3)
     assert image.dtype == torch.float32
@@ -115,28 +115,28 @@ def test_the_stash_route_refuses_a_key_that_is_not_a_plain_name(key: str) -> Non
 
 
 def test_the_stash_route_refuses_an_empty_body() -> None:
-    assert asyncio.run(session.stash_route(FakeRequest(query={"key": KEY}))).status == 400
+    assert asyncio.run(session.stash_route(FakeRequest(query={"key": STASHED}))).status == 400
 
 
 def test_the_load_node_names_an_input_that_was_not_stashed() -> None:
-    with pytest.raises(session.OnartNotStashed, match=KEY):
-        session.OnartLoadMemory.execute(image=KEY)
+    with pytest.raises(session.OnartNotStashed, match=STASHED):
+        session.OnartLoadMemory.execute(image=STASHED)
 
 
 def test_the_load_node_cache_token_follows_the_stash() -> None:
-    token = session.OnartLoadMemory.fingerprint_inputs(image=KEY)
+    token = session.OnartLoadMemory.fingerprint_inputs(image=STASHED)
     assert token == "absent"
-    session.stash_input(KEY, _png())
-    first = session.OnartLoadMemory.fingerprint_inputs(image=KEY)
-    session.stash_input(KEY, _png(7))
-    assert first not in (token, session.OnartLoadMemory.fingerprint_inputs(image=KEY))
+    session.stash_input(STASHED, _png())
+    first = session.OnartLoadMemory.fingerprint_inputs(image=STASHED)
+    session.stash_input(STASHED, _png(7))
+    assert first not in (token, session.OnartLoadMemory.fingerprint_inputs(image=STASHED))
 
 
 def test_forget_drops_the_prompts_takes_and_only_the_keys_it_is_given() -> None:
     session.keep_picture(PROMPT, b"png")
-    session.stash_input(KEY, b"a")
+    session.stash_input(STASHED, b"a")
     session.stash_input(OTHER, b"b")
-    body = json.dumps({"promptIds": [PROMPT], "keys": [KEY]}).encode()
+    body = json.dumps({"promptIds": [PROMPT], "keys": [STASHED]}).encode()
 
     answer = asyncio.run(session.forget_route(FakeRequest(body=body)))
 
@@ -148,7 +148,7 @@ def test_forget_drops_the_prompts_takes_and_only_the_keys_it_is_given() -> None:
 def test_forget_all_drops_every_take_and_every_stash() -> None:
     session.keep_picture(PROMPT, b"png")
     session.keep_picture("other-prompt", b"png")
-    session.stash_input(KEY, b"a")
+    session.stash_input(STASHED, b"a")
     session.stash_input(OTHER, b"b")
 
     answer = asyncio.run(session.forget_route(FakeRequest(body=b'{"all": true}')))
@@ -159,8 +159,8 @@ def test_forget_all_drops_every_take_and_every_stash() -> None:
 
 
 def test_forget_takes_all_only_as_true() -> None:
-    session.stash_input(KEY, b"a")
+    session.stash_input(STASHED, b"a")
 
     asyncio.run(session.forget_route(FakeRequest(body=b'{"all": "yes"}')))
 
-    assert list(session._stash) == [KEY]
+    assert list(session._stash) == [STASHED]

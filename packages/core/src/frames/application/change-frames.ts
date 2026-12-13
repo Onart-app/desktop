@@ -7,6 +7,7 @@ import { endTombstone, endTombstones } from './end-tombstones.ts';
 import { makeFrameLock } from './frame-lock.ts';
 import { makeArrangeFrames } from './arrange-frames.ts';
 import { makeCropActions } from './crop-actions.ts';
+import { makeDetachFrame } from './detach-frame.ts';
 import { makeDuplicateFrames } from './duplicate-frames.ts';
 import { makeOrderFrames } from './order-frames.ts';
 import { makePurge, makePurgeProject } from './purge-frames.ts';
@@ -19,6 +20,7 @@ import type { CheckCrop } from './crop-actions.ts';
 import type { PrepareCropCanvas } from './crop-canvas.ts';
 import type { CropFrame } from './crop-frame.ts';
 import type { UploadAsset } from './import-asset.ts';
+import type { DetachFrame } from './detach-frame.ts';
 import type { DuplicateFrames } from './duplicate-frames.ts';
 import type { ApplyOptions, Change } from './frame-change.ts';
 import type { FrameLock } from './frame-lock.ts';
@@ -133,6 +135,7 @@ export type RestoreFrames = (input: RestoreFramesInput) => Promise<FramesChanged
 /** Answers `frames.move`. */
 export type MoveFrames = (input: MoveFramesInput) => Promise<FramesChanged>;
 export type { DuplicateFrames } from './duplicate-frames.ts';
+export type { DetachFrame } from './detach-frame.ts';
 export type { CropFrame } from './crop-frame.ts';
 /** Answers `frames.order`. */
 export type OrderFrames = (input: FramesOrderInput) => Promise<FramesChanged>;
@@ -167,6 +170,8 @@ export interface FrameActions {
   purgeFrames: PurgeFrames;
   /** `frames.setMain`: a version becomes its card's main, under the actions' lock. */
   setMainFrame: SetMainFrame;
+  /** `frames.detach`: a version leaves its card as an image of its own, right after the card, under the actions' lock. */
+  detachFrame: DetachFrame;
   /**
    * The files of a project being deleted (`projects.delete`): runs under the actions' lock and takes the `Project`
    * itself, because by then it is closed and no lookup finds it. With `emptied` (a workspace delete, whose frames have
@@ -419,6 +424,7 @@ export const makeFrameActions = (deps: FrameActionsDeps): FrameActions => {
   const orderFrames = makeOrderFrames(deps);
   const arrangeFrames = makeArrangeFrames(deps);
   const setMain = makeSetMain(deps);
+  const detach = makeDetachFrame(deps);
   const restoreOne = makeRestoreOne(deps);
   const relocation =
     deps.relocation === undefined
@@ -476,6 +482,7 @@ export const makeFrameActions = (deps: FrameActionsDeps): FrameActions => {
         return purge(input);
       }),
     setMainFrame: (input) => exclusive(() => setMain(input)),
+    detachFrame: (input) => exclusive(() => detach(input)),
     purgeProject: (project, options) => exclusive(() => purgeProject(project, options)),
     endTombstone: (id) => exclusive(() => endTombstone(deps, id)),
     trashProject: (project, act) => exclusive(() => trashProjectFrames(project, act)),

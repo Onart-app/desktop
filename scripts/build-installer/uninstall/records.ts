@@ -1,6 +1,6 @@
 /**
  * What the uninstall wizard's script reads of Onart's own records: where the studio's places are (the pointer and the config), the
- * origin tables of its database, the hash caches, the catalog's pinned hashes and the records that list the other copies of Onart
+ * origin tables of its database (what the studio downloaded), the hash caches and the records that list the other copies of Onart
  * sharing a folder. It only reads.
  */
 import { existsSync, lstatSync } from 'node:fs';
@@ -133,11 +133,19 @@ const recordedFiles = (data: unknown): string[] => {
   }
 };
 
+/**
+ * The key of a downloaded image-model file in {@link Origins.model}: its sha256 and its path under the models folder (`/` between
+ * segments), folded to lower case as Windows compares it.
+ */
+export const modelKey = (sha: string, path: string): string => `${sha}/${path.toLowerCase()}`;
+
 /** The records of the database the rows rest on: the model origins, every project's folder and every frame it lists. */
 export interface Origins {
   readonly lora: ReadonlySet<string>;
   readonly llm: ReadonlySet<string>;
   readonly helper: ReadonlySet<string>;
+  /** The image-model files the studio downloaded, by {@link modelKey}. */
+  readonly model: ReadonlySet<string>;
   readonly projectRoots: readonly string[];
   readonly frames: readonly FrameRecord[];
   /** True when the database was read: without it no model is offered. */
@@ -195,6 +203,7 @@ export const readOrigins = async (file: string): Promise<Origins> => {
       lora: new Set(),
       llm: new Set(),
       helper: new Set(),
+      model: new Set(),
       projectRoots: [],
       frames: [],
       known: false,
@@ -209,6 +218,11 @@ export const readOrigins = async (file: string): Promise<Origins> => {
       // a file the user placed himself (source `local`) is his, whatever table it is listed in
       helper: new Set(
         column(db, "SELECT sha256 FROM helper_origins WHERE source <> 'local'", 'sha256'),
+      ),
+      model: new Set(
+        column(db, "SELECT sha256 || '/' || path AS entry FROM model_origins", 'entry').map(
+          (entry) => entry.slice(0, 64) + entry.slice(64).toLowerCase(),
+        ),
       ),
       known: true,
     };
@@ -256,12 +270,6 @@ export const knownHash = (
   } catch {
     return undefined; // a file that went meanwhile is none
   }
-};
-
-/** The sha256 the catalog pins for the image models, from `pinned-sha256.json` (`file`). */
-export const pinnedHashes = (file: string): ReadonlySet<string> => {
-  const list = readJson(file);
-  return new Set(Array.isArray(list) ? (list as unknown[]).flatMap((x) => asString(x) ?? []) : []);
 };
 
 /** Another copy of Onart a record lists: its config file, the folder it stands in, and the `paths` its config names. */

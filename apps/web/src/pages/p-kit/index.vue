@@ -53,6 +53,7 @@ import {
   CKbd,
   CMenu,
   CModalBox,
+  CBook,
   CMoreMenu,
   CRowMenu,
   CNameField,
@@ -1680,7 +1681,13 @@ onBeforeUnmount(() => {
           :size="modalSize"
           @close="modalSize = null"
         >
-          <div class="p-kit__modal-body">
+          <c-book v-if="modalSize === 'book'">
+            <div class="p-kit__modal-body">
+              <p class="p-kit__note">Книга: ліва сторінка — обкладинка, права — вміст вікна</p>
+              <button class="p-kit__button" type="button" @click="modalSize = null">Закрити</button>
+            </div>
+          </c-book>
+          <div v-else class="p-kit__modal-body">
             <p class="p-kit__note">Esc або клац по тлу закриває; Tab лишається всередині</p>
             <button class="p-kit__button" type="button" @click="modalSize = null">Закрити</button>
           </div>

@@ -2,11 +2,12 @@
 import { w } from '../../../shared/i18n/index.ts';
 import { computed } from 'vue';
 
-import { frameFileUrl } from '../../../shared/lib/index.ts';
+import { assetFileUrl, frameFileUrl } from '../../../shared/lib/index.ts';
 import { CRefCircles } from '../../../shared/ui/index.ts';
 import { MASK_CIRCLE } from '../../../entities/frame/index.ts';
 import { imagesLabel } from '../frame-info.ts';
 
+import type { ReferenceCircle } from '../frame-info.ts';
 import type { StackedReferences } from '../use-references.ts';
 import type { RefCircleItem } from '../../../shared/ui/index.ts';
 import type { FrameId } from '@onart/contracts';
@@ -30,10 +31,18 @@ const emit = defineEmits<{
   view: [ids: FrameId[], index: number];
 }>();
 
+/** A frame's preview, or an imported picture's own file (an uploaded one, or a frame of another project that followed in as an asset). */
+function circleSrc(circle: ReferenceCircle): string | undefined {
+  if (circle.frameId !== undefined) {
+    return frameFileUrl(circle.frameId, { w: 256 });
+  }
+  return circle.assetId === undefined ? undefined : assetFileUrl(circle.assetId);
+}
+
 const items = computed<RefCircleItem[]>(() => [
   ...props.view.circles.map((circle) => ({
     key: circle.key,
-    src: circle.frameId === undefined ? undefined : frameFileUrl(circle.frameId, { w: 256 }),
+    src: circleSrc(circle),
     hint: circle.hint,
     base: circle.parent,
     plain: circle.frameId === undefined,

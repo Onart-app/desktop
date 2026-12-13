@@ -144,13 +144,7 @@ describe('prepareOutDir', () => {
 describe('writeStage', () => {
   it('writes the stub, the config and both cache folders', () => {
     const plan = freshPlan();
-    const pinned = 'ab'.repeat(32);
-    put(
-      plan.catalogFile,
-      `{"files":[{"sha256": "${pinned}"},{"sha256":"${pinned}"},{"sha256":"short"}]}`,
-    );
     writeStage(plan, 77);
-    expect(JSON.parse(readFileSync(plan.pinnedFile, 'utf8'))).toEqual([pinned]);
     expect(JSON.parse(readFileSync(join(plan.stageDir, 'package.json'), 'utf8'))).toMatchObject({
       main: 'main.mjs',
     });
@@ -165,7 +159,6 @@ describe('writeStage', () => {
 
   it('lets the folder page take an Onart folder only as long as the deepest packed file of the bundle allows', () => {
     const plan = freshPlan();
-    put(plan.catalogFile, '{}');
     // a file name past 12 characters: the file, not its folder, is what bounds the Onart folder
     const deep = ['node_modules', 'a'.repeat(60), 'b'.repeat(60), `${'c'.repeat(16)}.js`];
     put(join(plan.bundleDir, 'server', ...deep), 'x');
@@ -199,7 +192,11 @@ describe('verifyInstaller', () => {
       put(join(plan.bundleDir, folder, 'f.txt'), folder);
       put(join(plan.unpackedResources, folder, 'f.txt'), folder);
     }
-    for (const name of [...readdirSync(UNINSTALL_SCRIPTS), 'pinned-sha256.json']) {
+    // a path deeper than anything the installer writes, so the folder page's limit is the bundle's own, as in a real build
+    const deep = join(OUT_FOLDERS[0], `${'d'.repeat(80)}.txt`);
+    put(join(plan.bundleDir, deep), 'deep');
+    put(join(plan.unpackedResources, deep), 'deep');
+    for (const name of readdirSync(UNINSTALL_SCRIPTS)) {
       put(join(plan.unpackedResources, 'uninstall', name), name);
     }
     put(plan.configFile, configContent(plan));

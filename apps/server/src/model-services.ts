@@ -5,6 +5,7 @@ import {
   makeHuggingFaceTokenCheck,
   makeHelperPictures,
   makeHfClient,
+  makeSqliteModelOrigins,
   modelRootAnswers,
 } from '@onart/infra';
 
@@ -13,6 +14,7 @@ import { buildDiffusionHub } from './diffusion-hub.ts';
 import { deletionContext, inventoryContext } from './deletion-context.ts';
 import { buildKeyedChain } from './download-space.ts';
 import { familyContextOf } from './local-models.ts';
+import { recordEarlierInstallsOf } from './model-origin-backfill.ts';
 import { keySetOf, sourceKeyOf } from './settings-source-keys.ts';
 import { buildEndedDownloads } from './ended-downloads.ts';
 import { endFailedInstallsOf } from './failed-installs.ts';
@@ -431,8 +433,10 @@ export const buildModelServices = (context: ServicesContext): ModelServices => {
     computeCap: context.hardware.computeCap,
     memory: context.memory,
     llmCatalog: context.llm.catalog,
+    origins: makeSqliteModelOrigins(context.database.db),
     overrides: overrides.models,
   });
+  recordEarlierInstallsOf(context.localModels, modelFiles, log);
   context.templates?.bindInstalled(async (manifest) => {
     const answers = await Promise.all(
       modelFiles.roots().map((root) => modelRootAnswers(root.path)),

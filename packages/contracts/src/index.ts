@@ -179,6 +179,7 @@ export * from './session-graph.ts';
 // Everything memory.ts exports is part of the contract (the model memory's shapes, the three acts and the busy rule): one line.
 export * from './memory.ts';
 export * from './memory-settings.ts';
+export { mergeMemoryParts } from './memory-rows.ts';
 export { normalizeLoraKey } from './lora-keys.ts';
 export { splitTriggerWords } from './lora-triggers.ts';
 export {
@@ -345,6 +346,7 @@ export type {
   StoredGenerationRequest,
 } from './request.ts';
 export * from './refine.ts';
+export { wholeFrameMask } from './whole-mask.ts';
 export { REQUEST_ISSUE_CODES, RequestIssueSchema, validateRequest } from './request-check.ts';
 export type { RequestIssue } from './request-check.ts';
 export { otherModelRequest, RETARGET_DROPS, retargetRequest } from './request-retarget.ts';
