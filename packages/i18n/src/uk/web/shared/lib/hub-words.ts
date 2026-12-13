@@ -13,7 +13,7 @@ export const hubWords = {
   rateLimited,
   denied,
   /** What a model's row says when none of its quants is the studio's pick for this PC. */
-  pickQuant: 'Оберіть квант',
+  pickQuant: 'Обери квант',
   /** The fact of a list that is a wide search over all of Hugging Face. */
   wideSearch: 'Пошук на Hugging Face',
   /** The count line of a list under «Лише встановлені»: how many of all the list holds, the noun in the form the whole takes («5 з 90 моделей»). */
@@ -59,7 +59,7 @@ export const hubWords = {
   updatedOn: (day: string): string => `оновлено ${day}`,
   /** «до 14:25»: when a rate limit lifts. */
   until: (when: string): string => `до ${when}`,
-  updateFailed: 'Не вдалося оновити',
+  updateFailed: 'Не вдалося оновити: спробуй ще раз',
   /** «120 вподобань»; `shown` is the figure as written («4,1 тис.»), a thousand and more takes the plural of many. */
   likes: (n: number, shown: string): string =>
     `${shown} ${count('uk', n >= 1000 ? 5 : n, { one: 'вподобання', few: 'вподобання', many: 'вподобань' })}`,
@@ -69,12 +69,12 @@ export const hubWords = {
   releaseHint: (date: string): string => `Дата релізу: ${date}`,
   /** The words of a failed file, by the downloader's `reason` slug. */
   failure: {
-    'low-disk': 'Бракує місця на диску',
+    'low-disk': 'Бракує місця на диску: звільни місце й спробуй знову',
     // Download failure: the source server (Hugging Face or Civitai) refused the request.
-    http: 'Сервер відмовив',
-    network: 'Зʼєднання обірвалося',
-    integrity: 'Файл не пройшов перевірку',
-    io: 'Помилка запису на диск',
+    http: 'Сервер відмовив: спробуй пізніше',
+    network: 'Зʼєднання обірвалося: спробуй знову',
+    integrity: 'Файл не пройшов перевірку: завантаж його знову',
+    io: 'Не вдалося записати файл на диск: перевір диск і спробуй знову',
     exists: 'Файл із такою назвою вже є',
     denied,
     outdated: 'Стару версію не можна замінити',
@@ -82,10 +82,10 @@ export const hubWords = {
   } as Readonly<Record<string, string>>,
   /** Why a download of any catalog was refused, by the typed `details.reason`. */
   refusals: {
-    'low-disk': 'Не вистачає місця',
-    'no-model-root': 'Тека моделей не задана',
+    'low-disk': 'Не вистачає місця: звільни місце на диску',
+    'no-model-root': 'Тека моделей не задана: задай її в налаштуваннях',
     path: 'Незвичний шлях файлу',
-    offline: 'Немає мережі',
+    offline: 'Немає мережі: перевір зʼєднання й спробуй знову',
     'rate-limited': rateLimited,
     outdated: 'На диску інша версія',
     busy,
@@ -111,7 +111,7 @@ export const hubWords = {
     },
     civitai: {
       lock: 'Потрібен ключ Civitai',
-      need: 'Моделі можуть не завантажуватися, доки ви не додасте власний ключ Civitai',
+      need: 'Моделі можуть не завантажуватися, доки ти не додаси власний ключ Civitai',
       make: 'Створити ключ',
       add: 'Додати ключ',
       cell: 'Ключ Civitai',

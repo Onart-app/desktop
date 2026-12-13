@@ -14,8 +14,8 @@ export const modelFiles = {
   // A damaged read-only copy in another program's folder hides the file the studio would use.
   shadowed: (name: string): string => `${name}: пошкоджена копія лише для читання`,
   // The refusals of a press on «Встановити» of a Hugging Face repo.
-  stale: 'Репозиторій змінився: відкрийте його сторінку знову',
-  installedOther: 'Спершу видаліть встановлений файл цього репозиторію',
+  stale: 'Репозиторій змінився: відкрий його сторінку знову',
+  installedOther: 'Спершу видали встановлений файл цього репозиторію',
   notRunnable: 'Цей файл не запускається',
   /** The toast of a matrix that sent `sent` of its `total` requests before a refusal, then the refusal. */
   sentOf: (sent: string, total: string, refusal: string): string =>

@@ -12,6 +12,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 
 import { admitsGated, answersBearer } from './fake-hf-auth.ts';
+import { holdOpen } from './fake-hf-hold.ts';
 import { idsHolding, imageIds } from './fake-hf-search.ts';
 
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -89,6 +90,8 @@ export interface FakeHf {
   remaining: number | undefined;
   /** Repo-relative paths (`<id>/<path>`) whose full body is sent half and then held open; Range reads stay normal. */
   readonly hold: Set<string>;
+  /** Like `hold`, but nothing follows the first half: the bytes a client has received stay put, so two reads of the download agree. */
+  readonly holdStill: Set<string>;
   /** The sha256 of a file's bytes, as the repo call lists it. */
   sha256Of(id: string, path: string): string;
   /** Adds repos to the running fake (an id it has is replaced); the lists and the repo calls know them at once. */
@@ -228,29 +231,6 @@ export const rangeOf = (
   return { start: Number(match[1]), ...(match[2] === '' ? {} : { end: Number(match[2]) }) };
 };
 
-/** The filler a held body sends at a time. */
-const FILLER_BYTES = 100;
-
-/**
- * Sends half of the body, then pieces of filler, never the end, until the client leaves: the filler stops one byte short of the
- * announced length, so a body smaller than a few pieces is held open too, not completed by its own filler.
- */
-const holdOpen = (response: ServerResponse, bytes: Buffer): void => {
-  response.writeHead(200, { 'content-type': mimeOf(''), 'content-length': bytes.length });
-  let sent = Math.floor(bytes.length / 2);
-  response.write(bytes.subarray(0, sent));
-  const timer = setInterval(() => {
-    const piece = Math.min(FILLER_BYTES, bytes.length - 1 - sent);
-    if (piece > 0) {
-      sent += piece;
-      response.write(Buffer.alloc(piece));
-    }
-  }, 20);
-  response.on('close', () => {
-    clearInterval(timer);
-  });
-};
-
 /** What the resolver handed out under a `/cdn/<token>/…` path. */
 export interface CdnEntry {
   readonly bytes: Buffer;
@@ -264,6 +244,7 @@ class FakeHfServer implements FakeHf {
   remaining: number | undefined = undefined;
   delayRepoMs = 0;
   readonly hold = new Set<string>();
+  readonly holdStill = new Set<string>();
   readonly seen: string[] = [];
   readonly authed: string[] = [];
   token: string | undefined;
@@ -481,8 +462,9 @@ class FakeHfServer implements FakeHf {
       return;
     }
     const range = rangeOf(request.headers.range);
-    if (range?.end === undefined && this.hold.has(`${owner}/${name}/${rest.join('/')}`)) {
-      holdOpen(response, entry.bytes);
+    const id = `${owner}/${name}/${rest.join('/')}`;
+    if (range?.end === undefined && (this.hold.has(id) || this.holdStill.has(id))) {
+      holdOpen(response, entry.bytes, !this.hold.has(id));
     } else {
       sendBytes(response, entry, range);
     }

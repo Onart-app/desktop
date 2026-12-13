@@ -14,6 +14,15 @@ const withMain = (frame: Frame, main: boolean): Frame => {
   return next;
 };
 
+const asked = new WeakMap<FakeGallery, string[]>();
+
+/** The ids `frames.versions` was asked for on `gallery`, in order (the viewer, the hover card's steps). */
+export function versionsAsked(gallery: FakeGallery): string[] {
+  const list = asked.get(gallery) ?? [];
+  asked.set(gallery, list);
+  return list;
+}
+
 /**
  * `frames.versions` and `frames.setMain` over the gallery's frames: a frame is a version of the card its `cardId` names
  * (its own id when it names none). `versions` answers the card's frames in the order they stand; `setMain` makes an active
@@ -29,6 +38,7 @@ export function cardsApi(gallery: FakeGallery, send: (type: string, data: unknow
   };
   return {
     versions: (input: { id: string }) => {
+      versionsAsked(gallery).push(input.id);
       const cardId = cardIdOf(need(input.id));
       const items = gallery.frames.filter((frame) => cardIdOf(frame) === cardId);
       return Promise.resolve(structuredClone({ cardId, items: items.toReversed() }));

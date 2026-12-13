@@ -75,6 +75,7 @@ import CPreviewSide from './c-preview-side/index.vue';
 import CPreviewStageVotes from './c-preview-stage-votes/index.vue';
 import { paramsJson } from './frame-info.ts';
 import { neighbourVersion } from './preview-history.ts';
+import { makingRefusals } from './preview-making.ts';
 import { previewMenuEntries } from './preview-menu.ts';
 import { refPlaceEntries, refPlaces } from './preview-actions.ts';
 import { useAreaMode } from './use-area-mode.ts';
@@ -89,6 +90,7 @@ import { useFrameMenu } from './use-frame-menu.ts';
 import { useFullArea } from './use-full-area.ts';
 import { useHandOff } from './use-hand-off.ts';
 import { useLeaveActs } from './use-leave-acts.ts';
+import { useMakingStage } from './use-making-stage.ts';
 import { useNeighbours } from './use-neighbours.ts';
 import { usePreviewFocus } from './use-preview-focus.ts';
 import { usePreviewKeys } from './use-preview-keys.ts';
@@ -210,10 +212,6 @@ const gallery = useSelectionActions({
   modelOf: () =>
     frame.value !== undefined && hasParams(frame.value) ? frame.value.model : undefined,
 });
-// the acts that apply to the open frame but cannot act now (no model of their kind, nothing to whiten): their rows say why, their keys stay silent
-const refusals = computed(() =>
-  props.frameId === null ? {} : gallery.refusalsOf([props.frameId]),
-);
 const openCatalog = useOpenHelperCatalog();
 // the second frame of a comparison: B's record, the mode, the border, the swap and B's votes
 // what holds a frame now, asked of the sides of a comparison one by one
@@ -246,6 +244,20 @@ const {
   run: (action, ids) => gallery.run(action, ids),
   holdOf: (id) => holds([id]),
 });
+// the stage's version in the making: a seed of the card's request (or an edit) shown live over the card's landed frame; a comparison shows none
+const making = useMakingStage({
+  frameId: () => props.frameId,
+  card,
+  open: show,
+});
+/** The stage shows a version that is still being drawn: its frame acts rest, and the area tools do not open. */
+const onMaking = computed(() => !comparing.value && making.stage.value !== null);
+// the acts that apply to the open frame but cannot act now (no model of their kind, nothing to whiten, a version still being drawn): their rows say why, their keys stay silent
+const refusals = computed(() =>
+  props.frameId === null
+    ? {}
+    : { ...gallery.refusalsOf([props.frameId]), ...(onMaking.value ? makingRefusals() : {}) },
+);
 // the page may have no clipboard to put a picture on
 const canRefine = actions.canRefine;
 // «Правити ділянку» runs on the panel's model: it works where that model has a mode for it, a mask mode or a mode that takes layout boxes
@@ -284,7 +296,7 @@ const phoneView = ref<InstanceType<typeof CPreviewPhone> | null>(null);
 
 const { full, fullArea, setFull, lend } = useFullArea({ phone, box, stage });
 
-const { previous, next, counter, heir } = useNeighbours({
+const { previous, next, previousShown, nextShown, counter, heir } = useNeighbours({
   frameId: () => props.frameId,
   frame: () => frame.value,
   mainId: () => card.main.value?.id,
@@ -294,6 +306,14 @@ const { previous, next, counter, heir } = useNeighbours({
 /** The open frame's pixel size: the stage draws nothing until it is known. */
 const frameSize = computed(() =>
   frame.value === undefined ? undefined : { width: frame.value.width, height: frame.value.height },
+);
+/** The size the stage draws at: the version in the making's own, else the open frame's. */
+const stageSize = computed(() =>
+  onMaking.value ? (making.stage.value?.size ?? frameSize.value) : frameSize.value,
+);
+/** The live picture the stage draws while it shows a version in the making; null before the engine has offered a preview. */
+const makingPicture = computed(() =>
+  onMaking.value ? (making.stage.value?.picture ?? null) : null,
 );
 /** The viewer's words, read in the current language. */
 const t = () => w().web.widgets.cPreview;
@@ -329,14 +349,19 @@ function show(id: FrameId | undefined): void {
   }
 }
 
-/** A swipe committed on the phone, or a chevron of the stage: the neighbour on that side, when there is one. */
+/** A swipe committed on the phone, or a chevron of the stage: the neighbour on that side, when there is one; its card opens on its newest version. */
 function onStep(direction: 'previous' | 'next'): void {
-  show(direction === 'next' ? next.value : previous.value);
+  const id = direction === 'next' ? next.value : previous.value;
+  if (id !== undefined) {
+    making.openCard(id, false);
+  }
 }
 
-/** Asks for `target`: a frame, or the comparison of two. */
-function openFrame({ id, against }: OpenTarget): void {
-  if (against === undefined) {
+/** Asks for `target`: a card's frame (it opens on the card's newest version), a frame of its own, or the comparison of two. */
+function openFrame({ id, against, card: asCard }: OpenTarget): void {
+  if (against === undefined && asCard === true) {
+    making.openCard(id);
+  } else if (against === undefined) {
     emit('open', id);
   } else {
     emit('open', id, against);
@@ -371,6 +396,9 @@ function areaRefusalOf(paints: MaskKind): string | null {
   if (trashed.value) {
     return VERSION_WORDS.trashed;
   }
+  if (onMaking.value) {
+    return t().refusal.stillMaking;
+  }
   if (paints === 'detail') {
     return refusals.value['detail-areas']?.line ?? null;
   }
@@ -398,7 +426,12 @@ const area = useAreaMode({
   held: () => (draft.base && draft.refs[0]?.id === props.frameId ? draft.boxes : []),
 });
 /** Why «Кадрувати…» is refused: a frame in the trash. */
-const cropRefusal = computed(() => (trashed.value ? VERSION_WORDS.trashed : null));
+const cropRefusal = computed(() => {
+  if (trashed.value) {
+    return VERSION_WORDS.trashed;
+  }
+  return onMaking.value ? t().refusal.stillMaking : null;
+});
 /** The overlay button: it enters the tool, and while the tool is on leaves it (the cancel, as Esc does). */
 function toggleCrop(): void {
   if (crop.on.value) {
@@ -423,7 +456,7 @@ const crop = usePreviewCrop({
   frameId: () => props.frameId,
   frame: () => frame.value,
   comparing: () => comparing.value,
-  refusal: () => (trashed.value ? VERSION_WORDS.trashed : null),
+  refusal: () => cropRefusal.value,
   open: show,
   area,
   setFull,
@@ -825,8 +858,8 @@ const detailOn: DetailListeners = {
           v-if="phone && !comparing"
           ref="phoneView"
           :frame-id="frameId"
-          :previous-id="previous"
-          :next-id="next"
+          :previous-id="previousShown"
+          :next-id="nextShown"
           :counter="counter"
           :title="title"
           :frame="frame"
@@ -837,6 +870,7 @@ const detailOn: DetailListeners = {
           :failed="frameQuery.isError.value"
           :info="info"
           :versions="versionCount"
+          :making="onMaking ? { picture: makingPicture, size: stageSize } : null"
           :trash="trashed"
           :area="tooling"
           :room="crop.on.value"
@@ -855,7 +889,9 @@ const detailOn: DetailListeners = {
             <c-preview-history
               v-if="frame !== undefined && !trashed"
               :frame="frame"
+              :watching="onMaking ? making.stage.value?.jobId : null"
               @open="openFromHistory"
+              @watch="making.watchJob"
             />
           </template>
           <template #edit>
@@ -903,11 +939,13 @@ const detailOn: DetailListeners = {
         <template v-else>
           <c-image-stage
             ref="stage"
-            :item-key="frameId"
-            :src="frameFileUrl(frameId)"
-            :stand-in="frameFileUrl(frameId, { w: 768 })"
-            :size="frameSize"
-            :checker="frame !== undefined && canHoldTransparency(frame)"
+            :item-key="onMaking ? `making:${making.stage.value?.jobId ?? ''}` : frameId"
+            :src="onMaking ? (makingPicture ?? '') : frameFileUrl(frameId)"
+            :stand-in="onMaking ? undefined : frameFileUrl(frameId, { w: 768 })"
+            :size="onMaking && makingPicture === null ? undefined : stageSize"
+            :empty="onMaking && makingPicture === null"
+            :note="onMaking && makingPicture === null ? VERSION_WORDS.working : undefined"
+            :checker="!onMaking && frame !== undefined && canHoldTransparency(frame)"
             :against="stageAgainst"
             :mode="compareMode"
             :split="split"
@@ -969,7 +1007,9 @@ const detailOn: DetailListeners = {
               <c-preview-history
                 v-else-if="frame !== undefined"
                 :frame="frame"
+                :watching="onMaking ? making.stage.value?.jobId : null"
                 @open="openFromHistory"
+                @watch="making.watchJob"
               />
             </template>
             <!-- the painted area, in the picture's own pixels; it stays mounted (hidden) when the user leaves the mode, so the strokes survive -->
@@ -1053,6 +1093,7 @@ const detailOn: DetailListeners = {
             :edits-base="doors.editsBase.value"
             :held="held"
             :area="area.on.value"
+            :making="onMaking"
             :failed="frameQuery.isError.value"
             :trash="trashed"
             :can-purge="canPurge"

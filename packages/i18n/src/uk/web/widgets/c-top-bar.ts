@@ -47,6 +47,10 @@ export const cTopBar = {
     settings: 'Налаштування памʼяті',
     autoLoad: 'Автоматично завантажувати',
     noData: (label: string): string => `${label} — немає даних`,
+    /** The tooltip of the figure right of the RAM half's icon: the processor's load. */
+    loadCpu: 'Навантаження процесора',
+    /** The tooltip of the figure right of the VRAM half's icon: the graphics card's load. */
+    loadGpu: 'Навантаження відеокарти',
     open: (label: string): string => `Відкрити «${label}»`,
     // Memory readout: the numbers are old; the time of the last update follows.
     stale: (clock: string): string => `дані застаріли | ${clock}`,

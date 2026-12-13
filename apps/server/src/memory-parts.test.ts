@@ -360,7 +360,8 @@ describe('the cut-out part with nothing picked', () => {
 });
 
 describe('the parts of a SeedVR2 pick', () => {
-  it('sizes each part from its own file among the two and follows the aux «Автоматично», not the diffusion one', async () => {
+  /** The upscale's parts over the SeedVR2 3B pick placed in a scratch models folder, on the engine's real graphs. */
+  const seedvr2Parts = async () => {
     const root = mkdtempSync(join(tmpdir(), 'seedvr2-parts-'));
     try {
       mkdirSync(join(root, 'diffusion_models'), { recursive: true });
@@ -398,14 +399,27 @@ describe('the parts of a SeedVR2 pick', () => {
         running: () => undefined,
       } as unknown as Parameters<typeof makePartBuilders>[0]);
 
-      const parts = builders.postProcessParts('upscale', 'flux1-dev');
-      expect(parts.map((part) => [part.spec.role, part.sizeMb, part.auto])).toEqual([
-        ['diffusion', 4, true],
-        ['vae', Math.ceil(501_324_814 / MIB), true],
-      ]);
+      return builders.postProcessParts('upscale', 'flux1-dev');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  };
+
+  it('sizes each part from its own file among the two and follows the aux «Автоматично», not the diffusion one', async () => {
+    const parts = await seedvr2Parts();
+    expect(parts.map((part) => [part.spec.role, part.sizeMb, part.auto])).toEqual([
+      ['diffusion', 4, true],
+      ['vae', Math.ceil(501_324_814 / MIB), true],
+    ]);
+  });
+
+  it('marks its VAE a part of the diffusion model’s row, and the diffusion model a row of its own', async () => {
+    const parts = await seedvr2Parts();
+    const primaryKey = parts.find((part) => part.spec.role === 'diffusion')?.spec.key ?? 'none';
+    expect(parts.map((part) => [part.spec.role, part.partOf])).toEqual([
+      ['diffusion', undefined],
+      ['vae', primaryKey],
+    ]);
   });
 });
 

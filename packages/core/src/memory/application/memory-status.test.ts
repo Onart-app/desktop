@@ -1,3 +1,4 @@
+import { MEMORY_PROCESS_LIST_MAX, ModelMemorySchema } from '@onart/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -298,5 +299,102 @@ describe('a load in progress counts what it has taken (the studio’s own memory
     const ram = (await world.service.status()).ram;
     expect(ram?.onartMb).toBe(4100);
     expect(ram?.othersMb).toBe(40_000 - 4100);
+  });
+});
+
+describe('the status lists the programs by their memory, bounded', () => {
+  const table = (...samples: ReturnType<typeof fakeProcess>[]) => ({
+    at: '2026-10-24T10:00:00.000Z',
+    samples,
+    roots: [{ pid: 100, startedAt: null }],
+  });
+
+  it('lists the other programs’ private sets biggest first, never ours, at most 200, and passes the contract', async () => {
+    const world = makeWorld({ ram: { totalMb: 65_536, freeMb: 20_000 } });
+    const crowd = Array.from({ length: 250 }, (_, index) =>
+      fakeProcess(1000 + index, 1, `app${String(index)}.exe`, 10 + index),
+    );
+    world.processes.reading = table(
+      fakeProcess(100, 1, 'node.exe', 500),
+      fakeProcess(101, 100, 'llama-server.exe', 300),
+      fakeProcess(999, 1, 'idle.exe', 0.2),
+      ...crowd,
+    );
+
+    const status = await world.service.status();
+    const others = status.ram?.others ?? [];
+
+    expect(others).toHaveLength(MEMORY_PROCESS_LIST_MAX);
+    expect(others[0]).toEqual({ pid: 1249, name: 'app249.exe', mb: 259 });
+    expect(others.map((row) => row.mb)).toEqual(
+      [...others.map((row) => row.mb)].sort((a, b) => b - a),
+    );
+    expect(others.some((row) => [100, 101, 999].includes(row.pid))).toBe(false);
+    expect(ModelMemorySchema.safeParse(status).success).toBe(true);
+  });
+
+  it('lists no other programs without a process table', async () => {
+    const world = makeWorld({ ram: { totalMb: 65_536, freeMb: 20_000 } });
+
+    expect((await world.service.status()).ram?.others).toEqual([]);
+  });
+
+  it('gives each program on the card its VRAM: the OS counter where it counted, else nvidia-smi’s figure, else none; biggest first, at most 200', async () => {
+    const apps = Array.from({ length: 250 }, (_, index) => ({
+      pid: 2000 + index,
+      name: `card${String(index)}.exe`,
+    }));
+    const world = makeWorld({});
+    world.processes.reading = table(
+      fakeProcess(100, 1, 'node.exe', 500),
+      { ...fakeProcess(300, 1, 'figma.exe', 800), vramMb: 5648.4 },
+      { ...fakeProcess(302, 1, 'dwm.exe', 100), vramMb: 0 },
+    );
+    world.gpu.reading = {
+      ...QWEN_IDLE_GPU,
+      foreign: [
+        { pid: 300, name: 'figma.exe' }, // counted by the OS (WDDM: nvidia-smi prints none)
+        { pid: 301, name: 'trainer', mb: 1200 }, // a Linux driver's figure, no counter
+        { pid: 302, name: 'dwm.exe' }, // listed, counted at nothing
+        { pid: 100, name: 'node.exe' }, // ours
+        ...apps,
+      ],
+    };
+
+    const status = await world.service.status({ fresh: true });
+    const foreign = status.gpu?.foreign ?? [];
+
+    expect(foreign).toHaveLength(MEMORY_PROCESS_LIST_MAX);
+    expect(foreign.slice(0, 4)).toEqual([
+      { pid: 300, name: 'figma.exe', mb: 5648 },
+      { pid: 301, name: 'trainer', mb: 1200 },
+      { pid: 302, name: 'dwm.exe', mb: 0 },
+      { pid: 2000, name: 'card0.exe' },
+    ]);
+    expect(foreign.some((row) => row.pid === 100)).toBe(false);
+    expect(ModelMemorySchema.safeParse(status).success).toBe(true);
+  });
+
+  it('adds a program the OS counter sees with a figure that nvidia-smi does not list, never ours or one that holds nothing', async () => {
+    const world = makeWorld({});
+    // a counter answer as the PC gave it: the window manager holds 2 608 MB and nvidia-smi never names it
+    world.processes.reading = table(
+      fakeProcess(100, 1, 'node.exe', 500),
+      { ...fakeProcess(101, 100, 'llama-server.exe', 300), vramMb: 9000 },
+      { ...fakeProcess(300, 1, 'Figma.exe', 800), vramMb: 5648 },
+      { ...fakeProcess(400, 1, 'dwm.exe', 100), vramMb: 2608.3 },
+      { ...fakeProcess(401, 1, 'Telegram.exe', 100), vramMb: 115 },
+      { ...fakeProcess(402, 1, 'idle.exe', 10), vramMb: 0 },
+      fakeProcess(403, 1, 'unread.exe', 10),
+    );
+    world.gpu.reading = { ...QWEN_IDLE_GPU, foreign: [{ pid: 300, name: 'Figma.exe' }] };
+
+    const foreign = (await world.service.status({ fresh: true })).gpu?.foreign;
+
+    expect(foreign).toEqual([
+      { pid: 300, name: 'Figma.exe', mb: 5648 },
+      { pid: 400, name: 'dwm.exe', mb: 2608 },
+      { pid: 401, name: 'Telegram.exe', mb: 115 },
+    ]);
   });
 });

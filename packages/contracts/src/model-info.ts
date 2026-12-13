@@ -210,6 +210,8 @@ const ModelFilesSummarySchema = z.object({
   installed: z.enum(DIFFUSION_INSTALLED_STATES),
   bytes: BytesSchema,
   missingBytes: BytesSchema,
+  /** The roles of the chosen files that are not here (`diffusion`, `textEncoder`, `vae`), in the manifest's order; absent when none is missing. */
+  missing: z.array(z.string().min(1)).optional(),
 });
 /** Where the files a catalog model loads stand on this PC. */
 export type ModelFilesSummary = z.infer<typeof ModelFilesSummarySchema>;

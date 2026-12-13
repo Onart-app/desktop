@@ -44,7 +44,7 @@ export const modelDelete = {
   /** A refused delete of a file he placed by hand: the Recycle Bin is switched off for its drive. */
   recycleOff: 'Кошик вимкнено для диска',
   /** The one question after that refusal: his file goes for good at the end of the undo window, as Explorer asks it. */
-  forGoodTitle: 'Видалити назавжди?',
+  forGoodTitle: 'Видалити цей файл назавжди?',
   /** The one question before deleting a file other installed models need; the models are named under it. */
   sharedTitle: 'Видалити спільний файл?',
   /** A refused undo: the hold is over. */

@@ -16,6 +16,7 @@ import {
   SPA_CLIENT_NAME,
 } from '@onart/contracts';
 import { makeEngineRegistry, SANDBOX_SLUG } from '@onart/core';
+import { makeFakeMaterialSource } from '@onart/core/testing';
 import { makeStubEngine } from '@onart/infra';
 import { writeFakeEngineHome } from '@onart/infra/testing';
 import { createORPCClient } from '@orpc/client';
@@ -26,6 +27,7 @@ import { loadConfig } from '../config.ts';
 import { createApp } from '../create-app.ts';
 import { runtimeLayout } from '../runtime-layout.ts';
 import { makeFakeComfyEngine } from './fake-comfy-engine.ts';
+import { WORLD_MATERIAL_GLYPHS, WORLD_MATERIAL_ICONS } from './world/looks-presets.ts';
 
 import type { FakeComfyEngine } from './fake-comfy-engine.ts';
 import type { FakeHf } from './fake-hf.ts';
@@ -178,6 +180,8 @@ const useStudioKit = (
       const layout = options.layout ?? (await ownLayout(enginesOf(dataDir)));
       const config = await loadConfig({ dataDir, port: 0 }, layout);
       const app = createApp(modelsHome === undefined ? config : { ...config, modelsHome }, {
+        // Google's icon list is never asked for real: a fake lists a few icons unless the world brings its own
+        material: makeFakeMaterialSource(WORLD_MATERIAL_ICONS, WORLD_MATERIAL_GLYPHS),
         ...options,
         layout,
       });

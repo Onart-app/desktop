@@ -23,6 +23,7 @@ describe('the figures the window keeps', () => {
     oursFrom: 'models' as const,
     holders: [],
     processes: [],
+    others: [],
   };
   const read = fakeMemory({ gpu, ram, cpuLoadPct: 9, at: '2026-10-24T14:03:00.000Z' });
 

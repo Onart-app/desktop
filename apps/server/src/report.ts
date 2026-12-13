@@ -7,6 +7,8 @@ import {
   previewReport,
   readReportJobs,
   reportFolderOf,
+  reportMemoryOf,
+  reportRoomOf,
   systemClock,
   writeReport,
 } from '@onart/infra';
@@ -21,9 +23,12 @@ import type { EnvironmentProcedures } from './environment.ts';
 import type { SettingsStore } from './settings.ts';
 import type {
   HardwareFacts,
+  ModelMemory,
   ReportCause,
   ReportExportInput,
+  ReportMemoryReading,
   ReportPreview,
+  ReportRoom,
   ReportStatus,
 } from '@onart/contracts';
 import type { EventBus } from '@onart/core';
@@ -69,8 +74,44 @@ const causeOf = (error: unknown): ReportCause => {
   return reason === 'low-disk' ? 'room' : reason === 'read' ? 'read' : 'write';
 };
 
+/** What the studio last said of its memory and of the room each waiting job was judged by, as the bus carried it. */
+interface Held {
+  readonly memory: () => ReportMemoryReading;
+  readonly rooms: () => ReadonlyMap<string, ReportRoom>;
+}
+
+/**
+ * Keeps the last `memory.changed` reading and, for each job that waits for room, the room its gate judged last (the verdict rides
+ * `job.updated`; no stored row keeps it). Reading what was kept loads, unloads and waits on nothing, and takes no new probe of the card.
+ * A job's entry ends with its next update that no longer waits for room. The listener lives as long as the bus.
+ */
+const holdReadings = (bus: EventBus): Held => {
+  let last: ModelMemory | undefined;
+  const rooms = new Map<string, ReportRoom>();
+  bus.subscribe((event) => {
+    if (event.type === 'memory.changed') {
+      last = event.data.status;
+    } else if (event.type === 'job.updated') {
+      const job = event.data;
+      const room =
+        job.state === 'waiting_gpu' && job.waitingFor?.kind === 'room'
+          ? reportRoomOf(job.waitingFor.room)
+          : undefined;
+      if (room === undefined) rooms.delete(job.id);
+      else rooms.set(job.id, room);
+    }
+  });
+  return {
+    memory: () =>
+      last === undefined
+        ? { memory: null, reason: 'no-reading' }
+        : { memory: reportMemoryOf(last) },
+    rooms: () => rooms,
+  };
+};
+
 /** What the gatherer reads, as the running studio knows it: its home in force, its hardware read, llama.cpp's build. */
-const sourcesOf = (deps: ReportDeps): ReportSources => ({
+const sourcesOf = (deps: ReportDeps, held: Held): ReportSources => ({
   dataDir: deps.config.dataDir,
   get engineHome() {
     return engineHomeOf(deps.settings.config(), deps.layout);
@@ -84,6 +125,8 @@ const sourcesOf = (deps: ReportDeps): ReportSources => ({
     return llama?.state === 'supplied' ? llama.build : undefined;
   },
   jobs: readReportJobs(deps.database.db),
+  memory: held.memory,
+  rooms: held.rooms,
   clock: systemClock,
 });
 
@@ -123,7 +166,7 @@ export const buildReport = (wiring: ReportDeps): ReportRoutes => {
   const cleared = rm(downloadsDir, { recursive: true, force: true }).catch((error: unknown) => {
     deps.log.warn({ err: error }, 'the reports left from the last run were not removed');
   });
-  const sources = sourcesOf(deps);
+  const sources = sourcesOf(deps, holdReadings(deps.bus));
   const { current, settle } = statusHolder<ReportStatus>({ state: 'idle' }, (data) => {
     deps.bus.publish({ type: 'report.status', data });
   });

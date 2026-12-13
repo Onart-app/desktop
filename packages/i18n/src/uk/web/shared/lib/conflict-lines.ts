@@ -14,7 +14,7 @@ export const conflictLines = {
   inUse: 'Кадр зараз у роботі',
   busy: 'Колекція ще генерує',
   /** «Видалити лише записи» refused: a file of the frame lies on a drive that is there. */
-  reachable: 'Видаліть кадр разом із файлами',
+  reachable: 'Видали кадр разом із файлами',
   /** A profile saved from the anonymous session would outlive it. */
   anonymous: 'У сеансі профілі не зберігаються',
   /** A new frame, a helper call or a session frame asked while the update copies the data and stops the studio. */

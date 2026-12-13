@@ -78,7 +78,8 @@ describe('quick actions on a tile', () => {
     const frame = gallery.at(1);
     tileOf(root, frame).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 
-    expect(intents).toEqual([{ kind: 'open', id: frame.id }]);
+    // a gallery's frame opens as its card: the viewer reads the card's versions before it shows the newest
+    expect(intents).toEqual([{ kind: 'open', id: frame.id, card: true }]);
   });
 });
 

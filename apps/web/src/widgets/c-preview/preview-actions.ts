@@ -34,6 +34,8 @@ export interface ActionState {
   canRefine: boolean;
   /** The area mode is on: every action rests (refused with `WHILE_AREA`), none is hidden. */
   area: boolean;
+  /** The stage shows a version that is still being drawn: every frame act rests, refused with «Кадр ще створюється». Default false. */
+  making?: boolean | undefined;
   /** This device is the PC: «Показати в теці». */
   canReveal: boolean;
   /** The anonymous session: «Зберегти в колекцію…» (`move`) stands where «Показати в теці» does. */
@@ -123,10 +125,19 @@ const OWN_REASONS: Partial<Record<ActionId, (state: ReasonFacts) => string | nul
   purge: (state) => (state.canPurge ? null : w().web.shared.lib.remoteDoor.rightOff),
 };
 
-/** Why `id` cannot work now, or null. */
-function reasonFor(id: ActionId, state: ReasonFacts): string | null {
+/** Why every action rests whatever it is: the area mode is on, or the stage shows a version still being drawn. Null when neither. */
+function restingReason(state: ReasonFacts): string | null {
   if (state.area) {
     return w().common.whileArea;
+  }
+  return state.making === true ? w().web.widgets.cPreview.refusal.stillMaking : null;
+}
+
+/** Why `id` cannot work now, or null. */
+function reasonFor(id: ActionId, state: ReasonFacts): string | null {
+  const resting = restingReason(state);
+  if (resting !== null) {
+    return resting;
   }
   if (state.trash && !worksInTrash(id)) {
     return VERSION_WORDS.trashed;

@@ -100,7 +100,7 @@ export const environment = {
     folderAt: (path: string, why: string, at: string): string =>
       `Engine folder ${path}: ${why} ${at}`,
     long: (path: string, max: number): string =>
-      `The path to the engine folder ${path} is too long for Windows: at most ${String(max)} characters. Choose a shorter one.`,
+      `The path to the engine folder ${path} is too long for Windows: at most ${String(max)} characters: choose a shorter one`,
     resources: (product: string): string => `${product} files are missing`,
     failed: frame.job.failed,
   },

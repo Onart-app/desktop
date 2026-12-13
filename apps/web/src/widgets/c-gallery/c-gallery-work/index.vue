@@ -76,7 +76,12 @@ const behind = computed(() => {
 // the same word as the queue row's (entities/frame): one job, one word
 const state = computed(() =>
   jobStateWord(
-    { state: props.entry.state, loading: props.entry.loading, noFit: props.entry.noFit },
+    {
+      state: props.entry.state,
+      loading: props.entry.loading,
+      noFit: props.entry.noFit,
+      procedure: props.entry.procedure?.mode,
+    },
     { paused: props.paused, engineState: props.engineState, failure: props.failure },
   ),
 );
@@ -280,6 +285,11 @@ const figure = computed(() => {
 
 .c-gallery-work_dim
   background: exception(picture-dim)
+
+// the state word over a picture dimmed that little reads on its own shade, in either theme (a dark word on a dark picture did not)
+.c-gallery-work_dim .c-gallery-work__state
+  border-radius: radius(xs)
+  +on-picture
 
 // the × top-right (like a tile's quick actions), fading in on hover; over a picture on a touch screen it stays in the bottom-right corner,
 // where a finger finds it and the «⋯» of the frame menu is not covered

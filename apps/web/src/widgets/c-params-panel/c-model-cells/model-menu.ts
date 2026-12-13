@@ -2,10 +2,15 @@ import { isRemoteProviderId } from '@onart/contracts';
 
 import { priceMeta } from '../../../entities/cloud/index.ts';
 import { w } from '../../../shared/i18n/index.ts';
-import { searchRows } from '../../../shared/lib/index.ts';
+import {
+  fileLabelsText,
+  modelFilesMissingText,
+  roleWord,
+  searchRows,
+} from '../../../shared/lib/index.ts';
 
 import type { ModelInfo } from '@onart/contracts';
-import type { MenuEntry } from '../../../shared/ui/index.ts';
+import type { MenuEntry, MenuItem } from '../../../shared/ui/index.ts';
 
 /** The value of the «Модель» menu's last row, which leaves for the «Моделі зображень» catalog. */
 export const FIND_MODEL_ROW = '__find-model';
@@ -20,7 +25,25 @@ export const MODEL_FILTERS: readonly ModelFilter[] = ['all', 'pc', 'servers'];
 const MODEL_SEARCH_FROM = 12;
 
 /** What a model row is made from. */
-type ModelRow = Pick<ModelInfo, 'id' | 'name' | 'remote'>;
+type ModelRow = Pick<ModelInfo, 'id' | 'name' | 'remote' | 'files'>;
+
+/**
+ * The row of a model of this PC: a model whose chosen set lacks a part stands grey and cannot be picked, its tooltip (on the phone the
+ * row's second line) naming the missing part; any other model is a plain row.
+ */
+function pcEntry(model: ModelRow): MenuItem {
+  const { files } = model;
+  if (files === undefined || files.installed === 'complete') {
+    return { value: model.id, label: model.name };
+  }
+  const parts = fileLabelsText((files.missing ?? []).map(roleWord));
+  return {
+    value: model.id,
+    label: model.name,
+    disabled: true,
+    ...(parts === '' ? {} : { words: modelFilesMissingText(parts) }),
+  };
+}
 
 /** What the «Модель» menu is asked to draw besides the models and the filter. */
 export interface ModelMenuAsk {
@@ -71,7 +94,7 @@ export function modelMenu(
     filter: both,
     search,
     entries: [
-      ...pcShown.map((model) => ({ value: model.id, label: model.name })),
+      ...pcShown.map(pcEntry),
       ...(pcShown.length > 0 && serversShown.length > 0
         ? ['sep' as const, { head: w().web.widgets.cParamsPanel.modelFilter.servers }]
         : []),

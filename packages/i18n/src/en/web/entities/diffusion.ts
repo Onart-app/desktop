@@ -58,7 +58,7 @@ export const diffusion = {
         ? hubWords.needsEngineMark
         : `${hubWords.needsEngineMark}: no node ${node}`,
     shape: (node: string | undefined): string =>
-      `We cannot build this template into a model yet${node === undefined ? '' : ` (node ${node})`}`,
+      `I cannot build this template into a model yet${node === undefined ? '' : ` (node ${node})`}`,
     twoSamplers:
       'The template makes a helper picture with a model of its own (it has two samplers): not supported yet',
     noText:

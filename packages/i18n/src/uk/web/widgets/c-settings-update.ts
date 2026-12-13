@@ -3,6 +3,7 @@ import { count } from '../../../plural.ts';
 import { noticePage } from '../../shell/notice-page.ts';
 import { app } from '../app.ts';
 import { pSettings } from '../pages/p-settings.ts';
+import { cUpdateModal } from './c-update-modal.ts';
 
 /** The Ukrainian words of `web/widgets/c-settings-update`: the Onart block of «Застосунок». */
 export const cSettingsUpdate = {
@@ -15,7 +16,7 @@ export const cSettingsUpdate = {
   /** The same, when the check was on another day; `when` is the day and the clock. */
   checkedOn: (when: string) => `Перевірено ${when}`,
   unchecked: 'ще не перевірено',
-  checking: 'перевірка…',
+  checking: 'перевіряю…',
   /** The block's state line while a newer version stands. */
   available: (next: string) => `Доступна версія ${next}`,
   offline: (at: string | null) =>
@@ -37,19 +38,20 @@ export const cSettingsUpdate = {
   /** The row's description while the update is under way; `next` is the version it installs. */
   act: {
     /** Nothing holds the studio any more, the update is about to start. */
-    preparing: (next: string) => `Оновлення до ${next} починається…`,
+    preparing: (next: string) => `Починаю оновлення до ${next}`,
     /** The update waits for the studio's work to end; `holds` names what it waits for (the words of `holds`). */
     waiting: (next: string, holds: string) =>
-      `Оновлення до ${next} чекає, доки завершиться: ${holds}`,
-    downloading: (next: string, percent: number) => `Завантаження ${next}: ${String(percent)}%`,
-    verifying: (next: string) => `Перевірка контрольної суми інсталятора ${next}…`,
+      `Оновлення до ${next} чекає, доки закінчиться: ${holds}`,
+    downloading: (next: string, percent: number) => `Завантажую ${next}: ${String(percent)}%`,
+    verifying: (next: string) => `Перевіряю інсталятор ${next}`,
     /** The installer of the version that runs now is fetched from its own release and kept, so the way back stands. */
     keeping: (running: string, percent: number) =>
-      `Збереження версії ${running} для повернення: ${String(percent)}%`,
-    copying: 'Збереження копій бази й налаштувань…',
+      `Зберігаю версію ${running}, щоб можна було повернутися: ${String(percent)}%`,
+    copying: cUpdateModal.act.copying,
     /** The app window closes and the installer runs; the new version starts by itself. */
-    stopping: (next: string) =>
-      `Встановлення ${next}: застосунок закривається, далі працює інсталятор, нова версія запуститься сама`,
+    stopping: (next: string) => `Встановлюю ${next}: застосунок закриється й відкриється сам`,
+    /** The new version builds the engine it pins; `index` of `total` is the step (0 before the first). */
+    engine: cUpdateModal.act.engine,
     /** The update stopped before the studio was stopped; `why` is one of the words of `failures`. */
     failed: (why: string) => `Не вдалося оновити: ${why}. Нічого не змінено`,
     /** This process started on the new version after an update. */

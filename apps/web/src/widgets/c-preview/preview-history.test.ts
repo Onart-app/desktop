@@ -112,6 +112,25 @@ describe('historyView', () => {
   });
 });
 
+describe('the open ring while a version in the making is on the stage', () => {
+  it('moves from the open version to the drawing cell, and the waiting cell never wears it', () => {
+    const [root, edit] = card();
+    const own = { cardId: root.id, batch: true as const };
+    const drawing = fakeJob({ ...own, state: 'running' });
+    const waiting = fakeJob(own);
+    const context = { openId: edit.id, work: undefined, batch: [drawing, waiting] };
+    const shown = historyView([root, edit], context);
+    expect(shown?.thumbs.map((thumb) => thumb.open)).toEqual([false, true]);
+    expect(shown?.cells.map((cell) => cell.open)).toEqual([false, false]);
+    const watched = historyView([root, edit], { ...context, watching: drawing.id });
+    expect(watched?.thumbs.map((thumb) => thumb.open)).toEqual([false, false]);
+    expect(watched?.cells.map((cell) => cell.open)).toEqual([true, false]);
+    expect(historyView([root, edit], { ...context, watching: waiting.id })?.cells[1]?.open).toBe(
+      false,
+    );
+  });
+});
+
 describe('neighbourVersion', () => {
   it('steps along the live versions from the main, skipping stubs, and stops at the ends', () => {
     const [root, edit, upscale] = card();

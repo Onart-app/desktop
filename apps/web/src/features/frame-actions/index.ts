@@ -24,6 +24,7 @@ export { isFrameAction } from './frame-action-id.ts';
 export { HOLD_WORDS, isHeld } from './frame-hold.ts';
 export type { FrameHold } from './frame-hold.ts';
 export { useFrameHold, useFrameHolds } from './use-frame-hold.ts';
+export { FRAME_ACTION_IDS } from './frame-action-id.ts';
 export type { FrameActionId } from './frame-action-id.ts';
 export { procedureRefusalWords, unreachableIds } from './frame-refusal.ts';
 export { useForgetOffer } from './use-forget.ts';

@@ -17,10 +17,10 @@ export const cSettingsLlm = {
   context: common.context,
   /** The toasts and the act of the parameters. */
   notStarted: 'Модель не запущено',
-  paramsNotSaved: 'Параметри не збережено',
+  paramsNotSaved: 'Параметри не збережено: спробуй ще раз',
   paramsChanged: 'Параметри асистента змінено',
   /** The action history's row of a quant picked on a model's page. */
   quantChanged: 'Квант моделі змінено',
   /** A quant pick the studio refused: the chosen row stays where it was. */
-  quantNotSaved: 'Квант не збережено',
+  quantNotSaved: 'Квант не збережено: спробуй ще раз',
 };

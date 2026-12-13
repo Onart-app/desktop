@@ -1,12 +1,13 @@
 import { engineExit, planLoad, planUnload, unloadPart } from './acts.ts';
 import { makeLlmRoom } from './llm-room.ts';
 import { restoreParts } from './load-plan.ts';
-import { planSwitchRelease } from './switch-release.ts';
+import { makeOldPlaceRelease, planSwitchRelease } from './switch-release.ts';
 import { makeIdleTimer } from './idle-timer.ts';
 import { makeModeFollower } from './placement-mode.ts';
 import type { IdleTimer } from './idle-timer.ts';
 import { makeLane } from './lane.ts';
 import { holdOvertaken } from './lane-held.ts';
+import { offerIn } from './part-fit.ts';
 import { makePartTable } from './part-table.ts';
 import { makeProbe } from './probe.ts';
 import { makeReconciler } from './reconcile.ts';
@@ -14,9 +15,8 @@ import { actsOnRows } from './table-members.ts';
 import { makeTurnActs } from './turn-acts.ts';
 
 import { actCause } from '../domain/causes.ts';
-import { submitOffer } from '../domain/room.ts';
 
-import type { RoomSnapshot } from '../domain/room.ts';
+import type { RoomSnapshot, submitOffer } from '../domain/room.ts';
 
 import type { ActContext, LoadRequest, UnloadRequest } from './acts.ts';
 import type { Lane } from './lane.ts';
@@ -237,18 +237,6 @@ const chooseIn = (table: PartTable, chosen: readonly ChosenPart[]): void => {
       table.forget(part.key);
     }
   }
-};
-
-/** The offer for the parts of a request not held yet: their sizes, judged on the table's last reading. */
-const offerIn = (
-  table: PartTable,
-  keys: readonly MemoryPartKey[],
-): ReturnType<typeof submitOffer> => {
-  const missing = keys
-    .map((key) => table.get(key))
-    .filter((part) => part !== undefined && part.res.state !== 'loaded');
-  const needMb = missing.reduce((total, part) => total + (part?.sizeMb ?? 0), 0);
-  return submitOffer(needMb, table.snapshot());
 };
 
 /** The helper may be parked: loaded on the GPU, placed `auto`, no call uses it, nothing queued for it. */
@@ -500,9 +488,11 @@ export const makeMemoryService = (deps: MemoryServiceDeps): MemoryService => {
     idle.arm();
   });
   const restore = makeRestorer(deps.demand, probe, actContext, deps.turn);
+  const releaseOldPlaces = makeOldPlaceRelease(actContext, deps.turn);
   const offDemand = deps.demand.onChange(() => {
     idle.queueChanged(); // a job that ran on a bare engine starts its idle-out over
     void restore();
+    releaseOldPlaces(); // a job that needed an encoder's old place is done with it
   });
   return {
     ...actsOnRows(table, lane, makeActs(actContext, probe, deps.turn)),
@@ -510,6 +500,7 @@ export const makeMemoryService = (deps: MemoryServiceDeps): MemoryService => {
       chooseIn(table, parts);
       modes.seed();
       idle.arm();
+      releaseOldPlaces();
     },
     setUse: (key, use) => {
       const part = table.get(key);

@@ -41,7 +41,7 @@ import { historyView } from '../preview-history.ts';
 import type { FrameHold } from '../../../features/frame-actions/index.ts';
 import type { HistoryThumb } from '../preview-history.ts';
 import type { MenuEntry, MenuPick, RefCircleItem } from '../../../shared/ui/index.ts';
-import type { CardId, Frame, FrameId } from '@onart/contracts';
+import type { CardId, Frame, FrameId, JobId } from '@onart/contracts';
 
 /** «Видалити назавжди», the frame menu's own words for it. */
 const purgeWord = (): string => frameActionWords('purge').label;
@@ -131,10 +131,14 @@ const props = defineProps<{
   frame?: Frame | undefined;
   /** The card the history is of while `frame` is absent. */
   card?: CardId | undefined;
+  /** The job of the version in the making the stage shows: its cell wears the open ring and no landed version does. */
+  watching?: JobId | null | undefined;
 }>();
 const emit = defineEmits<{
   /** Shows `id`; with `against` the viewer compares it (the version on screen) with that version. */
   open: [id: FrameId, against?: FrameId];
+  /** Shows the version in the making that `job` draws, live. */
+  watch: [job: JobId];
 }>();
 
 const versions = useCardVersions(() => props.frame);
@@ -186,6 +190,7 @@ const status = useQuery(orpc.system.status.queryOptions());
 const view = computed(() =>
   historyView(versions.items.value, {
     openId: props.frame?.id ?? null,
+    watching: props.watching ?? null,
     work: work.value,
     batch: batch.value,
     turn: status.data.value?.queue.turns?.find((turn) => turn.turnId === batch.value[0]?.turnId),
@@ -220,7 +225,7 @@ const items = computed<RefCircleItem[]>(() => {
           key: `${CELL}${cell.jobId}`,
           src: drawnPicture.value ?? undefined,
           hint: cell.hint,
-          plain: true,
+          mark: cell.open ? 'open' : undefined,
           fill: cell.progress ?? 0,
           pulse: drawnPicture.value === null,
           removable: true,
@@ -243,7 +248,7 @@ const items = computed<RefCircleItem[]>(() => {
             key: WORK,
             src: preview.value ?? undefined,
             hint: making.hint,
-            plain: true,
+            mark: making.open ? 'open' : undefined,
             progress: making.progress,
             pulse: preview.value === null,
             removable: true,
@@ -268,6 +273,13 @@ function compare(thumb: HistoryThumb): void {
 function pick(key: string, press: MouseEvent): void {
   const thumb = thumbOf(key);
   if (thumb === undefined) {
+    const job =
+      key === WORK
+        ? view.value?.work?.jobId
+        : view.value?.cells.find((cell) => `${CELL}${cell.jobId}` === key)?.jobId;
+    if (job !== undefined && !comparesVersion(press)) {
+      emit('watch', job);
+    }
     return;
   }
   if (comparesVersion(press)) {

@@ -20,7 +20,13 @@ import {
 import { kindOfTarget, makeModelParts, procedureAdapter } from '@onart/core';
 import { randomIds, randomSeeds } from '@onart/infra';
 
-import { heldHelperOf, MIB, probedParts, procedureFactsOf } from './memory-procedure-parts.ts';
+import {
+  companionMarkOf,
+  heldHelperOf,
+  MIB,
+  probedParts,
+  procedureFactsOf,
+} from './memory-procedure-parts.ts';
 import { memorySettingsOf } from './settings-memory.ts';
 import { encoderMayRunOnCpu, encoderOnCpuOf } from './submit-support.ts';
 
@@ -450,6 +456,7 @@ const procedurePartsOf = (
     probedParts(entry, job, withoutDefault && pick === undefined),
   );
   const factsOf = procedureFactsOf({ pick, carried: helper, running, parts });
+  const markOf = companionMarkOf(pick, parts);
   // a part rests on the processor when its loader's row says so (it has no patcher a hold could place) or its engine runs off the GPU
   return described(
     state,
@@ -458,6 +465,7 @@ const procedurePartsOf = (
       models: [],
       device: entry?.usesGpu === false || restsOnCpu(spec.class) ? 'cpu' : 'gpu',
       ...factsOf(spec),
+      ...markOf(spec),
       // the parts a procedure names follow the aux «Автоматично», whatever their loader's role: the one fact every reader of the switch reads
       loadType: PROCEDURE_LOAD_TYPE,
       auto: memorySettingsOf(deps.settings.config()).autoLoad[PROCEDURE_LOAD_TYPE],

@@ -181,8 +181,8 @@ describe('heirAfterRemoval', () => {
 
 describe('openTarget', () => {
   it('opens the one frame, or the first of a crowd', () => {
-    expect(openTarget([b], order)).toEqual({ id: b });
-    expect(openTarget([c, a, b], order)).toEqual({ id: c });
+    expect(openTarget([b], order)).toEqual({ id: b, card: true });
+    expect(openTarget([c, a, b], order)).toEqual({ id: c, card: true });
     expect(openTarget([], order)).toBeUndefined();
   });
 

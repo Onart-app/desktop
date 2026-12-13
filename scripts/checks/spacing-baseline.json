@@ -45,7 +45,7 @@
   "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-block/index.vue": 1,
   "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-foot/index.vue": 4,
   "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-group/index.vue": 1,
-  "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-load/index.vue": 2,
+  "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-load/index.vue": 1,
   "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-popover/index.vue": 7,
   "apps/web/src/widgets/c-top-bar/c-memory-status/c-memory-weight/index.vue": 1,
   "apps/web/src/widgets/c-top-bar/c-more-sheet/index.vue": 2,

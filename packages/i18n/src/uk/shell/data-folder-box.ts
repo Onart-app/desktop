@@ -5,10 +5,10 @@
 export const dataFolderBox = {
   missingHeading: 'Теку даних не знайдено',
   missing: (folder: string): string => `Теку <b>${folder}</b> не знайдено.`,
-  missingAdvice: 'Якщо це зовнішній диск, підключіть його і спробуйте знову.',
+  missingAdvice: 'Якщо це зовнішній диск, підключи його і спробуй знову.',
   unusableHeading: 'Теку даних не вдалося використати',
   defaultFolderNote: (button: string, product: string, folder: string): string =>
-    `«${button}» запустить ${product} з теки <b>${folder}</b> і запамʼятає її: ваші колекції з попередньої теки лишаться на місці, але їх там не буде видно.`,
+    `«${button}» запустить ${product} з теки <b>${folder}</b> і запамʼятає її: твої колекції з попередньої теки лишаться на місці, але їх там не буде видно.`,
   pointerFailed: (reason: string): string => `Не вдалося записати вказівник на теку: ${reason}`,
   folderTitles: {
     gallery: 'Обрати теку галереї',

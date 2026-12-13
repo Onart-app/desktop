@@ -27,7 +27,7 @@ export const cSettingsNetwork = {
     show: 'Show password',
     hide: 'Hide password',
     setFirst: 'Set a password first',
-    notSaved: 'Not saved',
+    notSaved: 'Not saved: try again',
     empty: 'Enter a password',
     min: (min: number): string => `At least ${String(min)} characters`,
     max: (max: number): string => `No more than ${String(max)} characters`,

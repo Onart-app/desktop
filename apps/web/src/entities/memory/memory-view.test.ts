@@ -74,7 +74,7 @@ describe('the pill word (no «з»)', () => {
       [{ ...diffusion, room: { ...NO_ROOM, holders: [], note: 'no-ram' as const } }],
       'Бракує RAM',
     ],
-    ['a load running', [{ ...diffusion, state: 'loading' as const }], 'Завантаження…'],
+    ['a load running', [{ ...diffusion, state: 'loading' as const }], 'Завантажую…'],
   ])('%s', pillReads);
 
   it.each([

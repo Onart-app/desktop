@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
 import { BytesSchema } from './download.ts';
+import { TimestampSchema } from './ids.ts';
+import {
+  EngineStateSchema,
+  MemoryPlaceSchema,
+  MemoryRoleSchema,
+  ResidencyStateSchema,
+  RoomHolderSchema,
+  RoomSchema,
+} from './memory.ts';
 import { PathPairSchema } from './paths.ts';
 import { FolderPathSchema } from './settings.ts';
 import { HardwareFactsSchema } from './system.ts';
@@ -78,6 +87,19 @@ export const ReportVersionsSchema = z.object({
 /** The versions of what runs. */
 export type ReportVersions = z.infer<typeof ReportVersionsSchema>;
 
+/**
+ * The room a job's gate judged: what it needed, what was free, who held the card and why no room could be made (`note`). The
+ * figures of `Room` (`memory.status`'s refusals) without its offload flag; the holders name programs, never a path.
+ */
+export const ReportRoomSchema = RoomSchema.pick({
+  needMb: true,
+  freeMb: true,
+  holders: true,
+  note: true,
+});
+/** The room a job's gate judged. */
+export type ReportRoom = z.infer<typeof ReportRoomSchema>;
+
 /** One recent job: its state, model, mode, times and error. Never its prompt or request. */
 export const ReportJobSchema = z.object({
   id: z.string().min(1),
@@ -88,6 +110,11 @@ export const ReportJobSchema = z.object({
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
   error: z.object({ code: z.string(), message: z.string() }).nullable(),
+  /**
+   * The room the job's gate judged last: set for a job waiting for room (the studio's live reading) and for a job that failed for it
+   * (the refusal it stored). A job never judged has none; a reader of an older report ignores it.
+   */
+  room: ReportRoomSchema.optional(),
 });
 /** One recent job. */
 export type ReportJob = z.infer<typeof ReportJobSchema>;
@@ -122,6 +149,69 @@ export const REPORT_CONFIG_STATES = ['read', 'unreadable'] as const;
 /** Whether `config.json` could be read. */
 export type ReportConfigState = (typeof REPORT_CONFIG_STATES)[number];
 
+/** One memory part as the report lists it: its name, role, state, place and sizes. No file, no key, no path. */
+export const ReportMemoryPartSchema = z.object({
+  role: MemoryRoleSchema,
+  /** The model's display name; null when it was withheld. */
+  name: z.string().nullable(),
+  state: ResidencyStateSchema,
+  place: MemoryPlaceSchema.nullable(),
+  sizeMb: z.int().nonnegative().nullable(),
+  vramMb: z.int().nonnegative().nullable(),
+  ramMb: z.int().nonnegative().nullable(),
+  /** A job or a helper task holds it now. */
+  inUse: z.boolean(),
+  /** The room of its last refused load. */
+  room: ReportRoomSchema.optional(),
+  /** The code of the failure of its last load or move. */
+  errorCode: z.string().optional(),
+});
+/** One memory part as the report lists it. */
+export type ReportMemoryPart = z.infer<typeof ReportMemoryPartSchema>;
+
+/**
+ * The studio's last memory reading at the report's moment (`memory.status`'s answer, cut to what a cause is read from): the card's
+ * and the PC's totals and what is free, who holds them (other programs by process name), and the parts with their places and sizes.
+ */
+export const ReportMemorySchema = z.object({
+  at: TimestampSchema,
+  /** False while the reading was an old one (the card or the engine did not answer). */
+  fresh: z.boolean(),
+  gpu: z
+    .object({
+      totalMb: z.int(),
+      freeMb: z.int(),
+      onartMb: z.int(),
+      othersMb: z.int(),
+      holders: z.array(RoomHolderSchema),
+    })
+    .nullable(),
+  ram: z
+    .object({
+      totalMb: z.int().nonnegative(),
+      freeMb: z.int().nonnegative(),
+      onartMb: z.int().nonnegative(),
+      modelsMb: z.int().nonnegative(),
+      othersMb: z.int().nonnegative(),
+      holders: z.array(RoomHolderSchema),
+    })
+    .nullable(),
+  engine: EngineStateSchema.nullable(),
+  parts: z.array(ReportMemoryPartSchema),
+});
+/** The studio's last memory reading in a report. */
+export type ReportMemory = z.infer<typeof ReportMemorySchema>;
+
+/** Why a report holds no memory reading: it was written without a running studio, or the studio had read none yet. */
+export const REPORT_MEMORY_REASONS = ['no-studio', 'no-reading'] as const;
+/** Why a report holds no memory reading. */
+export type ReportMemoryReason = (typeof REPORT_MEMORY_REASONS)[number];
+
+/** The memory reading a report is written over: the last one the studio held, or null with the reason. */
+export type ReportMemoryReading =
+  | { readonly memory: ReportMemory; readonly reason?: undefined }
+  | { readonly memory: null; readonly reason: ReportMemoryReason };
+
 /** `report.json`, the report's last entry (written once the logs' withheld lines are counted). */
 export const ReportFileSchema = z.object({
   format: z.literal(REPORT_FORMAT),
@@ -138,6 +228,12 @@ export const ReportFileSchema = z.object({
   days: z.int().positive(),
   jobs: z.array(ReportJobSchema),
   logs: z.array(ReportLogSchema),
+  /**
+   * The studio's last memory reading when the report was written; null when it held none (`memoryReason` says why). Absent in a
+   * report of an older studio: `version` stays 1, a reader of it ignores the field.
+   */
+  memory: ReportMemorySchema.nullable().optional(),
+  memoryReason: z.enum(REPORT_MEMORY_REASONS).optional(),
 });
 /** `report.json`. */
 export type ReportFile = z.infer<typeof ReportFileSchema>;

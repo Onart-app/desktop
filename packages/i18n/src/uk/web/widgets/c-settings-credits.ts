@@ -5,7 +5,7 @@ import { project } from '../entities/project.ts';
 export const cSettingsCredits = {
   /** The first block: what Onart is. */
   about:
-    'Студія зображень: моделі працюють на вашій відеокарті або на підключеному сервері, а агенти керують нею так само, як ви.',
+    'Студія зображень: моделі працюють на твоїй відеокарті або на підключеному сервері, а агенти керують нею так само, як ти.',
   /** What each thanked project gives Onart, one short line. */
   gives: {
     comfy: 'Рушій, що запускає моделі зображень на відеокарті',

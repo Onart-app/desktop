@@ -56,10 +56,10 @@ export const compose = {
     renamed: (name: string): string => `Профіль перейменовано: «${name}»`,
     changed: (name: string): string => `Профіль змінено: «${name}»`,
     deleted: (name: string): string => `Профіль видалено: «${name}»`,
-    notSaved: 'Профіль не збережено',
+    notSaved: 'Профіль не збережено: спробуй ще раз',
     notRenamed: workspace.acts.renameFailed,
     notDeleted: 'Профіль не видалено',
-    changesNotSaved: 'Зміни не збережено',
+    changesNotSaved: 'Зміни не збережено: спробуй ще раз',
     /** The word of the second cfg slider: the strength a profile runs at while the negative prompt is on. */
     cfgWithNegative: 'Сила з негативом',
   },
@@ -89,15 +89,15 @@ export const compose = {
     noEngine: common.noLlamaCpp,
     notLoaded: memory.view.helperNotLoaded,
     cancelled: 'Запит до асистента знято',
-    nothingWritten: 'Напишіть, що намалювати',
+    nothingWritten: 'Напиши, що намалювати',
   },
   /** The words of a refusal by the studio's code. */
   refusal: {
     rangeOutside: 'Значення поза межами моделі',
     modelCannot: 'Модель цього не вміє',
-    engineFailed: 'Збій рушія: спробуйте ще',
+    engineFailed: 'Збій рушія: спробуй ще раз',
   },
-  generateFailed: 'Не вдалося згенерувати',
+  generateFailed: 'Не вдалося згенерувати: спробуй ще раз',
   installFailed: 'Не вдалося встановити',
   frameNotRead: 'Не вдалося прочитати кадр',
   /** «Промт із зображення» (the assistant describes a frame). */

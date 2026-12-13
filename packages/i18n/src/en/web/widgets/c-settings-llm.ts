@@ -12,8 +12,8 @@ export const cSettingsLlm = {
   vision: 'Vision',
   context: 'Context',
   notStarted: 'The model did not start',
-  paramsNotSaved: 'Parameters not saved',
+  paramsNotSaved: 'Parameters not saved: try again',
   paramsChanged: 'Assistant parameters changed',
   quantChanged: 'Model quant changed',
-  quantNotSaved: 'Quant not saved',
+  quantNotSaved: 'Quant not saved: try again',
 } satisfies Words<typeof ukSibling>;

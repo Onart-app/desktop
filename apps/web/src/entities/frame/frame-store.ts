@@ -24,7 +24,7 @@ import type { AreaKind, CardId, FrameId, LayoutBoxes, ModelId, ProjectId } from 
  */
 export type FrameIntent =
   /** Open the preview on `id`; its ← / → neighbours are `useFrameStore().order`. With `against` it opens the comparison of `id` (A) and `against` (B). */
-  | { kind: 'open'; id: FrameId; against?: FrameId }
+  | { kind: 'open'; id: FrameId; against?: FrameId; card?: true }
   /** Open the viewer on `card`, a card of a request whose first frame is still in the making (its pending tile); the studio page answers it. */
   | { kind: 'open-card'; card: CardId }
   /** Open the project `projectId` with the tile of the card `card` in view («Відкрити в колекції»); the studio page answers it. */

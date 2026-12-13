@@ -79,6 +79,20 @@ export interface JobStanding {
   loading: boolean;
   /** A `waiting_gpu` job's room is one no wait will make (`waitingFor.room.note` `no-fit`): it says so in place of «чекає GPU». */
   noFit?: boolean | undefined;
+  /** The mode of a procedure's job (an upscale, a cutout…): it says its own act while it runs, in place of «генерую». */
+  procedure?: string | undefined;
+}
+
+/** What a running job says it does: its procedure's act («збільшую», «вирізаю фон»), else «генерую». */
+function workingWord(procedure: string | undefined): string {
+  const acting: Readonly<Record<string, string>> = {
+    'upscale-2048': words().acting.upscale,
+    upscale: words().acting.upscale,
+    cutout: words().acting.cutout,
+    restore: words().acting.restore,
+    whiten: words().acting.whiten,
+  };
+  return (procedure === undefined ? undefined : acting[procedure]) ?? words().state.generating;
 }
 
 /** Whether a job waits for room no wait will make (`waitingFor.room.note` `no-fit`). */
@@ -146,7 +160,7 @@ export function jobStateWord(standing: JobStanding, context: JobWordContext): st
   if (context.engineState === 'failed') {
     return words().state.waitingEngine;
   }
-  return standing.state === 'starting' ? words().state.starting : words().state.generating;
+  return standing.state === 'starting' ? words().state.starting : workingWord(standing.procedure);
 }
 
 /**
@@ -158,11 +172,13 @@ export function jobStateLabel(job: Job, context: JobWordContext): string {
   if (job.state === 'waiting_model' && !loading) {
     return context.failure ?? words().state.waitingModel;
   }
-  const word = jobStateWord({ state: job.state, loading, noFit: waitsNoFit(job) }, context);
+  const procedure = job.sourceFrameId === undefined ? undefined : job.mode;
+  const word = jobStateWord(
+    { state: job.state, loading, noFit: waitsNoFit(job), procedure },
+    context,
+  );
   const count = jobCount(job);
-  return word === words().state.generating && count !== null
-    ? `${word} ${countLabel(count)}`
-    : word;
+  return word === workingWord(procedure) && count !== null ? `${word} ${countLabel(count)}` : word;
 }
 
 /** The short words of a failed job by the error code it ended with (the studio's own text is English and never shown). */

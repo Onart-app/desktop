@@ -63,7 +63,7 @@ export const cSettingsAgent = {
   },
   outcome: {
     NOT_FOUND: 'Not found',
-    INVALID_INPUT: 'Invalid input',
+    INVALID_INPUT: 'The data was not valid: check the request',
     FORBIDDEN: 'Forbidden',
     UNAUTHORIZED: 'Password needed',
     CONFLICT: 'Conflict',
@@ -80,7 +80,7 @@ export const cSettingsAgent = {
     MODEL_NOT_LOADED: 'Model not loaded',
     MAINTENANCE: 'Maintenance',
     CONFIRM_NEEDED: 'Confirmation needed',
-    INTERNAL: 'Internal error',
+    INTERNAL: 'The studio failed: try again',
     WAIT_TIMED_OUT: 'Wait timed out',
   },
   maintenance: {
@@ -93,7 +93,7 @@ export const cSettingsAgent = {
     off: 'Maintenance off',
     messageChanged: 'Message to agents changed',
   },
-  notSaved: 'Not saved',
+  notSaved: 'Not saved: try again',
   agentOf: (name: string): string => `Agent: ${name}`,
   skill: {
     caption: 'Onart skill',

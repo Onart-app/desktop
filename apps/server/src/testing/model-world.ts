@@ -63,7 +63,9 @@ export const DIFFUSION = blob('diff.safetensors', 150_000, 'diffusion_models');
 export const DIFFUSION_INT4 = blob('diff-int4.safetensors', 100_000, 'diffusion_models');
 export const VAE = blob('vae.safetensors', 120_000, 'vae');
 export const REMACRI = blob('remacri.pth', 90_000, 'upscale_models');
-const BLOBS = [DIFFUSION, DIFFUSION_INT4, VAE, REMACRI];
+/** A text encoder two models share: it lies in `text_encoders`, as a catalog model's own. */
+export const ENCODER = blob('encoder.safetensors', 110_000, 'text_encoders');
+const BLOBS = [DIFFUSION, DIFFUSION_INT4, VAE, REMACRI, ENCODER];
 
 /** The model whose files the fake host serves (the real Qwen manifest with small sources). */
 export const MODEL = 'qwen-image-2.1';
@@ -103,6 +105,22 @@ export const qwen = (): Manifest => {
         folder: VAE.source.folder,
         default: 'bf16',
         variants: [variantOf(VAE, 'bf16', 'BF16')],
+      },
+    },
+  };
+};
+
+/** {@link qwen} with the shared text encoder beside its diffusion file and VAE: a model of three parts. */
+export const qwenWithEncoder = (): Manifest => {
+  const base = qwen();
+  return {
+    ...base,
+    sources: {
+      ...base.sources,
+      textEncoder: {
+        folder: ENCODER.source.folder,
+        default: 'int8',
+        variants: [variantOf(ENCODER, 'int8', 'INT8', { cpu: true })],
       },
     },
   };

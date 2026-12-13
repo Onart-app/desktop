@@ -135,6 +135,7 @@ export const cPreview = {
     notGenerated: 'The frame is not generated',
     alreadyBig: 'The frame is already 2048 px or larger',
     notInSession: 'Unavailable in a session',
+    stillMaking: 'The frame is still being made',
   },
   pngWithMeta: 'PNG with metadata',
   done: {

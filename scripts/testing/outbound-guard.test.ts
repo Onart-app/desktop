@@ -36,7 +36,7 @@ describe('outbound guard', () => {
   };
 
   it('lists a public-address connect with its test and lets it go on (report mode)', () => {
-    vi.stubEnv(MODE_VARIABLE, '');
+    vi.stubEnv(MODE_VARIABLE, 'report');
     const { proto, reached } = fakeSocket();
     proto.connect({ host: '93.184.216.34', port: 443 });
     expect(reached).toHaveLength(1);

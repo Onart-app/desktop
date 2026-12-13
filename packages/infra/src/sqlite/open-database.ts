@@ -81,8 +81,9 @@ const removeUnfinished = (folder: string): void => {
 /**
  * Copies the database with `VACUUM INTO <data>\backups\studio-<schema>-<stamp>.db` (a plain, readable SQLite file at the
  * schema `schema` it has now), written as a `.part` and named only when whole, so what a crash leaves never reads as a copy, then
- * keeps the newest three. A copy at this schema already there is not taken again: starts
- * retried over a migration that fails must not rotate out the only good copy. A failed copy stops the start: migrating without one would leave a
+ * keeps the newest three and removes the studio's own older ones. A copy is taken before every migration run, even when one at
+ * this schema stands already: a migration that failed rolled back, so a retry's copy holds what the first held, and the
+ * three newest are always the last three runs. A failed copy stops the start: migrating without one would leave a
  * migration that goes wrong with nothing to return to. `reason` is `backup-no-room` when the disk is full (the message says
  * so), else `backup-failed`.
  * @throws {AppError} `INTERNAL`, with the partial copy removed.
@@ -98,9 +99,6 @@ const backupBeforeMigrating = (db: DatabaseSync, file: string, schema: number, c
   try {
     mkdirSync(folder, { recursive: true });
     removeUnfinished(folder);
-    if (copiesIn(folder).some((one) => one.schema === schema)) {
-      return;
-    }
     vacuumCopy(db, copy);
   } catch (error) {
     throw copyFailure(

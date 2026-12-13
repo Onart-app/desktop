@@ -61,6 +61,25 @@ export const probedParts = (
 const sameFile = (a: string | undefined, b: string): boolean =>
   a?.replaceAll('\\', '/').toLowerCase() === b.replaceAll('\\', '/').toLowerCase();
 
+/**
+ * A helper's companion files (SeedVR2's VAE beside its diffusion model) stand in its row: each part whose file is one of the pick's
+ * companions is `partOf` the part of its primary file. Nothing is marked with no pick, a pick of one file, or no part of its primary file.
+ */
+export const companionMarkOf = (
+  pick: ChosenRestorer | undefined,
+  parts: readonly EnginePart[],
+): ((spec: EnginePart) => Pick<ChosenPart, 'partOf'>) => {
+  const primary =
+    pick === undefined ? undefined : parts.find((spec) => sameFile(spec.file, pick.helper.file));
+  const companions = Object.values(pick?.helper.companions ?? {}).map((one) => one.file);
+  return (spec) =>
+    primary !== undefined &&
+    spec.key !== primary.key &&
+    companions.some((file) => sameFile(spec.file, file))
+      ? { partOf: primary.key }
+      : {};
+};
+
 /** The files whose sizes a procedure's parts read: the pick's own, or the kind's default file as the catalog's row of it says. */
 const filesOf = (
   pick: ChosenRestorer | undefined,

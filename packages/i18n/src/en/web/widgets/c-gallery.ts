@@ -103,7 +103,7 @@ export const cGallery = {
   cancelRequest: (frames: number): string => `Cancel request (${String(frames)})`,
   empty: {
     trash: 'The trash is empty',
-    collection: 'The selection is empty',
+    collection: 'No frames in the selection yet',
     favorites: 'No favorites yet',
     found: 'Nothing found',
     disliked: 'No disliked frames yet',

@@ -66,6 +66,20 @@ describe('parseComputeApps', () => {
     ]);
   });
 
+  it('reads each program’s VRAM where the driver prints it (Linux) and none where it prints [N/A] (Windows)', () => {
+    expect(parseComputeApps(fixture('query-compute-apps-used-linux.txt'))).toEqual([
+      { pid: 2210, name: 'python3', mb: 11_264 },
+      { pid: 3377, name: 'train', mb: 1480 },
+      { pid: 4410, name: 'Xorg', mb: 24 },
+    ]);
+    const wddm = parseComputeApps(fixture('query-compute-apps-used-wddm.txt'));
+    expect(wddm).toEqual([
+      { pid: 13104, name: 'explorer.exe' },
+      { pid: 11572, name: 'Photoshop.exe' },
+      { pid: 5648, name: 'Figma.exe' },
+    ]);
+  });
+
   it('drops lines that are not a pid and a path', () => {
     expect(parseComputeApps('\nNo running processes found\nnot, a pid\n')).toEqual([]);
   });
@@ -124,6 +138,30 @@ describe('makeNvidiaSmiProbe', () => {
     expect(status?.utilizationPct).toBe(7);
     expect(status?.foreign).toHaveLength(19);
     expect(status?.foreign.some((app) => app.pid === 11572)).toBe(false);
+  });
+
+  it('asks for the programs’ memory and carries the figure to the status; a driver that rejects the column is asked without it', async () => {
+    const asked: string[] = [];
+    const probe = makeNvidiaSmiProbe({
+      run: (args) => {
+        const query = args.join(' ');
+        asked.push(query);
+        if (query.includes('used_memory')) return Promise.reject(new Error('not a valid field'));
+        return replay(args);
+      },
+    });
+    expect((await probe.read())?.foreign).toHaveLength(20);
+    expect(asked.filter((query) => query.includes('compute-apps'))).toHaveLength(2);
+
+    const linux = makeNvidiaSmiProbe({
+      run: (args) =>
+        args.some((arg) => arg.startsWith('--query-compute-apps'))
+          ? Promise.resolve(fixture('query-compute-apps-used-linux.txt'))
+          : replay(args),
+    });
+    const status = await linux.read();
+    expect(GpuStatusSchema.parse(status)).toEqual(status);
+    expect(status?.foreign[0]).toEqual({ pid: 2210, name: 'python3', mb: 11_264 });
   });
 
   it('lists every card with its index and uuid when nvidia-smi prints two, the first being the reading’s own card', async () => {

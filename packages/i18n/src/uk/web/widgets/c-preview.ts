@@ -41,7 +41,7 @@ export const cPreview = {
     invertHint: (arg: { name: string; keys: string; turned: string }): string =>
       `${arg.name}\n${arg.keys}: ${arg.turned}`,
     /** The hand's tooltip: its key works while it is held. */
-    handHint: (keys: string): string => `${workspace.look.icons.hand}\n${keys}: поки тримаєте`,
+    handHint: (keys: string): string => `${workspace.look.icons.hand}\n${keys}: поки тримаєш`,
     tools: 'Знаряддя',
     redo: 'Повернути',
     removeSelection: 'Прибрати виділення',
@@ -54,7 +54,7 @@ export const cPreview = {
     kindEdit: common.areaKinds.edit,
     kindDetail: common.areaKinds.detail,
     kindHint: (arg: { name: string }): string =>
-      `${arg.name}\nПеретягніть на ділянку, щоб змінити її вид`,
+      `${arg.name}\nПеретягни на ділянку, щоб змінити її вид`,
     /** The tool of the layout boxes (each thing of the picture where its box stands), and the count of them in the bar. */
     boxes: 'Рамки',
     /** A box was drawn past the most the model takes (`max`). */
@@ -168,6 +168,8 @@ export const cPreview = {
     notGenerated: 'Кадр не згенеровано',
     alreadyBig: 'Кадр уже 2048 px чи більший',
     notInSession: 'Недоступно в сеансі',
+    /** The reason every frame act gives while the stage shows a version that is still being drawn. */
+    stillMaking: 'Кадр ще створюється',
   },
   /** The save dialog's PNG type. */
   pngWithMeta: 'PNG з метаданими',

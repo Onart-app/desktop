@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/vue-query';
 import { computed, shallowRef, watch } from 'vue';
 
-import { heirAfterRemoval, useFrameStore } from '../../entities/frame/index.ts';
+import { heirAfterRemoval, useFrameStore, useNewestLanded } from '../../entities/frame/index.ts';
 import { useStudioApi } from '../../shared/api/index.ts';
 import { frameFileUrl } from '../../shared/lib/index.ts';
 import { stepOrder } from './preview-order.ts';
@@ -74,7 +74,8 @@ function usePrefetched(
 }
 
 /**
- * The open frame's neighbours in the gallery's order: `previous` and `next` (undefined at the ends), `heir` (who takes its place when it goes) and the counter «2 / 5» (empty
+ * The open frame's neighbours in the gallery's order: `previous` and `next` (undefined at the ends; `previousShown` and `nextShown` the frame
+ * each card opens on once its history is known: its newest landed version), `heir` (who takes its place when it goes) and the counter «2 / 5» (empty
  * when the frame is not in the order). The order the gallery had while it held the open frame is kept: a dislike takes the frame out
  * of the list, not out of the viewer. The neighbours are fetched ahead (`usePrefetched`).
  */
@@ -104,10 +105,15 @@ export function useNeighbours({ frameId, frame, mainId, phone }: NeighboursSourc
   const counter = computed(() =>
     index.value < 0 ? '' : `${String(index.value + 1)} / ${String(order.value.length)}`,
   );
-  usePrefetched(previous, next, phone);
+  // a neighbour card opens on its newest version, so that is the picture fetched ahead and the one a swipe slides in
+  const previousNewest = useNewestLanded(previous);
+  const nextNewest = useNewestLanded(next);
+  const previousShown = computed(() => previousNewest.value ?? previous.value);
+  const nextShown = computed(() => nextNewest.value ?? next.value);
+  usePrefetched(previousShown, nextShown, phone);
   // the frame the viewer leaves for when the open one goes: the gallery's rule for where a cursor goes after a delete
   const heir = computed(() =>
     place.value === null ? undefined : heirAfterRemoval(order.value, new Set([place.value])),
   );
-  return { previous, next, counter, heir };
+  return { previous, next, previousShown, nextShown, counter, heir };
 }

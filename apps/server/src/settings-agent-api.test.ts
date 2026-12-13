@@ -52,6 +52,7 @@ describe('the agent settings', () => {
       maintenance: { enabled: false, message: '' },
     });
     expect(JSON.parse(h.configText())).toEqual({
+      version: 1,
       ports: { engine: 9300 },
       allowedHosts: ['pc.ts.net'],
       agent: { mcp: { enabled: true, port: 9301 } },

@@ -255,7 +255,7 @@ export { pushSample, rateOf } from './rate-meter.ts';
 export type { RateSample } from './rate-meter.ts';
 export { useRowMenu } from './use-row-menu.ts';
 export { profileWord } from './profile-words.ts';
-export { MENU_EDGE, placeBelow, placeTooltip } from './placement.ts';
+export { MENU_EDGE, placeBelow, placeBy } from './placement.ts';
 export {
   SHORTCUTS,
   firstKeys,
@@ -282,6 +282,7 @@ export {
   savesComment,
   scalesByWheel,
   scrollsSideways,
+  scrollsTableDown,
   sizesBrush,
   stepsCoarsely,
   togglesSelection,

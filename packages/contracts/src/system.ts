@@ -110,7 +110,10 @@ export const GpuStatusSchema = z.object({
   name: z.string(),
   totalMb: z.int().nonnegative(),
   freeMb: z.int().nonnegative(),
-  foreign: z.array(z.object({ pid: z.int().positive(), name: z.string() })),
+  /** `mb` is the VRAM nvidia-smi gives the process (`used_memory`); absent where the driver prints none (WDDM). */
+  foreign: z.array(
+    z.object({ pid: z.int().positive(), name: z.string(), mb: z.int().nonnegative().optional() }),
+  ),
   /**
    * The GPU's compute load in percent now (`utilization.gpu`); null when the driver prints no figure, absent
    * from an older studio.

@@ -3,7 +3,7 @@ import { skipToken, useQuery } from '@tanstack/vue-query';
 import { isGeneratedFrame } from '@onart/contracts';
 import { computed, inject, provide, ref } from 'vue';
 
-import { helperPausedWord, useHoveredFrame } from '../../entities/frame/index.ts';
+import { helperPausedWord, useHoveredFrame, useHoveredRows } from '../../entities/frame/index.ts';
 import { useLoadNeeded } from '../../entities/memory/index.ts';
 import { projectLine, useFromElsewhere, useProjects } from '../../entities/project/index.ts';
 import { requestOfTurn, useHelperPhase } from '../../features/compose/index.ts';
@@ -32,6 +32,8 @@ export interface TileFacts {
   hovered: Readonly<Ref<Frame | undefined>>;
   /** The request of the hovered frame (its thread's turn, asked only for the tile under the pointer); undefined while the answer is on its way. */
   hoveredRequest: Readonly<Ref<HoveredRequest | undefined>>;
+  /** The rows of the hovered frame's card (`frames.versions`, asked for that card alone and cached): the card's steps read them; undefined while the answer is on its way. */
+  hoveredRows: Readonly<Ref<readonly Frame[] | undefined>>;
   /** The hint's line that names a frame's project, in «Обране» and a collection's view; undefined everywhere else, and while the projects are not known. */
   projectLine: (id: ProjectId) => string | undefined;
   /** Some part a waiting frame needs is out of memory and can be put in (`neededKeysOf`): a tile that waits for a model offers it. */
@@ -50,6 +52,7 @@ const NONE: TileFacts = {
   models: ref([]),
   hovered: ref(undefined),
   hoveredRequest: ref(undefined),
+  hoveredRows: ref([]),
   projectLine: () => undefined,
   canLoadNeeded: ref(false),
   loadNeededOff: ref(null),
@@ -69,6 +72,7 @@ export function provideTileFacts(): void {
   const list = computed(() => models.data.value ?? []);
   const { canLoadNeeded, loadNeededOff, loadNeeded } = useLoadNeeded();
   const hovered = useHoveredFrame();
+  const hoveredRows = useHoveredRows(hovered);
   const phase = useHelperPhase();
   const readingWord = computed(() =>
     phase.value === 'paused'
@@ -103,6 +107,7 @@ export function provideTileFacts(): void {
     models: list,
     hovered,
     hoveredRequest,
+    hoveredRows,
     projectLine: (id) => (elsewhere.value ? projectLine(projects.data.value, id) : undefined),
     canLoadNeeded,
     loadNeededOff,

@@ -8,5 +8,5 @@ export const cSettingsSources = {
   forget: 'Forget',
   hideKey: 'Hide key',
   showKey: 'Show key',
-  notSaved: 'Not saved',
+  notSaved: 'Not saved: try again',
 } satisfies Words<typeof ukSibling>;

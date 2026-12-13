@@ -133,8 +133,9 @@ export type UpdateStage = (typeof UPDATE_STAGES)[number];
  * Where the «Оновити» act stands: `idle` (none runs), `waiting` (for the studio's work to end), `downloading` (with the bytes so far),
  * `verifying` (the installer's SHA-256), `keeping` (the installer of the version that runs now is fetched from its own release and kept
  * as the way back, when none is kept; its failure never stops the act), `copying` (the database and the config), `stopping` (the studio is handed to the app window,
- * which stops it, runs the installer `installer` from the updates folder and exits), `failed` (before the stop, nothing changed), and
- * `updated` (this process started on the new version after an update: «Оновлено до X.Y.Z»).
+ * which stops it, runs the installer `installer` from the updates folder and exits), `failed` (before the stop, nothing changed),
+ * `engine` (this process started on the new version after an update and builds the engine that version pins, beside the one in use;
+ * it ends in `updated`), and `updated` (this process started on the new version after an update: «Оновлено до X.Y.Z»).
  */
 export const UpdateActSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('idle') }),
@@ -162,6 +163,15 @@ export const UpdateActSchema = z.discriminatedUnion('state', [
     state: z.literal('failed'),
     stage: z.enum(UPDATE_STAGES).nullable(),
     reason: UpdateFailureSchema,
+  }),
+  z.object({
+    state: z.literal('engine'),
+    /** The version this process runs after the update. */
+    to: z.string().min(1),
+    /** The engine install's step, 1-based; 0 before the first. */
+    index: z.number().int().nonnegative(),
+    /** How many steps the engine install has; 0 before the first. */
+    total: z.number().int().nonnegative(),
   }),
   z.object({ state: z.literal('updated'), from: z.string().min(1), to: z.string().min(1) }),
 ]);

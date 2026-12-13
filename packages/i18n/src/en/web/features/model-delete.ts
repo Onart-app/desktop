@@ -28,7 +28,7 @@ export const modelDelete = {
   fileInUse: 'File in use',
   recycleTooBig: 'Too big for the Recycle Bin',
   recycleOff: 'Recycle Bin off for this drive',
-  forGoodTitle: 'Delete permanently?',
+  forGoodTitle: 'Delete this file permanently?',
   sharedTitle: 'Delete the shared file?',
   undoExpired: 'The time to undo has run out',
   placeTaken: 'The location is already taken',

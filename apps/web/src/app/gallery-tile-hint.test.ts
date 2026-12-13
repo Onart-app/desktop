@@ -4,6 +4,7 @@ import { resetTooltipState, TOOLTIP_DELAY_MS } from '../shared/ui/index.ts';
 import { until } from '../testing/until.ts';
 import { turnFor } from '../testing/agent-feed.ts';
 import { fakeFrame, makeFakeGallery } from '../testing/fake-gallery.ts';
+import { versionsAsked } from '../testing/fake-gallery-cards.ts';
 import { mountGallery, stubScrollArea, tilesOf } from './gallery-harness.ts';
 
 import type { MountedGallery } from './gallery-harness.ts';
@@ -63,6 +64,53 @@ describe('a tile’s hint', () => {
     over(first, 'mouseleave');
     over(first, 'mouseenter');
     expect(gallery.calls.framesGet).toEqual([first.dataset.tileKey?.split(':').at(-1)]);
+  });
+
+  it('asks for the history of the hovered frame’s card alone, once, and none for a frame nothing was done to', async () => {
+    const gallery = makeFakeGallery();
+    const project = gallery.studio.projects[0]?.id ?? '';
+    const base = fakeFrame({ projectId: project, main: false });
+    const version = fakeFrame({
+      projectId: project,
+      cardId: base.id,
+      parentId: base.id,
+      mode: 'cutout',
+    });
+    const plain = fakeFrame({ projectId: project });
+    gallery.frames = [base, version, plain];
+    gallery.turns = [turnFor(gallery.frames)];
+    const one = await mountGallery(gallery.studio, `/p/${project}`);
+    mounted.push(one);
+    await until(() => {
+      expect(tilesOf(one.root)).toHaveLength(3);
+    });
+    const tileOf = (id: string): HTMLElement => {
+      const found = tilesOf(one.root).find((tile) => tile.dataset.tileKey?.endsWith(id) === true);
+      if (found === undefined) {
+        throw new Error('no tile');
+      }
+      return found;
+    };
+    const rest = async (tile: HTMLElement): Promise<void> => {
+      vi.useFakeTimers();
+      vi.advanceTimersByTime(TOOLTIP_DELAY_MS * 2);
+      over(tile, 'mouseenter');
+      await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS);
+      vi.useRealTimers();
+    };
+
+    await rest(tileOf(version.id));
+    await until(() => {
+      expect(versionsAsked(gallery)).toEqual([version.id]);
+    });
+    over(tileOf(version.id), 'mouseleave');
+    await rest(tileOf(version.id));
+    over(tileOf(version.id), 'mouseleave');
+    await rest(tileOf(plain.id));
+    await until(() => {
+      expect(gallery.calls.framesGet).toContain(plain.id);
+    });
+    expect(versionsAsked(gallery)).toEqual([version.id]);
   });
 
   it('asks for nothing while the pointer sweeps across tiles', async () => {

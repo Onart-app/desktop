@@ -154,6 +154,7 @@ export {
   writeReport,
 } from './report/support-report.ts';
 export type { ReportSources } from './report/support-report.ts';
+export { reportMemoryOf, reportRoomOf } from './report/report-memory.ts';
 export {
   addLibraries,
   countNewLibraries,

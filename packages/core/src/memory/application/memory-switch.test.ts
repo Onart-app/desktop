@@ -194,6 +194,59 @@ describe('a bare engine', () => {
   });
 });
 
+describe('a text encoder whose place switches between the card and the processor', () => {
+  const QWEN = 'diffusion:cccccccccccccccc';
+  const ENCODER_ON_CARD = 'textEncoder:cccccccccccccccc';
+  const ENCODER_ON_CPU = 'textEncoder:dddddddddddddddd';
+  /** The encoder as the chosen set names it on `device`: one file, its key the loader's on that device. */
+  const encoder = (device: ChosenPart['device']): ChosenPart => ({
+    ...part(device === 'cpu' ? ENCODER_ON_CPU : ENCODER_ON_CARD, ['qwen']),
+    spec: {
+      key: device === 'cpu' ? ENCODER_ON_CPU : ENCODER_ON_CARD,
+      role: 'textEncoder',
+      class: 'CLIPLoader',
+      file: 'qwen_encoder.safetensors',
+    },
+    device,
+    cpuAllowed: true,
+    gpuKey: ENCODER_ON_CARD,
+  });
+  const onCard = [part(QWEN, ['qwen']), encoder('gpu')];
+  const onCpu = [part(QWEN, ['qwen']), encoder('cpu')];
+  const encodersHeld = (world: Awaited<ReturnType<typeof heldWorld>>): string[] =>
+    [...world.engine.held.keys()].filter((key) => key.startsWith('textEncoder:'));
+
+  it('holds the encoder’s file once when a job loads it after the switch', async () => {
+    const world = await heldWorld(onCard);
+    world.service.choose(onCpu);
+    await settle();
+
+    await switchTo(world, [QWEN, ENCODER_ON_CPU]);
+    await world.service.load({ keys: [ENCODER_ON_CPU], cause: actCause('auto', AT, 'job') });
+    await settle();
+
+    expect(encodersHeld(world)).toEqual([ENCODER_ON_CPU]);
+    expect(world.service.recent(ENCODER_ON_CARD).at(-1)?.cause.kind).toBe('settings');
+  });
+
+  it('keeps the old key’s hold while a job uses it, and ends it after that job', async () => {
+    const world = await heldWorld(onCard);
+    world.turn.hold(); // the job holds the GPU lane
+    world.demand.setNeeded([QWEN, ENCODER_ON_CARD]);
+    world.service.setUse(ENCODER_ON_CARD, { kind: 'job', jobId: 'job_0000000001', loras: 0 });
+    world.service.choose(onCpu);
+    await settle();
+    expect(encodersHeld(world)).toEqual([ENCODER_ON_CARD]);
+
+    world.service.setUse(ENCODER_ON_CARD, null);
+    world.demand.setNeeded([]);
+    world.turn.endHold();
+    await settle();
+    expect(encodersHeld(world)).toEqual([]);
+    expect(world.engine.calls.releases).toEqual([ENCODER_ON_CARD]);
+  });
+});
+
 describe('the helper and the engine’s parts stay apart', () => {
   const llmPart = (): ChosenPart => ({
     spec: { key: 'llm', role: 'llm', class: 'llm' },

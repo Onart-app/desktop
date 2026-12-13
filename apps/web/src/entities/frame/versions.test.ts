@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { w } from '../../shared/i18n/index.ts';
-import { fakeFrame } from '../../testing/fake-gallery.ts';
+import { fakeFrame, fakeJob } from '../../testing/fake-gallery.ts';
 import { modelInfoFixture } from '../../testing/fixtures.ts';
 import { isMaskedFrame } from './mask.ts';
 import { mainOf } from './marks.ts';
-import { liveVersions, passMain } from './versions.ts';
+import { liveVersions, newestVersion, passMain } from './versions.ts';
 import { versionKind, versionKindWord } from './version-words.ts';
 
 import type { Frame } from '@onart/contracts';
@@ -26,6 +26,32 @@ describe('the rows of a card', () => {
     expect(
       liveVersions([root, { ...edit, status: 'purged' }, upscale]).map((row) => row.id),
     ).toEqual([root.id, upscale.id]);
+  });
+
+  it('names the newest version of a card: the seed its request draws now, else the live row made last', () => {
+    const [root, edit, upscale] = card();
+    const rows = [
+      { ...root, createdAt: '2026-10-17T10:00:00.000Z' },
+      { ...edit, createdAt: '2026-10-17T12:00:00.000Z' },
+      { ...upscale, createdAt: '2026-10-17T11:00:00.000Z' },
+    ] as Frame[];
+    const own = { cardId: root.id, batch: true as const };
+    expect(newestVersion(rows, root.id, []).landed?.id).toBe(edit.id);
+    // a trashed row is no version to open
+    const trashed = rows.map((row) =>
+      row.id === edit.id ? { ...row, status: 'trashed' as const } : row,
+    );
+    expect(newestVersion(trashed, root.id, []).landed?.id).toBe(upscale.id);
+    // only a seed of the card's own request that the engine draws now is its newest version
+    const waiting = fakeJob(own);
+    const edits = fakeJob({ cardId: root.id, state: 'running' });
+    const other = fakeJob({ cardId: fakeFrame().id, batch: true, state: 'running' });
+    expect(newestVersion(rows, root.id, [waiting, edits, other]).making).toBeUndefined();
+    const drawing = fakeJob({ ...own, state: 'running' });
+    expect(newestVersion(rows, root.id, [waiting, drawing])).toMatchObject({
+      making: { id: drawing.id },
+      landed: { id: edit.id },
+    });
   });
 
   it('passes the main on with the marks the old main held, as the studio will answer', () => {

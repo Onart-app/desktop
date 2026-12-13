@@ -38,6 +38,7 @@ export { default as CFilterPopover } from './c-filter-popover/index.vue';
 export { default as CFilterTag } from './c-filter-tag/index.vue';
 export { default as CFitCard } from './c-fit-card/index.vue';
 export { default as CFitMark } from './c-fit-mark/index.vue';
+export { default as CHoverCard } from './c-hover-card/index.vue';
 export { default as CHubDetail } from './c-hub-detail/index.vue';
 export { default as CHubEmpty } from './c-hub-empty/index.vue';
 export { default as CHubWide } from './c-hub-wide/index.vue';
@@ -120,6 +121,8 @@ export { default as CSegments } from './c-segments/index.vue';
 export { default as CSettingRow } from './c-setting-row/index.vue';
 export { default as CSharedMark } from './c-shared-mark/index.vue';
 export { default as CSettingsGate } from './c-settings-gate/index.vue';
+export { default as CShareBar } from './c-share-bar/index.vue';
+export type { SharePart } from './c-share-bar/index.vue';
 export { default as CShareRing } from './c-share-ring/index.vue';
 export { default as CSlider } from './c-slider/index.vue';
 export { default as CStepper } from './c-stepper/index.vue';
@@ -128,7 +131,12 @@ export { default as CSwitchRow } from './c-switch-row/index.vue';
 export { default as CToast } from './c-toast/index.vue';
 export { default as CToastHost } from './c-toast-host/index.vue';
 export { default as CTooltip } from './c-tooltip/index.vue';
-export { resetTooltipState, TOOLTIP_DELAY_MS, tooltipDelay } from './c-tooltip/hover-state.ts';
+export {
+  resetTooltipState,
+  TOOLTIP_DELAY_MS,
+  tooltipDelay,
+  TOUCH_HINT_MS,
+} from './c-tooltip/hover-state.ts';
 export {
   clearToasts,
   ACT_SLOT,

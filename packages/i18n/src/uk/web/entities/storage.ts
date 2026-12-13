@@ -38,7 +38,7 @@ export const storage = {
   /** The mark's tooltip when the drive has less than a tenth free. */
   shortWarning: 'Мало місця: вільно менше десятої частини диска',
   /** The figure while the first count is not done. */
-  counting: 'Рахується…',
+  counting: 'Рахую…',
   /** The figure when no count ran or the first one failed. */
   notCounted: 'Не пораховано',
   /** A place or a row whose walk is not done. */

@@ -1,4 +1,5 @@
 import { common } from '../../common.ts';
+import { llm } from '../entities/llm.ts';
 import { workspace } from '../entities/workspace.ts';
 import { hubWords } from '../shared/lib/hub-words.ts';
 
@@ -20,7 +21,7 @@ export const cSettingsCloud = {
   inModelMenu: 'Його моделі стоять у меню «Модель» панелі',
   inAssistant: 'Асистент працює на цьому сервері',
   /** The mark of a row whose server is being asked. */
-  checking: 'Перевіряю…',
+  checking: llm.helperCell.checking,
   /** A service's page: the in-use switch and its note. */
   useInMenu: 'У меню «Модель»',
   useInMenuNote: 'Моделі цього сервісу стоять у меню «Модель» панелі',
@@ -37,7 +38,7 @@ export const cSettingsCloud = {
   keyNone: workspace.look.noIcons,
   forgetKey: 'Забути ключ',
   keyReplaced: 'Ключ замінено',
-  keyNotSaved: 'Ключ не збережено',
+  keyNotSaved: 'Ключ не збережено: спробуй ще раз',
   keyDropped: 'Ключ забрано',
   keyNotDropped: 'Ключ не забрано',
   keyNotRestored: 'Ключ не відновлено',
@@ -47,37 +48,37 @@ export const cSettingsCloud = {
   /** The image models' block: its head, and the one switch of every provider that lets agents order frames at the user's expense. */
   imageModels: 'Моделі зображень',
   agentsSpend: 'Витрати агентів',
-  agentsSpendNote: 'Агенти можуть замовляти кадри за ваш рахунок',
+  agentsSpendNote: 'Агенти можуть замовляти кадри за твій рахунок',
   /** The monthly spending limit of the cloud models: the field's label (the sum is in dollars), its empty look, the note on its label line and the refusal of a typed text that is no sum. */
   monthlyLimit: 'Місячний ліміт, $',
   noLimit: 'без ліміту',
   limitNote: 'Кадр понад ліміт не створюється',
-  limitRefused: 'Введіть суму більше нуля',
-  limitNotSaved: 'Ліміт не збережено',
+  limitRefused: 'Введи суму більше нуля',
+  limitNotSaved: 'Ліміт не збережено: спробуй ще раз',
   /** The toast of a connected type that was picked but not stored as the one whose models the «Модель» menu lists. */
-  activeNotSaved: 'Сервіс не збережено',
+  activeNotSaved: 'Сервіс не збережено: спробуй ще раз',
   /** A service's tooltip on its «Де взяти ключ» link: where its models stand, how its frames are paid, what its key looks like. */
   providerTips: {
-    fal: 'Моделі fal.ai стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку fal; ціна видна на кнопці до запуску.',
+    fal: 'Моделі fal.ai стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку fal; ціна видна на кнопці до запуску.',
     openrouter:
-      'Моделі зображень OpenRouter стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку OpenRouter; ціна видна на кнопці до запуску.',
+      'Моделі зображень OpenRouter стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку OpenRouter; ціна видна на кнопці до запуску.',
     openai:
-      'Моделі OpenAI стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку OpenAI; ціна видна на кнопці до запуску, де OpenAI її публікує.',
+      'Моделі OpenAI стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку OpenAI; ціна видна на кнопці до запуску, де OpenAI її публікує.',
     together:
-      'Моделі Together AI стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Together; ціна видна на кнопці до запуску, де Together її публікує.',
+      'Моделі Together AI стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Together; ціна видна на кнопці до запуску, де Together її публікує.',
     recraft:
-      'Моделі Recraft стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Recraft; ціна видна на кнопці до запуску.',
-    bfl: 'Моделі FLUX стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Black Forest Labs; ціна видна на кнопці до запуску, де Black Forest Labs її публікує.',
+      'Моделі Recraft стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Recraft; ціна видна на кнопці до запуску.',
+    bfl: 'Моделі FLUX стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Black Forest Labs; ціна видна на кнопці до запуску, де Black Forest Labs її публікує.',
     gemini:
-      'Моделі Nano Banana стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Gemini API; ціна видна на кнопці до запуску, де Google її публікує.',
+      'Моделі Nano Banana стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Gemini API; ціна видна на кнопці до запуску, де Google її публікує.',
     ideogram:
-      'Моделі Ideogram стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Ideogram; ціна видна на кнопці до запуску, а перед кожним кадром Ideogram називає ціну ще раз, і лише тоді кадр іде в оплату.',
+      'Моделі Ideogram стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Ideogram; ціна видна на кнопці до запуску, а перед кожним кадром Ideogram називає ціну ще раз, і лише тоді кадр іде в оплату.',
     runware:
-      'Моделі Runware стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Runware; ціна видна на кнопці до запуску, як Runware вказує її для розміру картинки. Для кадру з референсами ціни немає: Runware її не вказує.',
+      'Моделі Runware стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Runware; ціна видна на кнопці до запуску, як Runware вказує її для розміру картинки. Для кадру з референсами ціни немає: Runware її не вказує.',
     replicate:
-      'Офіційні моделі зображень Replicate стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Replicate; ціна видна на кнопці до запуску, як її вказує сторінка моделі для одного зображення. Вставте API-токен зі свого рахунку Replicate.',
+      'Офіційні моделі зображень Replicate стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Replicate; ціна видна на кнопці до запуску, як її вказує сторінка моделі для одного зображення. Встав API-токен зі свого рахунку Replicate.',
     higgsfield:
-      'Моделі зображень Higgsfield стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з вашого рахунку Higgsfield; перед кожним кадром Higgsfield називає його ціну, і лише тоді кадр іде в оплату, тож на кнопці до запуску ціни немає. Вставте ключ одним рядком: ідентифікатор ключа, двокрапка, секрет.',
+      'Моделі зображень Higgsfield стоять у меню «Модель», у групі «Сервери». Кожен кадр оплачується з твого рахунку Higgsfield; перед кожним кадром Higgsfield називає його ціну, і лише тоді кадр іде в оплату, тож на кнопці до запуску ціни немає. Встав ключ одним рядком: ідентифікатор ключа, двокрапка, секрет.',
   },
   /** The connection-type selector of the image models' block: its name (the trigger's tooltip), the cell's one line over the chosen type's name, a type's short fact in the menu's row (right), and the menu row of a type that is connected already. */
   connectionType: 'Тип підключення',
@@ -103,8 +104,8 @@ export const cSettingsCloud = {
   check: common.check,
   serviceUnreachable: 'Сервіс не відповідає',
   serviceTimeout: 'Сервіс не відповів вчасно',
-  serviceRedirects: 'Сервіс переадресовує на іншу адресу: впишіть її',
-  connectionNotSaved: 'Підключення не збережено',
+  serviceRedirects: 'Сервіс переадресовує на іншу адресу: впиши її',
+  connectionNotSaved: 'Підключення не збережено: спробуй ще раз',
   /** A connection's page: the models' head, their states, «Ще N», the name field for a model the list lacks and its «Додати», and the toasts. */
   models: common.models,
   modelsAsked: 'Запитую моделі…',
@@ -112,10 +113,10 @@ export const cSettingsCloud = {
   searchModels: common.findModel,
   moreModels: (n: number): string => `Ще ${String(n)}`,
   modelName: 'Назва моделі',
-  modelNameAbsent: 'Немає в списку? Впишіть назву',
+  modelNameAbsent: 'Немає в списку? Впиши назву',
   modelNameExample: 'gpt-image-1',
   addModel: 'Додати',
-  modelsNotSaved: 'Моделі не збережено',
+  modelsNotSaved: 'Моделі не збережено: спробуй ще раз',
   connectionNotRemoved: 'Підключення не видалено',
   /** A connection page's remove act. */
   removeConnection: 'Видалити підключення',

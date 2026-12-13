@@ -1,5 +1,6 @@
 import { common } from '../../common.ts';
 import { frame } from '../entities/frame.ts';
+import { memory } from '../entities/memory.ts';
 import { workspace } from '../entities/workspace.ts';
 import { plural } from '../shared/lib/plural.ts';
 
@@ -68,7 +69,7 @@ export const cGallery = {
   /** The door that adds pictures, and the overlay a file drag over the window shows. */
   addDoor: {
     add: 'Додати зображення',
-    busy: 'Завантажую…',
+    busy: memory.view.loading,
     drop: 'Додати в галерею',
   },
   /** The head of a group: no prompt, an upload's count. */
@@ -132,7 +133,7 @@ export const cGallery = {
   empty: {
     trash: 'Кошик порожній',
     // Empty state of a selection (добірка) inside a collection.
-    collection: 'Добірка порожня',
+    collection: 'Ще немає кадрів у добірці',
     favorites: 'Ще немає обраного',
     found: common.nothingFound,
     disliked: 'Ще немає дизлайкнутих',

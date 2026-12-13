@@ -5,7 +5,7 @@ import {
   focusIsReturned,
   focusIsVisible,
   isPhone,
-  placeTooltip,
+  placeBy,
   useLongPress,
 } from '../../lib/index.ts';
 import CKbd from '../c-kbd/index.vue';
@@ -96,12 +96,7 @@ async function place(): Promise<void> {
   if (props.target === null || el === null) {
     return;
   }
-  const spot = placeTooltip(
-    props.target.getBoundingClientRect(),
-    { width: el.offsetWidth, height: el.offsetHeight },
-    { width: window.innerWidth, height: window.innerHeight },
-    props.above === true || byFinger.value,
-  );
+  const spot = placeBy(props.target, el, props.above === true || byFinger.value);
   x.value = spot.left;
   y.value = spot.top;
   placed.value = true;
@@ -359,10 +354,13 @@ onBeforeUnmount(() => {
   opacity: 1
   +transition(opacity)
 
+// the card cap, or the screen less the phone gallery's inset on each side where the screen is narrower
+$card-w: min(#{size(tooltip-card-w)}, calc(100vw - #{2 * space(2)}))
+
 // a card: the slot lays itself out to the bubble's edges, so its hairlines run the full width
 .c-tooltip_card
   display: block
-  max-width: size(tooltip-card-w)
+  max-width: $card-w
   padding: 0
 
 .c-tooltip__text

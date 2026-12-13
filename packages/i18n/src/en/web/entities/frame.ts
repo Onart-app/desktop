@@ -20,7 +20,7 @@ export const frame = {
   job: {
     cancel: 'Remove frame',
     skip: 'Skip the remaining steps',
-    failed: 'Failed',
+    failed: 'Could not finish',
     helperPaused: 'waiting: paused',
     procedure: {
       upscale2048: 'Upscale to 2048',
@@ -40,6 +40,12 @@ export const frame = {
       starting: 'starting',
       generating: 'generating',
       waitingModel: 'waiting for model',
+    },
+    acting: {
+      upscale: 'upscaling',
+      cutout: 'cutting out the background',
+      restore: 'cleaning up the frame',
+      whiten: 'whitening the background',
     },
     failure: {
       engineUnavailable: 'engine unavailable',

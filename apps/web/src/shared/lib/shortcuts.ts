@@ -265,6 +265,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
     list: ['↑ / ↓ / Home / End', { 'memory-list': LIST_KEYS }],
     act: ['Enter', { local: ['Enter'] }],
     'unload-all': ['Shift+L', { local: ['Shift+KeyL'] }],
+    // Shift held while a memory ring's card is open lists every process, and the wheel with it scrolls the table down (`listsEveryProcess`): a held key, no chord
+    'all-processes': ['Shift', pointer('memory')],
   }),
   ...section('generate', {
     'slider-reset': ['Backspace', { slider: ['Backspace', 'Delete'] }],

@@ -45,7 +45,7 @@ export const workspace = {
     placeNote: 'For new collections only',
     placeReset: 'Back to default',
     remove: 'Delete workspace',
-    notSaved: 'Not saved',
+    notSaved: 'Not saved: try again',
     changed: 'Workspace look changed',
     colors: {
       red: 'Red',
@@ -278,13 +278,13 @@ export const workspace = {
     busy: 'A generation is running',
     rootMissing: 'The collection folder was not found',
     retry: 'Not finished, try again',
-    failed: 'Not deleted',
+    failed: 'Could not delete: nothing was changed, try again',
     gatherImpossible: (missing: readonly string[]): string =>
       missing.length === 0
         ? 'Cannot gather into one collection: the collection folder was not found'
         : `Cannot gather into one collection: ${missing.length === 1 ? 'folder missing' : 'folders missing:'} ${missing.join(', ')}`,
     sentence: {
-      empty: 'The workspace is empty.',
+      empty: 'The workspace has no collections yet',
       deletedForever: (what: string): string => `${what} will be deleted permanently`,
       deleted: (what: string): string => `${what} will be deleted`,
       moved: (what: string): string => `${what} will be moved`,

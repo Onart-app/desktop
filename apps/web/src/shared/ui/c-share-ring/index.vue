@@ -23,6 +23,8 @@ const props = defineProps<{
   lines: readonly string[];
   /** A 48 px ring with a thicker stroke and room for the default slot inside. */
   large?: boolean;
+  /** No tooltip of its own: the owner's card is the ring's hint (the lines stay its accessible name). */
+  silent?: boolean;
 }>();
 
 /** The least arc, in hundredths of the circle, a share above zero is drawn with. */
@@ -51,7 +53,7 @@ const shape = computed(() => (props.large ? { r: 11, stroke: 1.9 } : { r: 9, str
     tabindex="0"
     :aria-label="lines.join(', ')"
   >
-    <c-tooltip :target="root" :text="text" />
+    <c-tooltip v-if="!silent" :target="root" :text="text" />
     <svg
       class="c-share-ring__svg"
       viewBox="0 0 24 24"

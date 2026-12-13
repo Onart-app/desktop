@@ -28,7 +28,7 @@ export const frame = {
     cancel: 'Зняти кадр',
     /** What ends a running frame early and finishes it from the steps done so far: the tile's button, the queue row's and the menu's row. */
     skip: 'Пропустити решту кроків',
-    failed: 'Не вдалося',
+    failed: 'Не вдалося виконати',
     /** What a helper call waits for while the queue is paused. */
     helperPaused: 'чекає: пауза',
     procedure: {
@@ -50,6 +50,13 @@ export const frame = {
       starting: 'запуск',
       generating: 'генерую',
       waitingModel: 'чекає модель',
+    },
+    /** What a running procedure's job says in place of «генерую»: its own act, by the procedure. */
+    acting: {
+      upscale: 'збільшую',
+      cutout: 'вирізаю фон',
+      restore: 'очищаю кадр',
+      whiten: 'вибілюю фон',
     },
     failure: {
       engineUnavailable: 'рушій недоступний',

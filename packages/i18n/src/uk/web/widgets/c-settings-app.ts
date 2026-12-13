@@ -27,7 +27,7 @@ export const cSettingsApp = {
   },
   autostart: {
     title: 'Запускати разом із Windows',
-    description: (product: string): string => `${product} стартує, коли ви входите в систему`,
+    description: (product: string): string => `${product} стартує, коли ти входиш у систему`,
   },
   zoom: common.scale,
   /** A write the shell did not take. */

@@ -9,9 +9,9 @@ import type { DiffusionCause, DiffusionCauseCode } from '@onart/contracts';
 /** What each code read in Ukrainian before the studio sent codes: the reasons must stay word for word. */
 const TODAY: Readonly<Record<DiffusionCauseCode, string>> = {
   'engine-update': 'Потрібне оновлення рушія: немає вузла X1',
-  shape: 'Цей шаблон ще не вміємо зібрати у модель (вузол X1)',
+  shape: 'Цей шаблон я ще не вмію зібрати у модель (вузол X1)',
   'two-samplers':
-    'Шаблон готує допоміжну картинку власною моделлю (у ньому два семплери): так ще не вміємо',
+    'Шаблон готує допоміжну картинку власною моделлю (у ньому два семплери): так я ще не вмію',
   'no-text': 'У шаблоні немає тексту для запиту: умови беруться з файла чи окремої моделі',
   'no-sampler': 'Це не створення зображення: у шаблоні немає семплера',
   gated: 'Файли моделі закриті на Hugging Face: потрібен вхід із дозволом автора',

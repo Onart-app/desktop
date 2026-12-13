@@ -87,6 +87,7 @@ function chosenSet(manifest: Manifest, files: readonly FilePresence[], chosen: R
     const variant = roleVariant(manifest, role, chosen[role]);
     const seen = files.find((file) => file.role === role && file.variant === variant.id);
     return {
+      role,
       bytes: variant.bytes,
       present: seen?.present === true,
       queued: seen?.queued === true,
@@ -110,10 +111,12 @@ export function modelFilesSummary(
   const set = chosenSet(manifest, files, chosen);
   const sum = (list: readonly { bytes: number }[]): number =>
     list.reduce((total, file) => total + file.bytes, 0);
+  const lacking = set.filter((file) => !file.present);
   return {
     installed: installedOf(set),
     bytes: sum(set),
-    missingBytes: sum(set.filter((file) => !file.present)),
+    missingBytes: sum(lacking),
+    ...(lacking.length === 0 ? {} : { missing: lacking.map((file) => file.role) }),
   };
 }
 

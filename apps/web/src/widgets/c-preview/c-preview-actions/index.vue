@@ -41,6 +41,8 @@ const props = withDefaults(
     canUpscale?: boolean;
     /** The area mode is on: every action rests, refused with `WHILE_AREA`. */
     area?: boolean;
+    /** The stage shows a version still being drawn: every action rests, refused with «Кадр ще створюється». */
+    making?: boolean;
     /** This device is the PC (`isLoopbackHost`): «Показати в теці» works there only. */
     canReveal?: boolean;
     /** What holds the open frame now (`useFrameHold`): the acts it blocks are refused with its words. */
@@ -64,6 +66,7 @@ const props = withDefaults(
     detailReason: null,
     refReason: null,
     area: false,
+    making: false,
     editsBase: false,
   },
 );

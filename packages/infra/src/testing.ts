@@ -11,6 +11,8 @@ export {
 export type { FakeMachineOptions, Sandbox } from './engine/install/fake-machine.ts';
 export { fakeFetch, withFakeArchives } from './engine/install/fake-archive.ts';
 export { makeSampleImage } from './files/sample-images.ts';
+// The reader of the studio's zips (a support report, a gallery file), for a test that looks inside one.
+export { openArchive } from './transfer/archive.ts';
 // The fake of fal's queue API and CDN, for the engine's tests and the server's scene.
 export { startFakeFal } from './remote/testing/fake-fal-server.ts';
 export type {

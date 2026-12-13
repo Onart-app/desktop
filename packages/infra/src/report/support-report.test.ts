@@ -290,6 +290,56 @@ describe('a support report', () => {
     expect([...entries.values()].join('\n')).not.toContain('red fox');
   });
 
+  it('lists the room a job failed for beside its error, and nothing else its error carried', async () => {
+    const studio = openStudioDatabase({ file: join(data, 'studio.db'), clock: { now: () => NOW } });
+    studio.db.exec('PRAGMA foreign_keys = OFF');
+    const error = JSON.stringify({
+      code: 'GPU_BUSY',
+      message: 'No room to load the model',
+      details: {
+        reason: 'no-room',
+        path: 'D:\\private\\model.safetensors',
+        room: {
+          needMb: 6000,
+          freeMb: 1200,
+          holders: [{ who: 'others', mb: 9000, names: ['game.exe'] }],
+          note: 'no-fit',
+          file: 'D:\\private\\model.safetensors',
+        },
+      },
+    });
+    studio.db
+      .prepare(
+        `INSERT INTO jobs (id, turn_id, project_id, thread_id, author, model, mode, seed, state, priority, attempts, error, key, resolved,
+        warnings, created_at) VALUES ('j-room', 't', 'p', 'h', 'user', 'flux', 'txt2img', 1, 'failed', 0, 1, ?, 'k', '{}', '[]', '2026-12-08T10:00:00.000Z')`,
+      )
+      .run(error);
+    studio.close();
+    const db = openReportDatabase(join(data, 'studio.db'));
+    if (db === undefined) throw new Error('no database');
+    try {
+      await writeReport(sources({ jobs: readReportJobs(db) }), out);
+    } finally {
+      db.close();
+    }
+
+    const entries = await entriesOf();
+    const report = ReportFileSchema.parse(JSON.parse(entries.get('report.json') ?? ''));
+    expect(report.jobs[0]?.room).toEqual({
+      needMb: 6000,
+      freeMb: 1200,
+      holders: [{ who: 'others', mb: 9000, names: ['game.exe'] }],
+      note: 'no-fit',
+    });
+    expect(entries.get('report.json')).not.toContain('private');
+    // a report written with no studio says so instead of holding a reading
+    expect(report).toMatchObject({
+      version: REPORT_VERSION,
+      memory: null,
+      memoryReason: 'no-studio',
+    });
+  });
+
   it('reads the jobs while the studio holds a write open on its database', () => {
     const studio = openStudioDatabase({ file: join(data, 'studio.db'), clock: { now: () => NOW } });
     const db = openReportDatabase(join(data, 'studio.db'));

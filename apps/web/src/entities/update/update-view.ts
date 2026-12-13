@@ -60,7 +60,7 @@ const percentOf = (act: UpdateAct): number | null => {
 export const updateView = (status: UpdateStatus): UpdateView => {
   const kind = status.problem ?? calmKind(status);
   const { act } = status;
-  const working = ENDABLE.has(act.state) || act.state === 'stopping';
+  const working = ENDABLE.has(act.state) || act.state === 'stopping' || act.state === 'engine';
   return {
     kind,
     checking: status.checking,

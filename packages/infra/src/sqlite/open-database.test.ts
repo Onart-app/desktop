@@ -308,7 +308,30 @@ describe('openStudioDatabase copies the database before migrating', () => {
     expect(versions(file)).toHaveLength(1);
   });
 
-  it('takes no second copy at the same schema when a start is retried over a migration that fails', () => {
+  it('takes a new dated copy before every run even when one at that schema stands, and keeps only the newest three', () => {
+    const file = join(dir, 'studio.db');
+    const { clock: later, tick } = minutes();
+    openStudioDatabase({ file, clock: later, migrationsDir: migrationsDir(upTo(1)) }).close();
+    mkdirSync(join(dir, 'backups'));
+    // a copy at schema 1 stands already, and a file of the user's own beside the studio's copies
+    writeFileSync(join(dir, 'backups', 'studio-1-20261016T110000Z.db'), 'an earlier copy');
+    writeFileSync(join(dir, 'backups', 'studio-1-20261016T110100Z.db'), 'an earlier copy');
+    writeFileSync(join(dir, 'backups', 'studio-1-20261016T110200Z.db'), 'an earlier copy');
+    writeFileSync(join(dir, 'backups', 'my-own-notes.db'), 'not a studio copy');
+    tick();
+
+    openStudioDatabase({ file, clock: later, migrationsDir: migrationsDir(upTo(2)) }).close();
+
+    expect(backupsOf()).toEqual([
+      'my-own-notes.db',
+      'studio-1-20261016T110100Z.db',
+      'studio-1-20261016T110200Z.db',
+      'studio-1-20261016T120100Z.db',
+    ]);
+    expect(versions(join(dir, 'backups', 'studio-1-20261016T120100Z.db'))).toHaveLength(1);
+  });
+
+  it('copies again on a retry over a migration that fails: the copies are alike, never more than three, none lost', () => {
     const file = join(dir, 'studio.db');
     const { clock: later, tick } = minutes();
     openStudioDatabase({ file, clock: later, migrationsDir: migrationsDir(upTo(1)) }).close();
@@ -318,8 +341,13 @@ describe('openStudioDatabase copies the database before migrating', () => {
       expect(() => openStudioDatabase({ file, clock: later, migrationsDir: broken })).toThrow();
     }
 
-    expect(backupsOf()).toEqual(['studio-1-20261016T120100Z.db']);
+    expect(backupsOf()).toEqual([
+      'studio-1-20261016T120300Z.db',
+      'studio-1-20261016T120400Z.db',
+      'studio-1-20261016T120500Z.db',
+    ]);
     expect(versions(file)).toHaveLength(1);
+    expect(versions(join(dir, 'backups', 'studio-1-20261016T120300Z.db'))).toHaveLength(1);
   });
 
   it('says the disk is full when the room is why the copy failed, and migrates nothing', () => {

@@ -7,5 +7,5 @@ export const cSettingsLoras = {
   files: 'Files',
   triggers: 'Trigger words',
   triggersNone: 'None',
-  triggersNotSaved: 'Trigger words not saved',
+  triggersNotSaved: 'Trigger words not saved: try again',
 } satisfies Words<typeof ukSibling>;

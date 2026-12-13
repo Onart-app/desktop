@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cyrillicInEnglish,
   cyrillicLiterals,
+  formalAddress,
   isExempt,
   sourceFilesOf,
   twinLeaves,
@@ -34,6 +35,21 @@ const scopeSources = (): Record<string, string> =>
       .map((file) => [file, read(file)]),
   );
 
+/** The files of a language's tree, repo-relative, with their text. */
+const ofTree = (language: string): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(join(REPO_ROOT, 'packages/i18n/src', language), {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
+      .map((entry) => join(entry.parentPath, entry.name))
+      .map((path) => [
+        path.slice(REPO_ROOT.length + 1).replaceAll('\\', '/'),
+        readFileSync(path, 'utf8'),
+      ]),
+  );
+
 describe('the real tree', () => {
   it('has no Cyrillic literal in the whole scope', () => {
     const found = Object.entries(scopeSources()).flatMap(([file, source]) =>
@@ -51,20 +67,14 @@ describe('the real tree', () => {
     expect(show(found)).toEqual([]);
   });
 
+  it('says «ти» in the whole Ukrainian tree', () => {
+    const found = Object.entries(ofTree('uk')).flatMap(([file, source]) =>
+      formalAddress(file, source),
+    );
+    expect(show(found)).toEqual([]);
+  });
+
   it('spells no text twice in the Ukrainian tree, and no Cyrillic in the English one', () => {
-    const ofTree = (language: string): Record<string, string> =>
-      Object.fromEntries(
-        readdirSync(join(REPO_ROOT, 'packages/i18n/src', language), {
-          recursive: true,
-          withFileTypes: true,
-        })
-          .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
-          .map((entry) => join(entry.parentPath, entry.name))
-          .map((path) => [
-            path.slice(REPO_ROOT.length + 1).replaceAll('\\', '/'),
-            readFileSync(path, 'utf8'),
-          ]),
-      );
     expect(show(twinLeaves(ofTree('uk')))).toEqual([]);
     const english = Object.entries(ofTree('en')).flatMap(([file, source]) =>
       cyrillicInEnglish(file, source),
@@ -220,6 +230,23 @@ describe('refusal 4: Cyrillic in the English tree', () => {
       "export const x = { a: 'Cancel', b: 'Скасувати', c: (n: number) => `${String(n)} кадрів` };";
     const left = ['Скасувати', 'кадрів'];
     expect(cyrillicInEnglish('en/x.ts', source).map((one) => one.text)).toEqual(left);
+  });
+});
+
+describe('refusal 5: «Ви» in the Ukrainian tree', () => {
+  it('refuses the pronoun, «ваш…», «Оберіть» and «Натисніть» as whole words, and lets «ти», a longer word and a listed quote pass', () => {
+    const source = [
+      'export const x = {',
+      "  a: 'Оберіть теку',",
+      '  b: (n: number) => `Лишилося ваших файлів: ${String(n)}`,',
+      "  c: 'Коли ви входите',",
+      "  d: 'Обери теку, твої файли',",
+      "  e: 'навіть Вишня і Вашингтон',",
+      "  f: 'У налаштуваннях натисни «Натисніть тут»',",
+      '};',
+    ].join('\n');
+    const found = formalAddress('uk/x.ts', source, ['«Натисніть тут»']);
+    expect(found.map((one) => one.line)).toEqual([2, 3, 4]);
   });
 });
 

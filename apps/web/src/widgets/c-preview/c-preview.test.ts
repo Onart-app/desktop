@@ -151,7 +151,9 @@ describe('the preview modal', () => {
       expect(pressOn(control('dialog'), 'Space').defaultPrevented).toBe(false);
       expect(wrapper.emitted('open')).toBeUndefined();
       pressOn(document.body, 'Space');
-      expect(wrapper.emitted('open')).toEqual([[C]]);
+      await until(() => {
+        expect(wrapper.emitted('open')).toEqual([[C]]);
+      });
     });
   });
 
@@ -161,10 +163,15 @@ describe('the preview modal', () => {
     expect(wrapper.emitted('open')).toBeUndefined();
     store.setHovered(C);
     press('Space');
+    await until(() => {
+      expect(wrapper.emitted('open')).toEqual([[C]]);
+    });
     store.select([B]);
     store.setHovered(null);
     press('Space');
-    expect(wrapper.emitted('open')).toEqual([[C], [B]]);
+    await until(() => {
+      expect(wrapper.emitted('open')).toEqual([[C], [B]]);
+    });
   });
 
   it("opens the comparison on Space with two frames selected: A the earlier one in the gallery's order", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { priceMeta } from '../../../entities/cloud/index.ts';
 import { w } from '../../../shared/i18n/index.ts';
+import { modelFilesMissingText, roleWord } from '../../../shared/lib/index.ts';
 import { FIND_MODEL_ROW, modelMenu } from './model-menu.ts';
 
 import type { MenuEntry, MenuItem } from '../../../shared/ui/index.ts';
@@ -87,6 +88,30 @@ describe('the «Модель» menu', () => {
       'tg-flux',
       FIND_MODEL_ROW,
     ]);
+  });
+
+  it('lists a model whose set lacks a part grey and unpickable, its tooltip naming the missing part, and a whole one plain', () => {
+    const lacking = {
+      id: 'qwen-turbo',
+      name: 'Qwen Turbo',
+      files: {
+        installed: 'partial' as const,
+        bytes: 100,
+        missingBytes: 40,
+        missing: ['textEncoder'],
+      },
+    };
+    const whole = {
+      ...qwen,
+      files: { installed: 'complete' as const, bytes: 100, missingBytes: 0 },
+    };
+
+    const items = itemsOf(modelMenu([whole, lacking], 'all').entries);
+
+    expect(items.find((item) => item.value === 'qwen')?.disabled).toBeUndefined();
+    const grey = items.find((item) => item.value === 'qwen-turbo');
+    expect(grey?.disabled).toBe(true);
+    expect(grey?.words).toBe(modelFilesMissingText(roleWord('textEncoder')));
   });
 
   it('stands the search only over twelve rows, and keeps the rows that hold every typed word, any order, case ignored', () => {

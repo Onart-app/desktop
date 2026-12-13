@@ -23,7 +23,7 @@ const t = () => w().web.widgets.cGallery;
  * (nothing to select or drag); the frame that is done becomes a tile beside it, and the last one takes its place. The tile of a
  * request's own card (`entry.cardId`) opens in the viewer on a double click, on touch a tap (`open`); no other pending tile opens. On hover
  * it says the request's parameters on the finished tile's card (`jobCard`, Shift: the whole prompt); on a touch screen
- * a «⋯» in the glass chip at its bottom left (a frame tile's) opens the menu, and a long press only keeps the browser's own menu away. The
+ * a «⋯» in the glass chip at its bottom left (a frame tile's) opens the menu, and a long press shows that card over the tile until the finger has lifted. The
  * context menu asks for «Зняти кадр» / «Зняти запит» (`cancel`, `menu`, whose third argument says a finger or pen asked, by right click
  * or by a long press, so the menu lights no row); the pointer over the tile
  * is told up (`hover`) so the parent's Del and Shift+Del reach it. The parent places it and sizes it to the
@@ -71,10 +71,11 @@ const { over, whole, setOver } = useTileHover((value) => {
   emit('hover', props.entry, value);
 });
 
-// the hint: the job's card (the finished tile's) from what core settled for it; none for a procedure's job
+// the hint: the job's card (the finished tile's) from what core settled for it, the model alone while nothing is settled; none for a
+// procedure's job (its model is the helper's, and the card of the frame it works on says the step)
 const tip = computed(() => {
-  const { settled, model, prompt } = props.entry;
-  return settled === null
+  const { settled, model, prompt, procedure } = props.entry;
+  return procedure !== undefined
     ? null
     : jobCard(
         { model, prompt, settled },
@@ -122,7 +123,7 @@ onBeforeUnmount(() => {
   >
     <!-- the pointer's ground for the hint: under the work layer's ×, so it keeps its own hint -->
     <span ref="hit" class="c-gallery-pending__hit" aria-hidden="true">
-      <c-tooltip :target="hit" :text="tipText" :card="tip !== null" no-long-press>
+      <c-tooltip :target="hit" :text="tipText" :card="tip !== null">
         <template v-if="tip !== null" #default><c-gallery-tile-card :card="tip" /></template>
       </c-tooltip>
     </span>

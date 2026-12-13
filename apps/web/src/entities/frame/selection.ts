@@ -144,10 +144,12 @@ export interface OpenTarget {
   id: FrameId;
   /** The second frame of a comparison. */
   against?: FrameId;
+  /** `id` is a gallery's frame standing for its card: the viewer opens the card on its newest version (a request that names a version leaves it out). */
+  card?: true;
 }
 
 /**
- * What «Відкрити» (Space, Enter, the menu row, the bar) opens on `ids`: the first frame, or — with exactly two — a
+ * What «Відкрити» (Space, Enter, the menu row, the bar) opens on `ids`: the first frame (as its card, `card`), or — with exactly two — a
  * comparison in which A is the frame earlier in the gallery's `order` and B the other. A frame the order does not know
  * counts last.
  */
@@ -168,7 +170,7 @@ export function openTarget(
     return undefined;
   }
   if (second === undefined || ids.length !== COMPARED_FRAMES) {
-    return { id: first };
+    return { id: first, card: true };
   }
   const place = (id: FrameId): number => {
     const at = order.indexOf(id);

@@ -1,8 +1,20 @@
-import { decideRoom, RAM_HEADROOM_MB, ramFreeMb } from '../domain/room.ts';
+import { decideRoom, RAM_HEADROOM_MB, ramFreeMb, submitOffer } from '../domain/room.ts';
 
 import type { MemoryFit, MemoryPartKey } from '@onart/contracts';
 import type { RoomSnapshot } from '../domain/room.ts';
-import type { Tracked } from './table-types.ts';
+import type { PartTable, Tracked } from './table-types.ts';
+
+/** The offer a submit that waits is given for the parts of its request not held yet: their sizes, judged on the table's last reading. */
+export const offerIn = (
+  table: Pick<PartTable, 'get' | 'snapshot'>,
+  keys: readonly MemoryPartKey[],
+): ReturnType<typeof submitOffer> => {
+  const missing = keys
+    .map((key) => table.get(key))
+    .filter((part) => part !== undefined && part.res.state !== 'loaded');
+  const needMb = missing.reduce((total, part) => total + (part?.sizeMb ?? 0), 0);
+  return submitOffer(needMb, table.snapshot());
+};
 
 // The load verdict of a part per place (`part.fit` of the status): the room rule asked ahead of a press, so a control that cannot
 // load says so before it is pressed. The same rule judges the load itself (`load-plan.ts`); the status only reads it.

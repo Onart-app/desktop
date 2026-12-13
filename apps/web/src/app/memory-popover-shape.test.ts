@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { w } from '../shared/i18n/index.ts';
 import { fakeMemoryPart, STUB_PART } from '../testing/fake-memory.ts';
 import { makeQueueScene } from '../testing/queue-scene.ts';
-import { need } from './gallery-harness.ts';
+import { until } from '../testing/until.ts';
+import { click, need } from './gallery-harness.ts';
 import { installMemoryHooks, openScene, openWindow } from './memory-harness.ts';
 
 import type { MemoryPart } from '@onart/contracts';
@@ -95,7 +96,7 @@ describe('the memory window keeps one shape', () => {
     expect(block(`part-${VAE}`).querySelector('[data-testid="place"]')).not.toBeNull();
   });
 
-  it('names the programs holding the VRAM and the RAM in the rings’ tooltips, not in a line of the window', async () => {
+  it('says the memory in use in each ring and names the programs in the ring’s card, not in a line of the window', async () => {
     const scene = makeQueueScene();
     scene.queue.setMemory({
       parts: partsOf(),
@@ -104,7 +105,7 @@ describe('the memory window keeps one shape', () => {
         freeMb: 500,
         utilizationPct: 7,
         onartMb: 0,
-        foreign: [],
+        foreign: [{ pid: 41, name: 'llama-server.exe', mb: 23_000 }],
         othersMb: 24_000,
         holders: [{ who: 'others', mb: 24_000, names: ['llama-server.exe'] }],
       },
@@ -121,17 +122,55 @@ describe('the memory window keeps one shape', () => {
           { who: 'others', mb: 61_338, names: ['chrome.exe', 'Code.exe'] },
         ],
         processes: [],
+        others: [
+          { pid: 51, name: 'chrome.exe', mb: 900 },
+          { pid: 52, name: 'chrome.exe', mb: 800 },
+          { pid: 53, name: 'Code.exe', mb: 700 },
+        ],
       },
     });
     const { root } = await openScene(scene);
     await openWindow(root);
-    expect(need(document.body, '[data-testid="ring-vram"]').getAttribute('aria-label')).toContain(
-      w().web.entities.memory.holders.othersNamed('23,4GB', 'llama-server.exe'),
+    const cards = (): string[] =>
+      [...document.body.querySelectorAll('[data-hover-card]')].map((card) => card.textContent);
+    const card = w().web.entities.memory.card;
+    expect(need(document.body, '[data-testid="ring-vram"]').getAttribute('aria-label')).toBe(
+      card.inUse('VRAM', 97),
     );
-    const ram = need(document.body, '[data-testid="ring-ram"]').getAttribute('aria-label');
-    expect(ram).toContain('Onart — 3,1GB');
-    const holders = w().web.entities.memory.holders;
-    expect(ram).toContain(holders.ofThemModels('2,4GB'));
-    expect(ram).toContain(holders.othersNamed('59,9GB', holders.andMore('chrome.exe', 1)));
+    expect(need(document.body, '[data-testid="ring-ram"]').getAttribute('aria-label')).toBe(
+      card.inUse('RAM', 98),
+    );
+    expect(cards()).toEqual([]);
+    click(need(document.body, '[data-testid="ring-vram"]'));
+    await until(() => {
+      expect(cards().join()).toContain('llama-server.exe');
+    });
+    click(need(document.body, '[data-testid="ring-ram"]'));
+    await until(() => {
+      expect(cards().join()).toContain(`chrome.exe${card.times(2)}`);
+    });
+  });
+
+  it('closes a ring’s card on Esc before the window, and a press on the card leaves the window open', async () => {
+    const scene = makeQueueScene();
+    scene.queue.setMemory({ parts: partsOf() });
+    const { root } = await openScene(scene);
+    await openWindow(root);
+    const cardNow = (): Element | null => document.body.querySelector('[data-hover-card]');
+    const windowNow = (): Element | null =>
+      document.body.querySelector('[data-testid="memory-popover"]');
+    click(need(document.body, '[data-testid="ring-ram"]'));
+    await until(() => {
+      expect(cardNow()).not.toBeNull();
+    });
+    // a press on the card is the card's: the window stays
+    cardNow()?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(windowNow()).not.toBeNull();
+    const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    need(document.body, '[data-testid="memory-popover"]').dispatchEvent(key);
+    await until(() => {
+      expect(cardNow()).toBeNull();
+    });
+    expect(windowNow()).not.toBeNull();
   });
 });

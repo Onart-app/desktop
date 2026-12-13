@@ -1,4 +1,5 @@
 import { count } from '../../../plural.ts';
+import { cUpdateModal } from './c-update-modal.ts';
 
 import type { cSettingsUpdate as ukSibling } from '../../../uk/web/widgets/c-settings-update.ts';
 import type { Words } from '../../../words.ts';
@@ -22,16 +23,16 @@ export const cSettingsUpdate = {
   installing: 'An update is already running',
   notes: (next: string) => `What is new in ${next}`,
   act: {
-    preparing: (next: string) => `The update to ${next} is starting…`,
+    preparing: (next: string) => `Starting the update to ${next}`,
     waiting: (next: string, holds: string) =>
       `The update to ${next} is waiting for this to end: ${holds}`,
     downloading: (next: string, percent: number) => `Downloading ${next}: ${String(percent)}%`,
-    verifying: (next: string) => `Checking the installer of ${next}…`,
+    verifying: (next: string) => `Checking the installer of ${next}`,
     keeping: (running: string, percent: number) =>
-      `Keeping version ${running} for the way back: ${String(percent)}%`,
-    copying: 'Copying the database and the settings…',
-    stopping: (next: string) =>
-      `Installing ${next}: the app is closing, the installer takes over, and the new version starts by itself`,
+      `Keeping version ${running} so you can go back: ${String(percent)}%`,
+    copying: cUpdateModal.act.copying,
+    stopping: (next: string) => `Installing ${next}: the app closes and opens again by itself`,
+    engine: cUpdateModal.act.engine,
     failed: (why: string) => `The update failed: ${why}. Nothing was changed`,
     updated: (to: string) => `Updated to ${to}`,
   },

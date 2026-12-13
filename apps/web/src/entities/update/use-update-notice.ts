@@ -83,7 +83,7 @@ export function useUpdateNotice() {
   /** The version the act has put on this PC, once the new process runs. */
   const updatedTo = computed(() => {
     const act = status.data.value?.act;
-    return act?.state === 'updated' ? act.to : null;
+    return act?.state === 'updated' || act?.state === 'engine' ? act.to : null;
   });
 
   const mode = computed<NoticeMode | null>(() => {

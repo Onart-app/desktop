@@ -60,12 +60,41 @@ const variantPart = (variant: string | undefined): { variant?: string } =>
 const labelPart = (label: string | undefined): { modelName?: string } =>
   label === undefined ? {} : { modelName: label };
 
-/** The queued or downloading files among `refs` (a ref's `variant` is exact), in the order of `refs`. */
+/**
+ * The queue entry that brings the file `name` of `folder`: the file's own, else another model's entry for the same place (two models
+ * that name one file, a text encoder or a VAE, are brought by whichever asked first; a second fetch would find the file there and fail).
+ */
+const queuedAt = (
+  queue: ModelQueue,
+  own: string,
+  place: { readonly folder: string; readonly name: string },
+): QueueEntry<ModelMeta> | undefined => {
+  const same = (meta: ModelMeta): boolean =>
+    meta.folder.toLowerCase() === place.folder.toLowerCase() &&
+    meta.name.toLowerCase() === place.name.toLowerCase();
+  return queue.get(own) ?? queue.entries().find((entry) => same(entry.meta));
+};
+
+/** The queued or downloading files among `wanted` (a ref's `variant` is exact; a file another model's entry brings counts), in the order of `wanted`. */
 export const queuedOf = (
   queue: ModelQueue,
-  refs: readonly { target: string; role: string; variant?: string }[],
+  wanted: readonly {
+    target: { id: string };
+    spec: { role: string; variant?: { id: string } | undefined; folder: string; name: string };
+  }[],
 ): ModelFileQueued[] =>
-  refs.flatMap(({ target, role, variant }) => queuedRow(queue.get(keyOf(target, role, variant))));
+  wanted.flatMap(({ target, spec }) =>
+    queuedAt(queue, keyOf(target.id, spec.role, spec.variant?.id), spec) === undefined
+      ? []
+      : [
+          {
+            target: target.id,
+            role: spec.role,
+            ...(spec.variant && { variant: spec.variant.id }),
+            name: spec.name,
+          },
+        ],
+  );
 
 /** The queue entry as a `ModelFileQueued` row, or nothing for a file that is not in the queue. */
 export const queuedRow = (entry: QueueEntry<ModelMeta> | undefined): ModelFileQueued[] =>
@@ -102,8 +131,12 @@ export const activeModelFiles = (
   }));
 
 /** How far a file's download is, when it is queued or running. */
-const progressOf = (queue: ModelQueue, target: string, role: string, variant?: string) => {
-  const entry = queue.get(keyOf(target, role, variant));
+const progressOf = (
+  queue: ModelQueue,
+  { target, role, variant }: { target: string; role: string; variant?: string },
+  place: { readonly folder: string; readonly name: string },
+) => {
+  const entry = queuedAt(queue, keyOf(target, role, variant), place);
   return entry === undefined
     ? undefined
     : {
@@ -332,7 +365,11 @@ export const makeFilesView =
         complete: target.complete,
         ...(manifest?.catalog?.roles !== undefined && { roles: manifest.catalog.roles }),
         files: target.files.map(({ role, variant, name, folder, bytes, status }) => {
-          const download = progressOf(queue, target.id, role, variant?.id);
+          const download = progressOf(
+            queue,
+            { target: target.id, role, ...(variant && { variant: variant.id }) },
+            { folder, name },
+          );
           const fit =
             manifest === undefined || variant === undefined
               ? undefined

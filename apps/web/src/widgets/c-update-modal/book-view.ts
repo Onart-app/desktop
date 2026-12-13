@@ -44,8 +44,14 @@ export const bookView = (
   const facts = [words.cSettingsUpdate.version(release.version), ...published];
   const line = actLine(view, status.running, queued);
 
-  if (act.state === 'updated') {
-    return { title: words.cSettingsUpdate.act.updated(act.to), facts, foot: { kind: 'done' } };
+  if (act.state === 'updated' || act.state === 'engine') {
+    // the new version runs; while its engine is built the foot says the step, then «Готово»
+    const updatedTitle = words.cSettingsUpdate.act.updated(act.to);
+    return {
+      title: updatedTitle,
+      facts,
+      foot: line === null ? { kind: 'done' } : { kind: 'act', line, cancel: false },
+    };
   }
   const title = words.cUpdateModal.title;
   if (act.state === 'failed') {

@@ -115,6 +115,7 @@ describe('settings.set paths: kept keys, concurrency', () => {
 
     await client.settings.set({ paths: { gallery: folders.gallery } });
     expect(configFile()).toEqual({
+      version: 1,
       ports: { engine: 9355 },
       queue: { idleFreeMinutes: 7, idleStopMinutes: 20 },
       modelDirs: [join(base, 'extra')],
@@ -144,6 +145,7 @@ describe('settings.set paths: kept keys, concurrency', () => {
 
     expect(results).toHaveLength(8);
     expect(configFile()).toEqual({
+      version: 1,
       queue: { idleFreeMinutes: 3, idleStopMinutes: 9 },
       allowedHosts: ['pc.ts.net'],
       llm: {

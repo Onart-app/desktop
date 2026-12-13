@@ -64,7 +64,7 @@ describe('startFailureOf', () => {
 
   it('reads anything else as no answer, or as a failure when the studio did answer', () => {
     const silent = { kind: 'unreachable', text: 'Бекенд не відповідає' };
-    const answered = { kind: 'unreachable', text: 'Не вдалося' };
+    const answered = { kind: 'unreachable', text: 'Не вдалося виконати' };
     expect(startFailureOf(new Error('network'))).toEqual(silent);
     expect(startFailureOf(null)).toEqual(silent);
     expect(startFailureOf(refusal([], 'INVALID_INPUT'))).toEqual(answered);

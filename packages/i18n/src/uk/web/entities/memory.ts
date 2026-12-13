@@ -65,13 +65,13 @@ export const memory = {
   noRam: 'Бракує RAM',
   /** What an act says when the studio did not take it, and the small refusals. */
   acts: {
-    busy: 'Модель зайнята',
+    busy: 'Модель зайнята: дочекайся кінця роботи',
     nothingToCancel: 'Нема що зупиняти',
-    lost: 'Бекенд не відповів: спробуйте ще',
+    lost: 'Бекенд не відповів: спробуй ще раз',
     auto: 'Автоматично',
     manual: 'Вручну',
     notSaved: workspace.look.notSaved,
-    cancelFailed: 'Не вдалося скасувати',
+    cancelFailed: 'Не вдалося скасувати: спробуй ще раз',
     /** A flip of a group's auto-load switch: «Генерація зображень: автозавантаження» (`title` is the group). */
     autoLoad: (title: string, on: boolean): string =>
       `${title}: ${on ? 'автозавантаження' : 'без автозавантаження'}`,
@@ -86,22 +86,30 @@ export const memory = {
   },
   /** Why a load cannot run. */
   fit: {
-    noRoom: 'Недостатньо памʼяті: спершу звільніть памʼять',
+    noRoom: 'Недостатньо памʼяті: спершу звільни памʼять',
     vram: 'Не вміщається у VRAM',
     ram: 'Не вміщається у RAM',
-    freeRam: 'Звільніть RAM: вивантажте щось інше',
+    freeRam: 'Звільни RAM: вивантаж щось інше',
   },
-  /** Who holds the memory (a ring's tooltip, a refused load's tip); sizes arrive written. */
+  /** The card a memory ring opens: who takes the memory, as the bar's legend and a table of programs. */
+  card: {
+    /** The ring's accessible name: how much of that memory is in use. */
+    inUse: (label: string, percent: number): string => `${label}: зайнято ${String(percent)} %`,
+    /** The bar's middle part: every program but Onart. */
+    othersPart: 'Інші програми',
+    /** A RAM row: used memory that no program holds in its own set (system pools, cache, drivers, mapped files). */
+    noProgram: 'Поза програмами',
+    /** How many processes of one program a row sums: «×24». */
+    times: (count: number): string => `×${String(count)}`,
+    /** The card's foot: how many processes take this memory (the Shift keycap beside it lists them all). */
+    allProcesses: (count: number): string => `Усі процеси: ${String(count)}`,
+    /** The phone's foot while every process shows: a tap folds the table back to the biggest. */
+    biggest: 'Найбільші',
+    /** A process's id after its name in the table of every process. */
+    pid: (pid: number): string => `PID ${String(pid)}`,
+  },
+  /** Who holds the memory (a refused load's tip); sizes arrive written. */
   holders: {
-    ours: (size: string): string => `Onart — ${size}`,
-    /** The helper, said inside Onart's figure. */
-    ofThemLlm: (size: string): string => `з них асистент — ${size}`,
-    /** The models, said inside Onart's RAM figure. */
-    ofThemModels: (size: string): string => `з них моделі — ${size}`,
-    /** What the RAM holds outside every program's own memory, said inside the others' figure. */
-    ofThemNoProgram: (size: string): string => `з них поза програмами — ${size}`,
-    others: (size: string): string => `Інші програми — ${size}`,
-    othersNamed: (size: string, named: string): string => `Інші програми — ${size}: ${named}`,
     /** A refused load's tip: who holds the VRAM. */
     holds: (who: string): string => `Тримає ${who}`,
     holdsLlm: (size: string): string => `Тримає асистент ≈ ${size}`,
@@ -152,7 +160,7 @@ export const memory = {
   /** The pill's words and the hints of the buttons that load. */
   view: {
     loadFailed: 'Не завантажилось',
-    loading: 'Завантаження…',
+    loading: 'Завантажую…',
     partial: 'Частково',
     notLoaded: 'Не завантажено',
     processing: 'Обробка',
@@ -174,7 +182,7 @@ export const memory = {
     window: 'Памʼять',
     failedBecause: (cause: string): string => `Не завантажилось: ${cause}`,
     // Toast of a frame that waits for VRAM no wait will free: other programs or the model itself hold it; the way out follows.
-    frameNoFit: `Кадр не вміщається у VRAM: закрийте інші програми на відеокарті або поставте моделі місце «${workspace.look.icons.cpu}»`,
+    frameNoFit: `Кадр не вміщається у VRAM: закрий інші програми на відеокарті або постав моделі місце «${workspace.look.icons.cpu}»`,
   },
   /** The place buttons of a row and the chips. */
   place: {

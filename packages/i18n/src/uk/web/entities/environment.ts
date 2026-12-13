@@ -88,12 +88,12 @@ export const environment = {
   },
   /** What the person does about it, by way. */
   ways: {
-    freeSpace: 'Звільніть місце на диску й повторіть',
+    freeSpace: 'Звільни місце на диску й повтори',
     // Suggested fix action of a failed install; the plain «choose folder» button sits beside it.
-    otherFolder: 'Оберіть іншу теку',
-    installTool: 'Встановіть потрібний інструмент і повторіть',
-    installRuntime: 'Встановіть Microsoft Visual C++ Redistributable і повторіть',
-    reinstallApp: (product: string): string => `Перевстановіть ${product}`,
+    otherFolder: 'Обери іншу теку',
+    installTool: 'Встанови потрібний інструмент і повтори',
+    installRuntime: 'Встанови Microsoft Visual C++ Redistributable і повтори',
+    reinstallApp: (product: string): string => `Перевстанови ${product}`,
   },
   /** What the hardware banner says about this PC. */
   hardware: {
@@ -113,7 +113,7 @@ export const environment = {
     onProcessor: 'на процесорі',
     unverified: (vendor: string, product: string): string =>
       `Відеокарти ${vendor} ще не перевірені з ${product}`,
-    oldDriver: 'Драйвер NVIDIA застарів: оновіть його до версії 580 або новішої',
+    oldDriver: 'Драйвер NVIDIA застарів: онови його до версії 580 або новішої',
     needsWindows11: 'Для відеокарт AMD потрібна Windows 11',
   },
   /** Why an install or sync did not start, as short facts. */
@@ -128,7 +128,7 @@ export const environment = {
     folderAt: (path: string, why: string, at: string): string => `Тека рушія ${path}: ${why} ${at}`,
     /** The engine's folder is too long for the paths the install writes in it: the most characters the folder may have. */
     long: (path: string, max: number): string =>
-      `Шлях до теки рушія ${path} задовгий для Windows: до ${String(max)} символів. Оберіть коротший.`,
+      `Шлях до теки рушія ${path} задовгий для Windows: до ${String(max)} символів: обери коротший`,
     resources: (product: string): string => `Бракує файлів ${product}`,
     failed: frame.job.failed,
   },

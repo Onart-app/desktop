@@ -173,6 +173,23 @@ describe('makeProcessMemory', () => {
     expect(world.readers).toHaveLength(1);
   });
 
+  it('serves every poll of a window from the one long-lived reader: no second start, one ask a poll, the card’s counter in each answer', async () => {
+    const world = makeWorld();
+    await world.ask();
+    await world.answer();
+
+    for (let poll = 0; poll < 6; poll += 1) {
+      world.advance(SAMPLE_MAX_AGE_MS);
+      await world.ask();
+      world.reader().reply(LINE);
+      await settle();
+    }
+
+    expect(world.readers).toHaveLength(1);
+    expect(world.reader().asks).toBe(7);
+    expect((await world.ask())?.samples[0]?.vramMb).toBe(2);
+  });
+
   it('ends the reader after 60 s with no ask but keeps the sample; the next ask serves it and starts a new reader', async () => {
     const world = makeWorld();
     await world.ask();

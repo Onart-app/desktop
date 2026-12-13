@@ -8,6 +8,7 @@ import { LLAMA_PRESETS } from './llama-presets.ts';
 import { LOOKS_PRESETS } from './looks-presets.ts';
 import { MEMORY_PRESETS } from './memory-scene.ts';
 import { NETWORK_PRESETS } from './network-presets.ts';
+import { STORY_PRESETS } from './story-presets.ts';
 import { UPDATE_PRESETS } from './update-presets.ts';
 
 /** The presets each scene keeps in a file of its own, gathered in the order the world's preset list shows them. */
@@ -23,4 +24,5 @@ export const PRESET_GROUPS = {
   ...UPDATE_PRESETS,
   ...MEMORY_PRESETS,
   ...NETWORK_PRESETS,
+  ...STORY_PRESETS,
 };

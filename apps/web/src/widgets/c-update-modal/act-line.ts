@@ -40,6 +40,8 @@ export const actLine = (view: UpdateView, running: string, queued: number): ActL
       return plain(words.copying);
     case 'stopping':
       return plain(words.stopping);
+    case 'engine':
+      return plain(words.engine(act.index, act.total));
     default:
       return null;
   }

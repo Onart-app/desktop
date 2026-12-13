@@ -87,13 +87,16 @@ describe('the title of a download in models.downloads', () => {
   it('says the queue’s figure of a LoRA repo’s run on its list row, the one «Завантаження» says', async () => {
     const h = await startHub();
     await filledList(h);
-    h.hf.hold.add(`${BIG.repo}/${BIG.path}`);
+    // the body stops after its first half, so the figure holds still between the two reads
+    h.hf.holdStill.add(`${BIG.repo}/${BIG.path}`);
 
     await h.client.loras.download({ model: QWEN, ...BIG });
-    await waitFor(
-      async () => (await h.client.models.downloads()).downloads[0]?.state === 'downloading',
-      'the first bytes',
-    );
+    await waitFor(async () => {
+      const [first] = (await h.client.models.downloads()).downloads;
+      return (
+        first !== undefined && first.total > 0 && first.received === Math.floor(first.total / 2)
+      );
+    }, 'the first half of the file');
 
     const [file] = (await h.client.models.downloads()).downloads;
     const row = (await h.client.loras.hubList({ model: QWEN, limit: 100 })).items.find(
@@ -141,15 +144,22 @@ describe('the title of a download in models.downloads', () => {
   it('says the queue’s figure of the whole run on the repo’s row, a file of it that landed counted, the same as the list of downloads', async () => {
     const h = await startLlm({ qwen: false });
     await h.client.llm.hubList({});
-    h.hf.hold.add(`${QWEN_REPO}/mmproj-F16.gguf`);
+    // the projector's body stops after its first half, so the figure holds still between the two reads
+    h.hf.holdStill.add(`${QWEN_REPO}/mmproj-F16.gguf`);
 
     await h.client.llm.download({ repo: QWEN_REPO, path: GGUF });
     await h.client.llm.download({ repo: QWEN_REPO, path: 'mmproj-F16.gguf' });
-    // the quant landed (its bytes are in the figure) and the projector is held open: only it is on the chain now
+    // the quant landed (its bytes are in the figure) and the projector has its half: only it is on the chain now
     await waitFor(async () => {
       const rows = (await h.client.models.downloads()).downloads;
-      return rows.length === 1 && rows[0]?.state === 'downloading';
-    }, 'the quant landed and the projector running');
+      const [only] = rows;
+      return (
+        rows.length === 1 &&
+        only?.state === 'downloading' &&
+        only.total > 0 &&
+        only.received === Math.floor(only.total / 2)
+      );
+    }, 'the quant landed and the projector has its first half');
 
     const [file] = (await h.client.models.downloads()).downloads;
     const row = (await h.client.llm.hubList({})).items.find((one) => one.repo === QWEN_REPO);

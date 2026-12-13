@@ -1,0 +1,3 @@
+13104, C:\Windows\explorer.exe, [N/A]
+11572, C:\Program Files\Adobe\Adobe Photoshop 2026\Photoshop.exe, [N/A]
+5648, C:\Users\user\AppData\Local\Figma\Figma.exe, [N/A]

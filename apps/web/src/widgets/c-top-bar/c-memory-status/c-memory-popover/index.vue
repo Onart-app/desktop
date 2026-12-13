@@ -13,9 +13,7 @@ import {
   idleNoteOf,
   languagePanelOf,
   measuresOf,
-  memoryShare,
   namesOf,
-  ringLinesOf,
   rowOf,
   tipOf,
   unitsOf,
@@ -42,17 +40,17 @@ import { memoryPopoverKey } from '../memory-keys.ts';
 
 import type { MemoryButton, PartRow, PlaceButton } from '../../../../entities/memory/index.ts';
 import type { GroupItem } from '../c-memory-group/index.vue';
-import type { LoadType, RoomHolder } from '@onart/contracts';
+import type { LoadType } from '@onart/contracts';
 
 /**
  * `<c-memory-popover v-model:open :anchor />` — the memory window:
  * over `c-popover` (a bottom sheet on the phone, the same content), mounted only while open. The top: the PC's halves RAM | VRAM
- * (`c-memory-load`: the icon and RAM / VRAM of total at the left; at the right a ring of shares, Onart's models against the other programs,
- * with the load inside (the processor's, the card's); a stroked warning triangle after the VRAM total (the card's read is the one that goes stale), its tooltip «дані застаріли | 14:03», when
+ * (`c-memory-load`: at the left the icon with its load (the processor's, the card's) and RAM / VRAM of total; at the right a ring of shares, Onart's part against the other programs,
+ * with the memory in use inside, which opens its card of who takes the memory; a stroked warning triangle after the VRAM load (the card's read is the one that goes stale), its tooltip «дані застаріли | 14:03», when
  * the probe is old). Then, under a hairline, the group «Рушії» (`c-memory-engines`: the groups' head with no switch, over two rows of the engine's block, `c-memory-engine`): «Дифузія» with «ComfyUI 0.40.0» on its second line and one play / stop button on the controls' fill with a larger white glyph, none off the PC (the alert after an
  * exit with frames waiting, the backend's loss and the frames' count are that row's own line and tooltip; the way out of that exit is the foot's third button), and «Мова» with «llama.cpp b12327» and no button; each row's version wears its update or latest mark and each has the gear that opens «Локальний рушій» (its group «Автоматично завантажувати» is in it); under a hairline the three groups of the types, «Моделі зображень», «Асистент», «Додаткові моделі» (`c-memory-group`
  * with its rows `c-memory-part`; each head carries its type's «Авто» / «Вручну» chip, a button on the PC). Every block is one shape (`c-memory-block`) and the sections are the same in every state, so the
- * window changes its size only when the set of parts does, never with a fact: the other programs' names and who holds the VRAM are the rings' tooltips. The parts of one model and role are one row (`unitsOf`). Each row has two buttons: the place menu (`c-memory-place`) and the memory act («У памʼять», «З памʼяті», × while the load runs); a part on the CPU has one place, shown refused. The list scrolls; the foot
+ * window changes its size only when the set of parts does, never with a fact: the other programs' names and who holds the memory are the rings' cards. The parts of one model and role are one row (`unitsOf`). Each row has two buttons: the place menu (`c-memory-place`) and the memory act («У памʼять», «З памʼяті», × while the load runs); a part on the CPU has one place, shown refused. The list scrolls; the foot
  * (`c-memory-foot`: «Усе з памʼяті», drawn only while something is in memory and disabled with its reason when it cannot work) is pinned under it. Every act goes through
  * `entities/memory` (`useMemoryActions`); the window only asks. The window takes the focus and reads its own keys
  * (`memoryPopoverKey`): [G] closes, [Shift]+[L] unloads all, the arrows, [Home] and [End] walk the heads and rows, [Enter] presses
@@ -168,49 +166,6 @@ function engineAct(): void {
   }
 }
 
-/**
- * A ring's shares and its tooltip: what Onart holds (the studio's own processes in RAM, its parts in VRAM; `modelsMb`, the models' share of the RAM figure, is told inside)
- * and what the other programs hold, by the holders the status names. The shares are the entity's (`memoryShare`); the others' figure in the tooltip is
- * the status's own (`othersMb`) where it reports one, else the share's.
- */
-function ringOf(
-  memory: { totalMb: number; freeMb: number },
-  onartMb: number,
-  holders?: readonly RoomHolder[],
-  inside?: { modelsMb?: number; noProgramMb?: number },
-  othersMb?: number,
-) {
-  const share = memoryShare(memory, onartMb);
-  if (share === null) {
-    return undefined;
-  }
-  return {
-    ours: share.oursPercent / 100,
-    others: share.othersPercent / 100,
-    lines: ringLinesOf(share.oursMb, othersMb ?? share.othersMb, holders, inside),
-  };
-}
-/**
- * RAM's ring: what the studio's own processes hold (`ram.onartMb`) against the rest of the used memory, the programs named by `ram.holders`; the
- * models' share is told inside Onart's figure while the figure comes from the process table.
- */
-const ramRing = computed(() => {
-  const ram = current.value?.ram;
-  if (ram === null || ram === undefined) {
-    return undefined;
-  }
-  return ringOf(ram, ram.onartMb, ram.holders, {
-    modelsMb: ram.oursFrom === 'processes' ? ram.modelsMb : 0,
-    noProgramMb: ram.unclaimedMb,
-  });
-});
-/** VRAM's ring: `gpu.onartMb` against `gpu.othersMb`, the holders named in its tooltip. */
-const vramRing = computed(() => {
-  const gpu = current.value?.gpu;
-  return gpu === null || gpu === undefined
-    ? undefined
-    : ringOf(gpu, gpu.onartMb, gpu.holders, undefined, gpu.othersMb);
-});
 /** «дані застаріли | 14:03»: the stale mark's tooltip in the VRAM half: the time of the last fresh reading, whose figures the halves keep (the status's own `at` is now). */
 const staleLine = computed(() =>
   stale.value && current.value !== undefined
@@ -351,7 +306,7 @@ function onKeydown(event: KeyboardEvent): void {
               data-testid="half-cpu"
               :load="current?.cpuLoadPct"
               :memory="current?.ram"
-              :ring="ramRing"
+              :status="current"
             />
             <c-memory-load
               class="c-memory-popover__half c-memory-popover__half_end"
@@ -360,7 +315,7 @@ function onKeydown(event: KeyboardEvent): void {
               data-testid="half-gpu"
               :load="current?.gpu?.utilizationPct"
               :memory="current?.gpu"
-              :ring="vramRing"
+              :status="current"
               :stale="staleLine"
             />
           </div>

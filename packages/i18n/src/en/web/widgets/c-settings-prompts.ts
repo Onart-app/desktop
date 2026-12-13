@@ -51,7 +51,7 @@ export const cSettingsPrompts = {
   reset: 'Reset to default',
   added: 'The studio adds only the technical part itself: the model, LoRA and the reply format.',
   resetDone: 'Text reset',
-  notSaved: 'Not saved',
+  notSaved: 'Not saved: try again',
   textChanged: (mode: string): string => `Text “${mode}” changed`,
   routeSwitched: (kind: string, on: boolean): string =>
     `Prompts “${kind}”: the assistant writes the prompt: ${on ? 'on' : 'off'}`,

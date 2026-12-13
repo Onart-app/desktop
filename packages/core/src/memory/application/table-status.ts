@@ -7,6 +7,8 @@ import { rowsOf } from './table-members.ts';
 import { ALERT_MS, MINUTE_MS, mibOf } from './table-types.ts';
 import { untrackedPartsOf } from './untracked-parts.ts';
 
+import { MEMORY_PROCESS_LIST_MAX } from '@onart/contracts';
+
 import type { IdleMinutes } from '../domain/idle.ts';
 import type { RoomPart, RoomSnapshot } from '../domain/room.ts';
 import type { FitContext } from './part-fit.ts';
@@ -19,6 +21,7 @@ import type {
   MemoryPlacement,
   MemoryStatus,
   ModelMemory,
+  RamProcess,
 } from '@onart/contracts';
 import type { TableContext, Tracked } from './table-types.ts';
 
@@ -70,14 +73,62 @@ export const engineMbOf = (ctx: TableContext): number => {
   return Math.max(ctx.reserveMb, heldMb);
 };
 
-/** The programs on the GPU that are not the studio's own: the reading's, less every process of our tree, the biggest first when the OS gave sizes. */
+/** The programs the OS counter gives a figure above 0 that the GPU's own list does not name; none while the counter is unread. */
+const counterOnlyOf = (
+  ctx: TableContext,
+  listed: readonly { readonly pid: number }[],
+): { pid: number; name: string }[] => {
+  const table = ctx.current?.processes ?? null;
+  if (ownVramOf(table) === null) {
+    return [];
+  }
+  const named = new Set(listed.map((app) => app.pid));
+  return (table?.samples ?? [])
+    .filter((sample) => !named.has(sample.pid) && Math.round(sample.vramMb ?? 0) > 0)
+    .map((sample) => ({ pid: sample.pid, name: sample.name }));
+};
+
+/**
+ * The programs on the GPU that are not the studio's own: the reading's, less every process of our tree, each with its VRAM
+ * (the OS's counter when it counted the process, else the figure nvidia-smi printed, else none), the biggest first, at most
+ * {@link MEMORY_PROCESS_LIST_MAX}. A program the counter sees with a figure that nvidia-smi does not list (the desktop's
+ * window manager is one) joins with its counter figure and its image name.
+ */
 const foreignOf = (ctx: TableContext): NonNullable<Reading['gpu']>['foreign'] => {
   const own = ownPidsOf(ctx.current?.processes ?? null);
   const sizes = ownVramOf(ctx.current?.processes ?? null)?.byPid;
-  const sizeOf = (pid: number): number => sizes?.get(pid) ?? 0;
-  return (ctx.current?.gpu?.foreign ?? [])
+  const withSize = (app: { pid: number; name: string; mb?: number }) => {
+    const counted = sizes?.get(app.pid);
+    const mb =
+      counted !== undefined && (counted > 0 || app.mb === undefined) ? Math.round(counted) : app.mb;
+    return mb === undefined
+      ? { pid: app.pid, name: app.name }
+      : { pid: app.pid, name: app.name, mb };
+  };
+  const listed = ctx.current?.gpu?.foreign ?? [];
+  return [...listed, ...counterOnlyOf(ctx, listed)]
     .filter((process) => !own.has(process.pid))
-    .sort((a, b) => sizeOf(b.pid) - sizeOf(a.pid));
+    .map(withSize)
+    .sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1))
+    .slice(0, MEMORY_PROCESS_LIST_MAX);
+};
+
+/**
+ * The other programs' private sets from the process table, biggest first, at most {@link MEMORY_PROCESS_LIST_MAX}; a process
+ * that holds under a megabyte is no row. Empty without a table or when none of our roots is found in it (then «ours» is not told).
+ */
+const othersOf = (ctx: TableContext): RamProcess[] => {
+  const table = ctx.current?.processes ?? null;
+  const own = ownPidsOf(table);
+  if (table === null || own.size === 0) {
+    return [];
+  }
+  return table.samples
+    .filter((sample) => !own.has(sample.pid))
+    .map((sample) => ({ pid: sample.pid, name: sample.name, mb: Math.round(sample.privateMb) }))
+    .filter((row) => row.mb > 0)
+    .sort((a, b) => b.mb - a.mb)
+    .slice(0, MEMORY_PROCESS_LIST_MAX);
 };
 
 /** The load a part shows while it loads: the engine's own word on it when it tells this part's, else the engine's start. */
@@ -251,7 +302,7 @@ const gpuOf = (ctx: TableContext): ModelMemory['gpu'] => {
  */
 const ramOf = (ctx: TableContext, all: readonly Tracked[]): ModelMemory['ram'] => {
   const ram = ctx.current?.ram ?? null;
-  return ram === null ? null : { ...ram, ...ramShareIn(ctx, ram, all) };
+  return ram === null ? null : { ...ram, ...ramShareIn(ctx, ram, all), others: othersOf(ctx) };
 };
 
 /** What the studio holds in RAM and who holds the rest, from the reading and our models' share of it. */

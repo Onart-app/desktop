@@ -59,7 +59,7 @@ export const llm = {
   /** The helper cell's list and its reason lines. */
   helperCell: {
     noModels: common.noModels,
-    checking: 'Перевіряється…',
+    checking: 'Перевіряю…',
     serverListsNone: 'Сервер не віддав моделей',
     noServerConnection: 'Немає зʼєднання з сервером',
     /** The assistant's cell and its square while no assistant was ever picked and no server answers. */

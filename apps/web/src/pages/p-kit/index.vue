@@ -77,6 +77,8 @@ import {
   CSegments,
   CServerPage,
   CSettingRow,
+  CHoverCard,
+  CShareBar,
   CShareRing,
   CSlider,
   CStepper,
@@ -147,20 +149,31 @@ import type {
  * everywhere it is used. A page of the app, not a test: it draws live components.
  */
 
-/** The tile's hint card (a `c-tooltip` with `card`): the name, the row of cells, a prompt long enough to be cut at the third line. */
+/** The tile's hint card (a `c-tooltip` with `card`): the name and its date, the row of cells, the steps, a prompt long enough to be cut at the third line. */
 const KIT_TIP: FrameCard = {
   text: 'a fox in snow',
   head: ['frame-0001.png'],
+  date: '14:20',
   cells: [
     { icon: 'model-diffusion', value: 'Qwen-Image 2.1' },
     { icon: 'ratio-2-3', value: '2:3' },
     { icon: 'steps', value: '25' },
+  ],
+  chain: [
+    { icon: 'cutout', value: 'Без фону' },
+    { icon: 'upscale', value: '1024×1536 → 2048×3072', working: true },
   ],
   prompt:
     'a red fox in deep snow at dusk, soft rim light, shallow depth of field, falling flakes, a pine forest behind it, muted blue shadows, a quiet winter evening, photographic grain, wide lens, a long and careful description that goes past three lines',
   whole: false,
 };
 const tipTarget = ref<HTMLElement | null>(null);
+const cardTarget = ref<HTMLElement | null>(null);
+const kitShares = [
+  { kind: 'onart', share: 0.2, word: 'Onart', size: '4,9GB' },
+  { kind: 'other', share: 0.3, word: 'Інші програми', size: '7,3GB' },
+  { kind: 'free', share: 0.5, word: 'Вільно', size: '12,3GB' },
+];
 const PENDING_BASE: PendingEntry = {
   kind: 'pending',
   key: 'kit',
@@ -1605,6 +1618,22 @@ onBeforeUnmount(() => {
           >42%</c-share-ring
         >
       </div>
+      <div class="p-kit__demo">
+        <p class="p-kit__note">
+          смуга часток: Onart, інші програми, вільне; легенда під нею, зі своїм першим словом
+        </p>
+        <c-share-bar :parts="kitShares" lead="E:" />
+      </div>
+      <div class="p-kit__row p-kit__demo">
+        <p class="p-kit__note">
+          картка при наведенні: на паузі курсора; лишається на цілі й на собі; клік закріплює; Esc
+          закриває
+        </p>
+        <span ref="cardTarget" class="p-kit__card-target" tabindex="0">Наведи або клікни</span>
+        <c-hover-card :target="cardTarget" label="Картка">
+          <p class="p-kit__card-body">Вміст картки: свій розклад до країв</p>
+        </c-hover-card>
+      </div>
       <div class="p-kit__dividers p-kit__demo">
         <p class="p-kit__note">між зонами: від краю до краю панелі</p>
         <c-divider class="p-kit__zone" variant="zone" />
@@ -2536,6 +2565,17 @@ onBeforeUnmount(() => {
 
 .p-kit__note
   +text(hint)
+
+// the hover card's demo target: a quiet word the pointer rests on
+.p-kit__card-target
+  +text(label, 2)
+  +squircle(sm)
+  &:focus-visible
+    +focus-ring(true)
+
+.p-kit__card-body
+  margin: 0
+  padding: space(2) space(3)
 
 .p-kit__section
   padding: space(4) 0

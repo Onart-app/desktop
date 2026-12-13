@@ -12,7 +12,7 @@ export const httpsCheckPage = {
   waiting: project.loading,
   measuring: 'вимірюю…',
   recorded: 'записано',
-  needPassword: 'потрібен пароль: спершу відкрийте /app/ і введіть його',
+  needPassword: 'потрібен пароль: спершу відкрий /app/ і введи його',
   failed: 'помилка',
   silent: 'Бекенд не відповів',
 };

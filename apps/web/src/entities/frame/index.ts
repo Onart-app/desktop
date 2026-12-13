@@ -65,6 +65,7 @@ export type { JobWordContext } from './job-labels.ts';
 export { inQueueOrder, pendingEntries, placed, requestTotal, workOf } from './pending-entries.ts';
 export type { PendingEntry } from './pending-entries.ts';
 export { PROCEDURE_KINDS, VERSION_WORDS, versionKindWord } from './version-words.ts';
+export { chainOf, workCell } from './chain.ts';
 export {
   splitBySize,
   UPSCALE_SCALES,
@@ -74,7 +75,17 @@ export {
 } from './upscale-size.ts';
 export { whiteFactOf } from './white-fact.ts';
 export type { WhiteFact } from './white-fact.ts';
-export { liveVersions, useCardVersions } from './versions.ts';
+export {
+  cachedCardRows,
+  isDrawingJob,
+  liveVersions,
+  loadCardRows,
+  newestLanded,
+  newestVersion,
+  useCardVersions,
+  useHoveredRows,
+  useNewestLanded,
+} from './versions.ts';
 export { isGenerateItem, isImportItem } from './feed.ts';
 export { useNoteSignal } from './note-signal.ts';
 export { useVersionSignal } from './version-signal.ts';
@@ -92,7 +103,7 @@ export {
   sizeLabel,
   stepsLabel,
 } from './frame-params.ts';
-export type { FrameCard, InfoNames } from './frame-params.ts';
+export type { FrameCard, InfoNames, TipRequest } from './frame-params.ts';
 export { longSideLabel, longSideOf } from './frame-size.ts';
 export { useHoveredFrame } from './hovered-frame.ts';
 export { markedFrame } from './marks.ts';

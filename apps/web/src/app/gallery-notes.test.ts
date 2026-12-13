@@ -66,7 +66,7 @@ describe('the agent’s notes', () => {
       ),
     ];
     thumbs[1]?.click();
-    expect(intents).toContainEqual({ kind: 'open', id: named[1]?.id });
+    expect(intents).toContainEqual({ kind: 'open', id: named[1]?.id, card: true });
   });
 });
 

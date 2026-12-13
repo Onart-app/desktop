@@ -4,7 +4,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 import {
   frameNames,
-  frameTip,
   sizeChip,
   sizeLabel,
   tilePreviewUrl,
@@ -14,10 +13,11 @@ import {
 import { useScopeAnonymous } from '../../../entities/project/index.ts';
 import { favoriteLabel } from '../../../features/frame-actions/index.ts';
 import { focusIsVisible, isFinger, shortcutKeys, useMenuAsk } from '../../../shared/lib/index.ts';
-import { CIcon, CIconButton, CTooltip } from '../../../shared/ui/index.ts';
+import { CIcon, CIconButton, CTooltip, TOUCH_HINT_MS } from '../../../shared/ui/index.ts';
 import { dropLivePicture, heldLivePicture } from '../live-handover.ts';
 import { versionsLabel } from '../sections.ts';
 import { useTileFacts } from '../tile-facts.ts';
+import { tileCard } from '../tile-card.ts';
 import { useTileHover } from '../tile-hover.ts';
 import CGalleryTileActions from '../c-gallery-tile-actions/index.vue';
 import CGalleryTileCard from '../c-gallery-tile-card/index.vue';
@@ -59,8 +59,10 @@ const t = () => w().web.widgets.cGallery;
  * «⋯» it is not drawn (the menu holds what it says). On
  * the PC, under the pointer, the chip shows the frame's size before its icons («2048» of a square picture, «1024×1536» of any other) where the
  * row has room for it beside the actions chip as it stands; a touch screen shows none. The picture carries a hint (`c-tooltip` card on a layer
- * under the chips; `c-gallery-tile-card`): the file name, one row of the model, the ratio the request set and the steps (icons, no labels) and the prompt in up to three
- * lines cut with «…»; Shift held shows all of it (`frameTip`; the frame comes from `useTileFacts`, fetched only for the tile under the pointer).
+ * under the chips; `c-gallery-tile-card`): the file name and the date the picture was made, one row of the model, the ratio the request set and the steps (icons, no labels),
+ * one row of what was done to the frame since (the steps, the one in work last) and the prompt in up to three
+ * lines cut with «…»; Shift held shows all of it (`tileCard`; the frame and its card's rows come from `useTileFacts`, fetched only for the tile under the pointer).
+ * A finger's long press that selects the tile shows the same card over it (no Shift remark) until the finger has lifted and the hint's time is out.
  * The terminal mark's tooltip names the agent (`entry.agentHint`). The parent places it (absolutely: the chips anchor to it). Pointer, key and
  * drag events go up. A finger's tap goes up as `tap` and its long press as `hold` (never the browser's own menu). The hint shows for keyboard
  * focus (`:focus-visible`) as for the pointer.
@@ -146,6 +148,20 @@ watch(
 // the keyboard (not a click) put focus on the tile: its hint and its toggles show as they do under the pointer. A click on a
 // toggle leaves the focus on that button, so focus alone would keep the toggles out after the pointer has gone
 const keyed = ref(false);
+// a finger rests on the tile (a long press, which also selects it): the hint's card stands over the tile until the finger has lifted
+const held = ref(false);
+let releaseTimer = 0;
+/** The finger has lifted and the hint's time is out (or another press began): the card goes and the store lets the frame go. */
+function endHold(): void {
+  clearTimeout(releaseTimer);
+  releaseTimer = 0;
+  if (held.value) {
+    held.value = false;
+    if (!over.value && !keyed.value) {
+      emit('hover', props.entry, false);
+    }
+  }
+}
 // Shift is held while the pointer is on the tile: the hint shows the whole prompt
 const { over, whole, setOver } = useTileHover((value) => {
   emit('hover', props.entry, value || keyed.value);
@@ -319,19 +335,23 @@ const sizeUnseen = (): boolean =>
 // tile re-renders
 const tip = computed(() => {
   const frame =
-    (over.value || keyed.value) && facts.hovered.value?.id === props.entry.id
+    (over.value || keyed.value || held.value) && facts.hovered.value?.id === props.entry.id
       ? facts.hovered.value
       : undefined;
-  // the card waits for the request its ratio comes from (an imported picture has none to wait for)
+  // the card waits for the request its ratio comes from (an imported picture has none to wait for) and for the card's rows its steps come from
   const asked = facts.hoveredRequest.value;
-  if (frame === undefined || asked?.id !== frame.id) {
+  const rows = facts.hoveredRows.value;
+  if (frame === undefined || asked?.id !== frame.id || rows === undefined) {
     return null;
   }
   const model = facts.models.value.find((item) => item.id === props.entry.model);
-  return frameTip(frame, frameNames(model, frame), whole.value, {
+  return tileCard(frame, frameNames(model, frame), whole.value, {
     where: facts.projectLine(frame.projectId),
     request: { aspect: asked.request?.aspect, offered: model?.aspects },
     size: sizeUnseen() ? sizeText.value : undefined,
+    rows,
+    models: facts.models.value,
+    work: props.entry.work,
   });
 });
 const tipText = computed(() => tip.value?.text ?? sizeLabel(props.entry));
@@ -375,6 +395,8 @@ const { onContextMenu, press } = useMenuAsk(
   },
   0,
   () => {
+    held.value = true;
+    emit('hover', props.entry, true);
     emit('hold', props.entry);
   },
 );
@@ -385,15 +407,25 @@ let lastFinger = false;
 
 // a finger or pen starts the long press; a mouse may start a carry (`pointer-drag.ts` refuses the rest)
 function onPointerDown(event: PointerEvent): void {
+  endHold();
   finger = isFinger(event.pointerType);
   lastFinger = finger;
   press.start(event);
   emit('carry', props.entry, event);
 }
 
+/** The finger lifted: the card of a long press stays for the hint's time, as the hints of the other controls do. */
+function onPointerUp(): void {
+  press.end();
+  if (held.value) {
+    clearTimeout(releaseTimer);
+    releaseTimer = window.setTimeout(endHold, TOUCH_HINT_MS);
+  }
+}
+
 function onPointerCancel(): void {
   finger = false;
-  press.end();
+  onPointerUp();
 }
 
 function onClick(event: MouseEvent): void {
@@ -445,9 +477,11 @@ onBeforeUnmount(() => {
   image.value?.removeAttribute('src');
   // a removed node fires no focusout: the store must not keep this frame as the key target (`useTileHover` ends the pointer's
   // hover itself, but its report keeps `keyed`)
-  if (keyed.value) {
+  if (keyed.value || held.value) {
     emit('hover', props.entry, false);
   }
+  clearTimeout(releaseTimer);
+  held.value = false;
   keyed.value = false;
 });
 </script>
@@ -478,7 +512,7 @@ onBeforeUnmount(() => {
     @focusout="onFocusOut"
     @pointerdown="onPointerDown"
     @pointermove="press.move"
-    @pointerup="press.end"
+    @pointerup="onPointerUp"
     @pointercancel="onPointerCancel"
   >
     <img
@@ -509,14 +543,10 @@ onBeforeUnmount(() => {
     />
     <!-- the pointer's ground for the hint: under the buttons and marks, so they keep their own hints -->
     <span ref="hit" class="c-gallery-tile__hit" aria-hidden="true">
-      <c-tooltip
-        :target="hit"
-        :focus-host="root"
-        :text="tipText"
-        :card="tip !== null"
-        no-long-press
-      >
-        <template v-if="tip !== null" #default><c-gallery-tile-card :card="tip" /></template>
+      <c-tooltip :target="hit" :focus-host="root" :text="tipText" :card="tip !== null">
+        <template v-if="tip !== null" #default
+          ><c-gallery-tile-card :card="tip" :touch="touch"
+        /></template>
       </c-tooltip>
     </span>
     <c-gallery-work

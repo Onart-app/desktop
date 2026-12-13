@@ -48,7 +48,7 @@ export const cSettingsAgent = {
   waysLabel: 'Спосіб підключення',
   connectHead: {
     title: 'Підключити агента',
-    description: 'Підключіть свого агента до інструментів генерації Onart',
+    description: 'Підключи свого агента до інструментів генерації Onart',
   },
   logHead: {
     title: 'Журнал',
@@ -80,7 +80,7 @@ export const cSettingsAgent = {
   /** An error code of a call in words. */
   outcome: {
     NOT_FOUND: 'Не знайдено',
-    INVALID_INPUT: 'Хибні дані',
+    INVALID_INPUT: 'Хибні дані: перевір запит',
     FORBIDDEN: 'Заборонено',
     UNAUTHORIZED: 'Потрібен пароль',
     CONFLICT: 'Конфлікт',
@@ -97,7 +97,7 @@ export const cSettingsAgent = {
     MODEL_NOT_LOADED: 'Модель не завантажена',
     MAINTENANCE: outcomeMaintenance,
     CONFIRM_NEEDED: 'Потрібне підтвердження',
-    INTERNAL: 'Внутрішня помилка',
+    INTERNAL: 'Збій у студії: спробуй ще раз',
     WAIT_TIMED_OUT: 'Не дочекався',
   },
   /** The «Обслуговування» row. */

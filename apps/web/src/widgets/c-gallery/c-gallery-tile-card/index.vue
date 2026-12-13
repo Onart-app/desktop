@@ -14,18 +14,23 @@ import type { FrameCard } from '../../../entities/frame/index.ts';
  * a second hairline, and the prompt in up to three lines cut with «…» (all of it while `card.whole`).
  * While the prompt really is cut, its third line ends with «Розгорнути» and the `Shift` keycap, after the «…»: the cut is
  * read from the laid-out text when the card mounts and when its prompt changes, so a prompt that fits has no remark.
+ * The file name's line ends with the date the shown picture was made (`card.date`, the meta tone). Under the cells, under a hairline of their own,
+ * stands the chain of what was done to the frame since (`card.chain`): one cell a step, icon and words, from the left, wrapping to a
+ * second line where the card runs out of room; the step that runs now (`working`) is last, in the meta tone.
  * A part there is none of is left out with its hairline, so the card has no hole: an imported picture has the name alone, a job with no profile name starts at the cells.
  */
 const props = defineProps<{
   /** What the hint says (`frameTip`, `jobCard`). */
   card: FrameCard;
+  /** A finger opened the card: a phone has no keys, so no «Розгорнути» Shift stands at the prompt's end (the viewer holds the whole prompt). */
+  touch?: boolean | undefined;
 }>();
 
 const box = ref<HTMLElement | null>(null);
 /** The clamp hides a line of the prompt. */
 const cut = ref(false);
 /** The remark stands: the clamp hides a line and the card does not show the whole prompt. */
-const remarked = computed(() => cut.value && !props.card.whole);
+const remarked = computed(() => cut.value && !props.card.whole && props.touch !== true);
 /** `cut` was read from a clamped text (not while the card showed the whole prompt). */
 let known = false;
 
@@ -61,9 +66,18 @@ watch(
 <template>
   <div class="c-gallery-tile-card" data-testid="tile-card">
     <div v-if="card.head.length > 0" class="c-gallery-tile-card__head">
-      <span v-for="(line, i) in card.head" :key="i" class="c-gallery-tile-card__line">{{
-        line
-      }}</span>
+      <span class="c-gallery-tile-card__title">
+        <span class="c-gallery-tile-card__line">{{ card.head[0] }}</span>
+        <span v-if="card.date" class="c-gallery-tile-card__date" data-testid="tile-card-date">{{
+          card.date
+        }}</span>
+      </span>
+      <span
+        v-for="(line, i) in card.head.slice(1)"
+        :key="i"
+        class="c-gallery-tile-card__line c-gallery-tile-card__line_minor"
+        >{{ line }}</span
+      >
     </div>
     <template v-if="card.cells.length > 0">
       <c-divider v-if="card.head.length > 0" variant="zone" />
@@ -71,6 +85,20 @@ watch(
         <span v-for="cell in card.cells" :key="cell.icon" class="c-gallery-tile-card__cell">
           <c-icon :name="cell.icon" />
           <span class="c-gallery-tile-card__value">{{ cell.value }}</span>
+        </span>
+      </div>
+    </template>
+    <template v-if="card.chain.length > 0">
+      <c-divider v-if="card.head.length > 0 || card.cells.length > 0" variant="zone" />
+      <div class="c-gallery-tile-card__steps" data-testid="tile-card-chain">
+        <span
+          v-for="(step, i) in card.chain"
+          :key="i"
+          class="c-gallery-tile-card__cell c-gallery-tile-card__step"
+          :class="{ 'c-gallery-tile-card__step_working': step.working }"
+        >
+          <c-icon :name="step.icon" />
+          <span class="c-gallery-tile-card__value">{{ step.value }}</span>
         </span>
       </div>
     </template>
@@ -99,18 +127,41 @@ watch(
 .c-gallery-tile-card
   min-width: 0
 
+// the head and the prompt share the block's inset
+.c-gallery-tile-card__head,
+.c-gallery-tile-card__prompt
+  padding: space(2) space(3)
+
 .c-gallery-tile-card__head
   display: flex
   flex-direction: column
-  padding: space(2) space(3)
   +text(label, 1)
 
+// the file name and, at the right end of its line, the date
+.c-gallery-tile-card__title
+  display: flex
+  justify-content: space-between
+  align-items: baseline
+  gap: space(3)
+
 .c-gallery-tile-card__line
+  min-width: 0
   overflow-wrap: anywhere
 
+// a file name is no prose: it breaks where its line ends, not at its first hyphen
+.c-gallery-tile-card__title .c-gallery-tile-card__line
+  word-break: break-all
+
 // the project's and the trash's lines under the name are the minor ones
-.c-gallery-tile-card__line + .c-gallery-tile-card__line
+.c-gallery-tile-card__line_minor
   +tone(2)
+
+// the meta tone, tabular figures, never wrapped: the date holds the line's right edge
+.c-gallery-tile-card__date
+  flex: none
+  white-space: nowrap
+  font-variant-numeric: tabular-nums
+  +tone(3)
 
 // the house's cell row: a hairline between neighbours; the first cell (the model) takes the width left, the others hold their content
 .c-gallery-tile-card__cells
@@ -142,11 +193,29 @@ watch(
   text-overflow: ellipsis
   font-variant-numeric: tabular-nums
 
+// the steps: the cells' form again, each as wide as its words from the left; past the card's width they wrap, and a cell that starts a
+// wrapped line hides its hairline past the edge
+.c-gallery-tile-card__steps
+  display: flex
+  flex-wrap: wrap
+  overflow: hidden
+
+.c-gallery-tile-card__step
+  flex: none
+  margin-left: -(size(hairline))
+  +hairline(left)
+  &:first-child
+    justify-content: center
+
+// the step that runs now: its words and its icon in the meta tone
+.c-gallery-tile-card__step_working
+  +tone(3)
+
+.c-gallery-tile-card__step_working :deep(.c-icon)
+  +tone(3, icon)
+
 // the prompt folds to one flow and is cut at the third line; with Shift it keeps its own lines and is whole
 // the padding sits on the box and the clamp on the text inside it: a clamp on a padded element shows the next line under the «…»
-.c-gallery-tile-card__prompt
-  padding: space(2) space(3)
-
 .c-gallery-tile-card__prompt-text
   margin: 0
   overflow-wrap: anywhere

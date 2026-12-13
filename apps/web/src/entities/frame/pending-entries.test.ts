@@ -100,6 +100,27 @@ describe('pendingEntries', () => {
     expect(known).toMatchObject({ aspect: 576 / 1024, settled, model: job.model, seed: job.seed });
   });
 
+  it('keeps a procedure’s mode and the size core settled for its output, and no parameters to say', () => {
+    const upscale = fakeJob({
+      turnId: turnId(1),
+      state: 'queued',
+      mode: 'upscale',
+      sourceFrameId: 'frm_0000000001',
+      settled: settledOf(2048, 2048),
+    });
+    const [entry] = pendingEntries([upscale], 'all', noTurn);
+    expect(entry).toMatchObject({
+      settled: null,
+      procedure: { mode: 'upscale', size: { width: 2048, height: 2048 } },
+    });
+    const [plain] = pendingEntries(
+      [fakeJob({ turnId: turnId(2), state: 'queued' })],
+      'all',
+      noTurn,
+    );
+    expect(plain?.procedure).toBeUndefined();
+  });
+
   it('keeps the whole prompt of the request when `turns.list` has it, else the job line; a procedure has no parameters to say', () => {
     const job = fakeJob({
       turnId: turnId(1),

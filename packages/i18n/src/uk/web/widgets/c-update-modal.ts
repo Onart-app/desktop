@@ -18,5 +18,10 @@ export const cUpdateModal = {
     copying: 'Зберігаю копії бази й налаштувань',
     /** The app window closes and the installer runs; the new version starts by itself. */
     stopping: 'Встановлюю: застосунок закриється й відкриється сам',
+    /** The new version builds the engine it pins, beside the one in use; `index` of `total` is the step (0 before the first). */
+    engine: (index: number, total: number): string =>
+      total === 0
+        ? 'Оновлюю локальний рушій'
+        : `Оновлюю локальний рушій: крок ${String(index)} з ${String(total)}`,
   },
 };

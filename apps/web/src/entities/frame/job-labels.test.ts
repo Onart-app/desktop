@@ -42,6 +42,21 @@ describe('jobStateLabel', () => {
   });
 });
 
+describe('a procedure’s job that runs', () => {
+  it('says its own act on the tile and on the queue row, and keeps the count beside it', () => {
+    const cutout = fakeJob({
+      state: 'running',
+      mode: 'cutout',
+      sourceFrameId: 'frm_0000000001',
+      progress: progress(3, 10),
+    });
+    const act = w().web.entities.frame.job.acting.cutout;
+    expect(jobStateLabel(cutout, idle)).toBe(`${act} 3 / 10`);
+    expect(jobStateWord({ state: 'running', loading: false, procedure: 'cutout' }, idle)).toBe(act);
+    expect(jobStateWord({ state: 'running', loading: false }, idle)).toBe(state().generating);
+  });
+});
+
 describe('a frame whose room no wait will make', () => {
   it('says it does not fit in place of «чекає GPU», on the queue row and on the tile', () => {
     const room = { needMb: 1536, freeMb: 1128, holders: [], canOffload: false } as const;

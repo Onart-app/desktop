@@ -21,6 +21,20 @@ export function longSideLabel(size: { width: number; height: number }): string {
   return sideLabel(longSideOf(size));
 }
 
+/** A size in digits: one side for a square picture («2048»), else both («1024×1536»), never the tile's «1K». */
+function digitsLabel(size: { width: number; height: number }): string {
+  const { width, height } = size;
+  return width === height ? String(width) : `${String(width)}×${String(height)}`;
+}
+
+/** What a step did to a picture's size, before and after, in digits: «1024 → 2048», «1024×1536 → 2048×3072». */
+export function sizeStep(
+  before: { width: number; height: number },
+  after: { width: number; height: number },
+): string {
+  return `${digitsLabel(before)} → ${digitsLabel(after)}`;
+}
+
 /**
  * A size as the tile says it under the pointer: one side for a square picture, else both sides (`×`), each in whole 1024s («2K×1K»)
  * only when both are, else both in digits («1024×1536»).

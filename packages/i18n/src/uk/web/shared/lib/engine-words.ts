@@ -17,7 +17,7 @@ export const engineWords = {
   /** The engine is being installed or synced: a door that needs it refuses until it ends. */
   engineInstalling: 'Рушій встановлюється',
   /** What a toast says when a press needs a project and none is on screen. */
-  noProject: 'Спершу оберіть колекцію',
+  noProject: 'Спершу обери колекцію',
   /** A frame cannot be made until the files of the chosen model are on disk: the refusal's head. */
   modelFilesMissing: 'Бракує файлу моделі',
   /** The short form of it, for a label line. */

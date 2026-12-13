@@ -1,57 +1,113 @@
 <script setup lang="ts">
 import { w } from '../../../../shared/i18n/index.ts';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-import { CIcon, CShareRing, CTooltip } from '../../../../shared/ui/index.ts';
-import { GB_UNIT } from '../../../../shared/lib/index.ts';
+import { CMemoryCard, memoryCardOf, memoryShare } from '../../../../entities/memory/index.ts';
+import { GB_UNIT, PHONE_QUERY, useMediaQuery, useShiftHeld } from '../../../../shared/lib/index.ts';
+import { CHoverCard, CIcon, CShareRing, CTooltip } from '../../../../shared/ui/index.ts';
 import { loadFigure, memoryFiguresOf } from '../memory-labels.ts';
 
 import type { IconName } from '../../../../shared/ui/index.ts';
+import type { ModelMemory } from '@onart/contracts';
 
 /**
- * `<c-memory-load icon="gpu" label="VRAM" :load="7" :memory :ring :stale />` — one half of the memory dropdown's top row. The left part: the processor's or the
- * card's icon (28 px) and under it the memory that goes with it, `RAM 20,3 / 64GB` (the word tertiary, the figures secondary; the label,
- * the figure and the total keep one small gap and nothing reserves width); when the reading is stale a stroked warning triangle
- * (`alert`) stands after the total, its tooltip the stale words and the time (`stale`). The right part: the ring of shares
- * (`c-share-ring` large: Onart's models, the other programs, the free rest; the tooltip says the two figures; on the phone the ring
- * alone) with the load inside, in whole percent (`23%`: the processor's in the RAM half, the card's in the VRAM half; the ring draws the memory, and the figures at the left say its volume). A load the studio
- * cannot read leaves a tertiary «—» inside the ring; with no memory either (no GPU at all) the half keeps its layout — the icon, the
- * word with «—» and the empty ring — and «немає даних» is the ring's tooltip; a memory with no reading under a load says «RAM немає». The
- * ring is 48 px so «100%» fits inside at the digits' own size; the «%» sign is a step smaller (micro) on the digits' baseline. The parent places the half (its width, its padding) and passes
- * `data-testid`.
+ * `<c-memory-load icon="gpu" label="VRAM" :load="7" :memory :status :stale />` — one half of the memory dropdown's top row. Line 1: the processor's or the
+ * card's icon (20 px) and, `space(2)` right of it, its load in whole percent (the pair's tooltip names it: «Навантаження процесора» / «Навантаження відеокарти»;
+ * with no reading a tertiary «—» and the icon dim); when the reading is stale a stroked warning triangle (`alert`) stands after the load, a line's gap away,
+ * its tooltip the stale words and the time (`stale`). Line 2: `RAM 20,3 / 64GB` (the word tertiary, the figures secondary; nothing reserves width).
+ * The right part: the ring of shares (`c-share-ring` large: Onart's part, the other programs', the rest free) with the memory in use inside, in whole percent of
+ * its total (`memoryShare`, the share the phone's bar reads). Resting on the ring (or its focus, a click, a tap) opens its card (`c-hover-card` over
+ * `c-memory-card`: the bar of the measured totals and the table of who takes the memory; Shift lists every process, on the phone a button unfolds them);
+ * a memory with no reading has no card and the ring's plain tooltip «VRAM — немає даних». The ring is 52 px (40 on the phone) so «100%» fits inside at the digits' own size. The
+ * parent places the half (its width, its padding) and passes `data-testid`.
  */
 const props = defineProps<{
   /** The half's icon: the memory module or the graphics card. */
   icon: Extract<IconName, 'memory-stick' | 'gpu'>;
   /** The memory's name next to the figures: `RAM` or `VRAM`. */
   label: string;
-  /** The load in percent (`cpuLoadPct`, `gpu.utilizationPct`), or null / undefined when it cannot be read. */
+  /** The processor's or the card's load in percent (`cpuLoadPct`, `gpu.utilizationPct`), or null / undefined when it cannot be read. */
   load: number | null | undefined;
-  /** The memory as the studio reports it (`system.status` `memory`, `gpu`), or none. */
-  memory: { totalMb: number; freeMb: number } | null | undefined;
-  /** The ring of shares: Onart's and the other programs' parts of the whole, 0–1, and the tooltip's two lines; absent, the ring is empty. */
-  ring?: { ours: number; others: number; lines: readonly string[] } | undefined;
+  /** The memory as the studio reports it (`ram`, `gpu` of the status), or none. */
+  memory: { totalMb: number; freeMb: number; onartMb: number } | null | undefined;
+  /** The whole status the ring's card is made of; absent while there is none. */
+  status?: ModelMemory | undefined;
   /** The stale mark's tooltip («дані застаріли | 14:03»); null / absent when the reading is fresh. */
   stale?: string | null | undefined;
 }>();
 
 const figure = computed(() => loadFigure(props.load));
 const figures = computed(() => (props.memory ? memoryFiguresOf(props.memory) : null));
-const key = computed(() => props.label.toLowerCase());
-const ringLines = computed(
-  () => props.ring?.lines ?? [w().web.widgets.cTopBar.memory.noData(props.label)],
+const share = computed(() =>
+  props.memory ? memoryShare(props.memory, props.memory.onartMb) : null,
 );
+/** The ring's arcs: Onart's and the other programs' shares of the whole, 0–1. */
+const arcs = computed(() => ({
+  ours: (share.value?.oursPercent ?? 0) / 100,
+  others: (share.value?.othersPercent ?? 0) / 100,
+}));
+const key = computed(() => props.label.toLowerCase());
+const loadWord = computed(() =>
+  props.icon === 'gpu'
+    ? w().web.widgets.cTopBar.memory.loadGpu
+    : w().web.widgets.cTopBar.memory.loadCpu,
+);
+const ringLines = computed(() => [
+  share.value === null
+    ? w().web.widgets.cTopBar.memory.noData(props.label)
+    : w().web.entities.memory.card.inUse(props.label, share.value.usedPercent),
+]);
+
+const phone = useMediaQuery(PHONE_QUERY);
+const shift = useShiftHeld();
+const cardOpen = ref(false);
+/** The phone's foot unfolded every process (a phone has no Shift). */
+const unfolded = ref(false);
+const all = computed(() => shift.value || unfolded.value);
+const card = computed(() =>
+  props.status === undefined
+    ? null
+    : memoryCardOf(
+        props.icon === 'gpu' ? 'vram' : 'ram',
+        props.status,
+        cardOpen.value && all.value,
+      ),
+);
+/** The phone's foot: every process unfolds, or folds back to the biggest. */
+function fold(): void {
+  unfolded.value = !unfolded.value;
+}
+watch(cardOpen, (open) => {
+  if (!open) {
+    unfolded.value = false;
+  }
+});
+
+const loadEl = ref<HTMLElement | null>(null);
+const ringBox = ref<HTMLElement | null>(null);
 const mark = ref<HTMLElement | null>(null);
 </script>
 
 <template>
   <div class="c-memory-load" :class="{ 'c-memory-load_none': figure === null }">
     <div class="c-memory-load__left">
-      <c-icon class="c-memory-load__icon" :name="icon" />
-      <p v-if="figures" class="c-memory-load__memory" :data-testid="`memory-${key}`">
-        <span class="c-memory-load__word">{{ label }}</span>
-        <b class="c-memory-load__used" :data-figure="key">{{ figures.used }}</b>
-        <span class="c-memory-load__total">/ {{ figures.total }}{{ GB_UNIT }}</span>
+      <span class="c-memory-load__line">
+        <span
+          ref="loadEl"
+          class="c-memory-load__load"
+          role="img"
+          tabindex="0"
+          :aria-label="figure === null ? loadWord : `${loadWord} ${figure} %`"
+          :data-testid="`load-${icon}`"
+        >
+          <c-icon class="c-memory-load__icon" :name="icon" />
+          <span v-if="figure !== null" class="c-memory-load__figure"
+            ><b class="c-memory-load__digits">{{ figure }}</b
+            ><span class="c-memory-load__unit">%</span></span
+          >
+          <span v-else class="c-memory-load__dash">—</span>
+          <c-tooltip :target="loadEl" :text="loadWord" />
+        </span>
         <span
           v-if="stale"
           ref="mark"
@@ -64,33 +120,46 @@ const mark = ref<HTMLElement | null>(null);
           <c-icon name="alert" />
           <c-tooltip :target="mark" :text="stale" />
         </span>
-      </p>
-      <p v-else class="c-memory-load__memory" :data-testid="`memory-${key}`">
+      </span>
+      <p class="c-memory-load__memory" :data-testid="`memory-${key}`">
         <span class="c-memory-load__word">{{ label }}</span>
-        <span class="c-memory-load__total">{{
-          figure === null ? '—' : w().web.entities.workspace.look.noIcons
-        }}</span>
+        <template v-if="figures">
+          <b class="c-memory-load__used" :data-figure="key">{{ figures.used }}</b>
+          <span class="c-memory-load__total">/ {{ figures.total }}{{ GB_UNIT }}</span>
+        </template>
+        <span v-else class="c-memory-load__total">—</span>
       </p>
     </div>
-    <c-share-ring
-      class="c-memory-load__ring"
-      large
-      :data-testid="`ring-${key}`"
-      :ours="ring?.ours ?? 0"
-      :others="ring?.others ?? 0"
-      :lines="ringLines"
+    <span ref="ringBox" class="c-memory-load__ring-box">
+      <c-share-ring
+        class="c-memory-load__ring"
+        large
+        :silent="card !== null"
+        :data-testid="`ring-${key}`"
+        :ours="arcs.ours"
+        :others="arcs.others"
+        :lines="ringLines"
+      >
+        <span v-if="share !== null" class="c-memory-load__figure"
+          ><b class="c-memory-load__digits">{{ share.usedPercent }}</b
+          ><span class="c-memory-load__unit">%</span></span
+        >
+        <span v-else class="c-memory-load__dash">—</span>
+      </c-share-ring>
+    </span>
+    <c-hover-card
+      v-if="card !== null"
+      v-model:open="cardOpen"
+      :target="ringBox"
+      :label="ringLines[0] ?? label"
     >
-      <span v-if="figure !== null" class="c-memory-load__load" :data-testid="`load-${icon}`">
-        <b class="c-memory-load__figure">{{ figure }}</b
-        ><span class="c-memory-load__unit">%</span>
-      </span>
-      <span v-else class="c-memory-load__dash" :data-testid="`load-${icon}`">—</span>
-    </c-share-ring>
+      <c-memory-card :card="card" :all="all" :phone="phone" @fold="fold" />
+    </c-hover-card>
   </div>
 </template>
 
 <style lang="sass" scoped>
-// the left part (icon over the memory line) and the ring at the right edge, centred on both lines
+// the left part (line 1 the icon and its load, line 2 the memory) and the ring at the right edge, centred on both lines
 .c-memory-load
   display: flex
   align-items: center
@@ -104,6 +173,21 @@ const mark = ref<HTMLElement | null>(null);
   flex-direction: column
   min-width: 0
 
+// line 1: the icon with its load (one group, one tooltip), then the stale mark a line's gap away
+.c-memory-load__line
+  display: flex
+  align-items: center
+  gap: space(3)
+
+.c-memory-load__load
+  display: inline-flex
+  align-items: center
+  align-self: flex-start
+  gap: space(2)
+  +squircle(sm)
+  &:focus-visible
+    +focus-ring(true)
+
 .c-memory-load__icon
   flex: none
   width: size(icon-lg)
@@ -113,6 +197,10 @@ const mark = ref<HTMLElement | null>(null);
 .c-memory-load_none .c-memory-load__icon
   +tone(3, icon)
 
+.c-memory-load__ring-box
+  display: inline-flex
+  flex: none
+
 .c-memory-load__ring
   flex: none
   // on the phone the half is narrow: the ring gives up 12 px so «VRAM 19,7 / 24GB» stays on one line
@@ -121,13 +209,13 @@ const mark = ref<HTMLElement | null>(null);
       width: size(control-lg)
       height: size(control-lg)
 
-// the load inside the ring: the figure in the label size, its sign quieter, on the figure's baseline
-.c-memory-load__load
+// a figure in the label size, its sign quieter, on the figure's baseline
+.c-memory-load__figure
   display: inline-flex
   align-items: baseline
   white-space: nowrap
 
-.c-memory-load__figure
+.c-memory-load__digits
   +text(label, 1)
 
 .c-memory-load__unit
@@ -142,7 +230,6 @@ const mark = ref<HTMLElement | null>(null);
   column-gap: space(1)
   min-width: 0
   margin: space(1) 0 0
-  // the stale triangle (20 px) stands in the line: the line is that high always, so the window does not move when it appears
   min-height: size(icon)
   white-space: nowrap
   +text(label, 2)
@@ -160,11 +247,11 @@ const mark = ref<HTMLElement | null>(null);
   min-width: 0
   +truncate
 
-// the stale mark stands where the ring used to: after the total, on the line's centre
+// the stale mark stands on line 1 after the load, at the icon's height: the line has room on the phone too
 .c-memory-load__stale
   display: inline-flex
-  align-self: center
-  margin-left: space(1)
+  align-items: center
+  height: size(icon-lg)
   +tone(2, icon)
   +squircle(sm)
   &:focus-visible

@@ -105,7 +105,7 @@ export const shortcuts = {
       size: 'Розмір пензля',
       line: 'Пряма лінія',
       invert: 'Пензель стирає, гумка малює',
-      pan: 'Рука, поки тримаєте',
+      pan: 'Рука, поки тримаєш',
       done: 'Готово',
       leave: 'Вийти з режиму',
     },
@@ -126,6 +126,7 @@ export const shortcuts = {
       list: betweenRows,
       act: 'Дія рядка',
       'unload-all': common.allFromMemory,
+      'all-processes': 'Усі процеси в підказці памʼяті',
     },
     window: {
       panels: 'Сховати колекції',

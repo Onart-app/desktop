@@ -24,7 +24,7 @@ export const cSettingsMemory = {
     vram: 'Reserved VRAM',
   },
   actValue: (name: string, value: string): string => `${name}: ${value}`,
-  notSaved: 'Not saved',
+  notSaved: 'Not saved: try again',
   whereToLoad: 'Where to load',
   layers: 'Layers on the graphics card',
   layersUnit: (count: number): string => ` of ${String(count)}`,

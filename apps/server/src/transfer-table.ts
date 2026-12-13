@@ -13,6 +13,7 @@ type Sections = { readonly [Key in keyof z.input<typeof ConfigFileSchema>]-?: Se
  * lists it.
  */
 const SECTIONS: Sections = {
+  version: { carry: 'pc', why: "the shape of this PC's file, set by the build that wrote it" },
   ports: { carry: 'pc', why: 'the ports free on this PC' },
   allowedHosts: { carry: 'pc', why: "this PC's network names" },
   modelDirs: { carry: 'pc', why: 'a retired list of folders of this PC' },

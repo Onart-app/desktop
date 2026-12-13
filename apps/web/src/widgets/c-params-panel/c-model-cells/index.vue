@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQuery } from '@tanstack/vue-query';
 import { computed, nextTick, ref, watch } from 'vue';
 
 import { useModelDownloads } from '../../../entities/downloads/index.ts';
@@ -7,6 +8,7 @@ import { CLOUD_SECTION } from '../../../entities/local-models/index.ts';
 import { modelCaptionOf } from '../../../entities/memory/index.ts';
 import { useSettings } from '../../../entities/settings/index.ts';
 import { useComposer, useReadiness } from '../../../features/compose/index.ts';
+import { useStudioApi } from '../../../shared/api/index.ts';
 import { useSettingsNav } from '../../../features/settings-nav/index.ts';
 import { isLoopbackHost } from '../../../shared/lib/index.ts';
 import { w } from '../../../shared/i18n/index.ts';
@@ -71,8 +73,11 @@ watch(menuOpen, (open) => {
   }
 });
 const cloudSettings = useSettings();
+// the menu lists the models whose set lacks a part too, grey (`models.list` with `missing`); the composer reads the models that can run
+const { orpc } = useStudioApi();
+const listed = useQuery(orpc.models.list.queryOptions({ input: { missing: true } }));
 const modelList = computed(() =>
-  modelMenu(composer.models.value ?? [], modelFilter.value, {
+  modelMenu(listed.data.value ?? composer.models.value ?? [], modelFilter.value, {
     active: cloudSettings.data.value?.cloud?.active,
     hosts: Object.fromEntries(
       (cloudSettings.data.value?.cloud?.connections ?? []).map((one) => [one.id, one.host]),

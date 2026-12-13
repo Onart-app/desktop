@@ -14,5 +14,9 @@ export const cUpdateModal = {
     keeping: (running: string): string => `Keeping ${running} so you can go back`,
     copying: 'Saving copies of the database and settings',
     stopping: 'Installing: the app closes and opens again by itself',
+    engine: (index: number, total: number): string =>
+      total === 0
+        ? 'Updating the local engine'
+        : `Updating the local engine: step ${String(index)} of ${String(total)}`,
   },
 } satisfies Words<typeof ukSibling>;

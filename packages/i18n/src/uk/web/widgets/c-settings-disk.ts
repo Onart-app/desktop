@@ -9,7 +9,7 @@ export const cSettingsDisk = {
   /** The list's head: everything Onart keeps, from the largest. */
   listTitle: 'Що займає місце',
   /** The line under the list's head on the PC. */
-  listHint: 'Натисніть рядок, щоб виділити',
+  listHint: 'Виділи рядки, щоб видалити їх разом',
   /** The list's line on a device that cannot delete (the phone, a second PC). */
   listReadOnly: common.pcOnly,
   /** The filter's choices; «Усе» is every row. */
@@ -51,10 +51,10 @@ export const cSettingsDisk = {
   /** The one toast of a delete of several rows: how many went and what they weighed. */
   deleted: (n: number, size: string): string => `Видалено ${String(n)} · ${size}`,
   /** What the toast adds when a collection went: its space is freed only when the trash is emptied. */
-  trashNote: 'Колекції в кошику: місце звільниться, коли спорожните кошик',
+  trashNote: 'Колекції в кошику: місце звільниться, коли спорожниш кошик',
   /** What the toast adds when his own files stayed in a removed engine build. */
   keptFiles: (n: number): string =>
-    `Лишилося ваших файлів: ${String(n)} ${count('uk', n, { one: 'файл', few: 'файли', many: 'файлів' })}`,
+    `Лишилося твоїх файлів: ${String(n)} ${count('uk', n, { one: 'файл', few: 'файли', many: 'файлів' })}`,
   /** The question before an engine build is removed: one build, by its name. */
   buildAskOne: (name: string): string => `Видалити збірку рушія «${name}»? Її не можна повернути`,
   /** The question before several engine builds are removed. */
@@ -64,7 +64,7 @@ export const cSettingsDisk = {
   refusals: {
     inUse: 'Збірка в роботі',
     busy: 'Рушій оновлюється',
-    notOurs: 'Це не наша тека',
+    notOurs: 'Цю теку створив не Onart',
     failed: workspace.delete.failed,
   },
 };

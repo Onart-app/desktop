@@ -121,6 +121,7 @@ export const shortcuts = {
       list: betweenRows,
       act: 'Row action',
       'unload-all': common.allFromMemory,
+      'all-processes': 'Every process in the memory card',
     },
     window: {
       panels: 'Hide collections',

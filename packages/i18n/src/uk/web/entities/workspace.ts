@@ -52,7 +52,7 @@ export const workspace = {
     placeNote: 'Лише для нових колекцій',
     placeReset: 'Як усталено',
     remove: 'Видалити простір',
-    notSaved: 'Не збережено',
+    notSaved: 'Не збережено: спробуй ще раз',
     changed: 'Вигляд простору змінено',
     /** The colours' accessible names. */
     colors: {
@@ -287,8 +287,8 @@ export const workspace = {
     notEmpty: 'У просторі є колекції',
     busy: 'Іде генерація',
     rootMissing: 'Теку колекції не знайдено',
-    retry: 'Не завершено, спробуйте ще раз',
-    failed: 'Не видалено',
+    retry: 'Не завершено, спробуй ще раз',
+    failed: 'Не вдалося видалити: нічого не змінено, спробуй ще раз',
     /** «В одну колекцію» ruled out: the folders (slugs) that are missing; none named: the plain word. */
     gatherImpossible: (missing: readonly string[]): string =>
       missing.length === 0
@@ -296,7 +296,7 @@ export const workspace = {
         : `В одну колекцію неможливо: ${missing.length === 1 ? 'немає теки' : 'немає тек:'} ${missing.join(', ')}`,
     /** The sentence's pieces; each `what` is a counted noun («12 кадрів»), `to` a quoted name. */
     sentence: {
-      empty: 'Простір порожній.',
+      empty: 'У просторі ще немає колекцій',
       deletedForever: (what: string): string => `${what} буде видалено назавжди`,
       deleted: (what: string): string => `${what} буде видалено`,
       moved: (what: string): string => `${what} буде перенесено`,

@@ -15,7 +15,7 @@ export const cSettingsNetwork = {
   /** The studio's root certificate, which a phone installs once. */
   root: {
     title: 'Сертифікат студії',
-    description: "Встановіть на телефоні: зникне попередження, з'явиться встановлення застосунку",
+    description: 'Встанови на телефоні: зникне попередження, зʼявиться встановлення застосунку',
     fingerprint: 'Відбиток SHA-256',
     download: 'Завантажити сертифікат',
     /** The quiet button on the root's row that opens the steps page. */
@@ -34,10 +34,10 @@ export const cSettingsNetwork = {
     show: 'Показати пароль',
     hide: 'Сховати пароль',
     /** The note on the label line when the switch was pressed on with no password stored. */
-    setFirst: 'Спершу задайте пароль',
+    setFirst: 'Спершу задай пароль',
     notSaved: workspace.look.notSaved,
     /** The placeholder while none is stored. */
-    empty: 'Введіть пароль',
+    empty: 'Введи пароль',
     min: (min: number): string => `Мінімум ${String(min)} символи`,
     max: (max: number): string => `Не більше ${String(max)} символів`,
   },

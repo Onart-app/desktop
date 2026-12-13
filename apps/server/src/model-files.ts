@@ -407,7 +407,8 @@ const makeDownload =
     const missing = (await missingOf(catalog, wanted)).filter(
       ({ spec }) => spec.variant?.origin !== 'local',
     );
-    const fresh = missing.filter((one) => queuedOf(queue, [refOf(one)]).length === 0);
+    // a file another model's entry brings (a shared encoder or VAE) is not fetched twice: the second would find it there and fail
+    const fresh = missing.filter((one) => queuedOf(queue, [one]).length === 0);
     const files = await prepare(deps, fresh);
     // From here on nothing awaits until the files are queued, so two calls never queue a file twice.
     guard();
@@ -415,7 +416,7 @@ const makeDownload =
     for (const file of files) {
       queue.enqueue([file]);
     }
-    return { queued: queuedOf(queue, missing.map(refOf)) };
+    return { queued: queuedOf(queue, missing) };
   };
 
 /** Makes the folder the user drops a file into (ours to make) below the models folder, which carries the marker when made now. */

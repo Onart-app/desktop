@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { catalogManifest, plainManifest } from '../testing/index.ts';
-import { catalogRow, isCatalogManifest, unbuiltRow } from './catalog-row.ts';
+import { catalogRow, isCatalogManifest, modelFilesSummary, unbuiltRow } from './catalog-row.ts';
 
 import type { FilePresence, MemoryBudget } from './catalog-row.ts';
 import type { CatalogSpec } from '../testing/index.ts';
@@ -77,6 +77,28 @@ describe('catalogRow facts', () => {
       have('textEncoder', 'only'),
     ]);
     expect(partial.missingBytes).toBe(103 * MIB);
+  });
+
+  it('names the roles of the chosen files that are not here, and none for a whole set', () => {
+    const manifest = catalogManifest({
+      id: 'm',
+      variants: [{ id: 'bf16', mib: 100 }],
+      encoderMib: 20,
+      vaeMib: 3,
+    });
+    const diffusion = have('diffusion', 'bf16');
+    const encoder = have('textEncoder', 'only');
+    const vae = have('vae', 'only');
+
+    expect(modelFilesSummary(manifest, [diffusion, vae], {}).missing).toEqual(['textEncoder']);
+    expect(modelFilesSummary(manifest, [], {}).missing).toEqual([
+      'diffusion',
+      'textEncoder',
+      'vae',
+    ]);
+    expect(modelFilesSummary(manifest, [diffusion, encoder, vae], {})).not.toHaveProperty(
+      'missing',
+    );
   });
 
   it('weighs the variant that is chosen, not the others', () => {

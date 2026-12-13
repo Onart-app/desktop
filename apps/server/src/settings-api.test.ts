@@ -24,6 +24,7 @@ import {
 import { safe } from '@orpc/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { CONFIG_VERSION } from './config-version.ts';
 import { loadConfig } from './config.ts';
 import { createApp } from './create-app.ts';
 import { noGpu } from './testing/no-gpu.ts';
@@ -160,8 +161,13 @@ const start = async (configJson?: object) => {
   return { studio, client: clientFor(studio.url) };
 };
 
-const configFile = (): Record<string, unknown> =>
+const wholeConfigFile = (): Record<string, unknown> =>
   JSON.parse(readFileSync(join(dataDir, 'config.json'), 'utf8')) as Record<string, unknown>;
+
+/** The file's settings, without the `version` every write stamps. */
+const configFile = (): Record<string, unknown> => {
+  return Object.fromEntries(Object.entries(wholeConfigFile()).filter(([key]) => key !== 'version'));
+};
 
 describe('settings.*', () => {
   it('answers the defaults and never carries a key', async () => {
@@ -215,6 +221,7 @@ describe('settings.*', () => {
         serversMade: 1,
       },
     });
+    expect(wholeConfigFile().version).toBe(CONFIG_VERSION);
     expect(readdirSync(dataDir).filter((name) => name.endsWith('.tmp'))).toEqual([]);
     expect(await client.settings.get()).toMatchObject({
       llm: set.llm,

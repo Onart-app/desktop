@@ -2,7 +2,12 @@
 import { skipToken, useQuery } from '@tanstack/vue-query';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-import { useActiveJobs, VERSION_WORDS } from '../../../entities/frame/index.ts';
+import {
+  inQueueOrder,
+  isDrawingJob,
+  useActiveJobs,
+  VERSION_WORDS,
+} from '../../../entities/frame/index.ts';
 import { useStudioApi } from '../../../shared/api/index.ts';
 import { isEscape, useLivePicture } from '../../../shared/lib/index.ts';
 import { CImageStage } from '../../../shared/ui/index.ts';
@@ -36,6 +41,8 @@ const mine = computed(() =>
   (jobs.data.value ?? []).filter((job) => job.cardId === props.cardId && job.batch === true),
 );
 const view = computed(() => makingView(mine.value));
+/** The seed the stage shows: the one that draws; its cell wears the open ring. */
+const drawing = computed(() => inQueueOrder(mine.value).find(isDrawingJob)?.id ?? null);
 const picture = useLivePicture(() => view.value.previewUrl);
 
 // the request is remembered while its jobs are in the queue: its frames are asked for after they have left it
@@ -112,7 +119,7 @@ onBeforeUnmount(() => {
     @close="emit('close')"
   >
     <template #bar>
-      <c-preview-history :card="cardId" />
+      <c-preview-history :card="cardId" :watching="drawing" />
     </template>
   </c-image-stage>
 </template>

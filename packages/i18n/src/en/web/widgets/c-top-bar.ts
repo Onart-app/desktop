@@ -37,6 +37,8 @@ export const cTopBar = {
     settings: 'Memory settings',
     autoLoad: 'Load automatically',
     noData: (label: string): string => `${label} — no data`,
+    loadCpu: 'Processor load',
+    loadGpu: 'Graphics card load',
     open: (label: string): string => `Open “${label}”`,
     stale: (clock: string): string => `Data outdated | ${clock}`,
   },

@@ -197,6 +197,9 @@ export const RamProcessSchema = z.object({
 /** One process of the studio's own. */
 export type RamProcess = z.infer<typeof RamProcessSchema>;
 
+/** The most processes a status lists in one list (the other programs' RAM, the programs on the card): the status stays bounded. */
+export const MEMORY_PROCESS_LIST_MAX = 200;
+
 /**
  * `<data-dir>/run/shell.json`: the shell (Electron's main process) the user's window runs in, by the facts that tell it apart from
  * a later process that reuses the PID. The shell writes it once it is up and `null` at an orderly quit; the server reads it to
@@ -377,7 +380,20 @@ export const ModelMemorySchema = z.object({
       utilizationPct: z.int().nullable(),
       onartMb: z.int(),
       othersMb: z.int(),
-      foreign: z.array(z.object({ pid: z.int().positive(), name: z.string() })),
+      /**
+       * The other programs on the card, biggest first, at most {@link MEMORY_PROCESS_LIST_MAX}. `mb` is the VRAM the program
+       * holds: Windows' own counter, else nvidia-smi's `used_memory`; absent when neither gave one. Programs' figures may sum
+       * past the card's used total (a counter counts memory committed, some of it not resident): none is derived from another.
+       */
+      foreign: z
+        .array(
+          z.object({
+            pid: z.int().positive(),
+            name: z.string(),
+            mb: z.int().nonnegative().optional(),
+          }),
+        )
+        .max(MEMORY_PROCESS_LIST_MAX),
       /** Who holds the VRAM now, in the shape a refusal's room says it (`Room.holders`); a holder with nothing is not listed. */
       holders: z.array(RoomHolderSchema).default([]),
     })
@@ -398,6 +414,8 @@ export const ModelMemorySchema = z.object({
     oursFrom: z.enum(['processes', 'models']).default('models'),
     holders: z.array(RoomHolderSchema).default([]),
     processes: z.array(RamProcessSchema).default([]),
+    /** The other programs' private sets, biggest first, at most {@link MEMORY_PROCESS_LIST_MAX}; empty without a process table. */
+    others: z.array(RamProcessSchema).max(MEMORY_PROCESS_LIST_MAX).default([]),
   }).nullable(),
   cpuLoadPct: z.int().min(0).max(100).nullable(),
   engine: z

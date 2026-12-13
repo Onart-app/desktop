@@ -10,7 +10,7 @@ import type { Words } from '../../../words.ts';
 /** The English words of `web/widgets/c-settings-disk`. */
 export const cSettingsDisk = {
   listTitle: 'What takes the space',
-  listHint: 'Press a row to select it',
+  listHint: 'Select rows to delete them together',
   listReadOnly: common.pcOnly,
   filters: {
     all: 'All',
@@ -43,7 +43,7 @@ export const cSettingsDisk = {
   refusals: {
     inUse: 'The build is in use',
     busy: 'The engine is updating',
-    notOurs: 'Not our folder',
+    notOurs: 'Onart did not create this folder',
     failed: workspace.delete.failed,
   },
 } satisfies Words<typeof ukSibling>;

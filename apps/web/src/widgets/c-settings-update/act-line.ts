@@ -31,6 +31,7 @@ const LINES: {
   keeping: ({ running, percent, text }) => text.act.keeping(running, percent),
   copying: ({ text }) => text.act.copying,
   stopping: ({ next, text }) => text.act.stopping(next),
+  engine: ({ act, text }) => text.act.engine(act.index, act.total),
   failed: ({ act, text }) => text.act.failed(text.failures[act.reason]),
   updated: ({ act, text }) => text.act.updated(act.to),
 };

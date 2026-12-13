@@ -105,3 +105,13 @@ export function placeTooltip(anchor: Box, size: Size, viewport: Size, above = fa
   }
   return placeBelow(anchor, size, viewport, options);
 }
+
+/** Places the floating `el` by its `target` as {@link placeTooltip} does, measuring both and the window: the one reading every floating card or bubble takes. */
+export function placeBy(target: Element, el: HTMLElement, above = false): Placement {
+  return placeTooltip(
+    target.getBoundingClientRect(),
+    { width: el.offsetWidth, height: el.offsetHeight },
+    { width: window.innerWidth, height: window.innerHeight },
+    above,
+  );
+}

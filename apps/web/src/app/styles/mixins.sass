@@ -285,6 +285,15 @@ $hung-text-start: space(2) + size(icon-sm) + space(1)
   @else
     background: var(--track)
 
+// the colour of a share bar's kind where it is a swatch (a legend item, a table row's owner): Onart the full ink, the other programs the quiet step,
+// the free rest the empty track; the bar's own stretches are painted by `c-share-bar` in the same steps
+@mixin share-swatch($kind)
+  @if $kind == free
+    background: var(--track)
+  @else
+    background: text-ink(1)
+    opacity: kind-tone(if($kind == onart, diffusion, cache))
+
 // ---- focus and hover ----
 
 // the one focus look: a ring in the accent on keyboard focus only; `$inset` draws it fully inside the

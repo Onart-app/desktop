@@ -3,6 +3,7 @@ import { progressFraction } from '@onart/contracts';
 import {
   countLabel,
   inQueueOrder,
+  isDrawingJob,
   jobCount,
   liveVersions,
   requestTotal,
@@ -38,6 +39,8 @@ export interface HistoryWork {
   jobId: JobId;
   /** The live preview of the step in progress, only while the job runs. */
   previewUrl: string | null;
+  /** The viewer's stage shows this version in the making: it wears the open ring. */
+  open: boolean;
   /** The tooltip and the accessible name: «N / M» (the steps, else the card's jobs when several wait), then «Створюється». */
   hint: string;
 }
@@ -57,6 +60,8 @@ export interface HistoryCell {
   progress: number | null;
   /** The live preview of the step in progress, only while the job runs. */
   previewUrl: string | null;
+  /** The viewer's stage shows this seed (only the drawing one can be shown): it wears the open ring. */
+  open: boolean;
   /** The tooltip and the accessible name: «У черзі» on a waiting seed, «N / M» and «Створюється» on the drawing one. */
   hint: string;
 }
@@ -71,8 +76,10 @@ export interface HistoryView {
 
 /** What the history depends on besides the card's rows. */
 export interface HistoryContext {
-  /** The frame the viewer shows; null on a card whose first frame has not landed. */
+  /** The frame the viewer shows (the stage's version is `watching` while one is in the making); null on a card whose first frame has not landed. */
   openId: FrameId | null;
+  /** The job of the version in the making the stage shows (a seed of the card's request, or the edit's job in front), if any. */
+  watching?: JobId | null;
   /** The work in progress on this card (an edit's jobs as one stack), if any. */
   work: PendingEntry | undefined;
   /** The jobs of the card's own request (`Job.batch`) that wait or run: they end the row as cells, not as the one work cell. */
@@ -112,9 +119,6 @@ function workHint(work: PendingEntry): string {
   return count === null ? state : `${countLabel(count)}\n${state}`;
 }
 
-/** Whether the engine is on the job now: the cell draws it; every other waits, whatever the word on its own tile. */
-const isDrawing = (job: Job): boolean => job.state === 'running' || job.state === 'starting';
-
 /**
  * The cells of a card's own request that has not landed: its `jobs` in the queue's order, after the `made` versions. A seed's place is
  * the frames that ended before it and its own turn in the cells («3/4»), counted as the tile counts them (`turn`, the queue's count of the
@@ -124,12 +128,13 @@ export function batchCells(
   made: number,
   jobs: readonly Job[],
   turn?: Pick<QueueTurnProgress, 'total' | 'done' | 'failed' | 'cancelled'>,
+  watching: JobId | null = null,
 ): HistoryCell[] {
   const queue = inQueueOrder(jobs);
   const before = turn === undefined ? made : turn.done + turn.failed;
   const total = requestTotal(turn, before + queue.length);
   return queue.map((job, index): HistoryCell => {
-    const drawing = isDrawing(job);
+    const drawing = isDrawingJob(job);
     const count = jobCount(job);
     return {
       jobId: job.id,
@@ -140,6 +145,7 @@ export function batchCells(
         drawing && job.progress?.preview !== undefined
           ? jobPreviewUrl(job.id, job.progress.preview)
           : null,
+      open: drawing && job.id === watching,
       hint: drawing
         ? [...(count === null ? [] : [countLabel(count)]), VERSION_WORDS.working].join('\n')
         : VERSION_WORDS.queued,
@@ -157,7 +163,8 @@ export function batchCells(
 export function historyView(rows: readonly Frame[], context: HistoryContext): HistoryView | null {
   const discarded = context.discarded ?? new Set<FrameId>();
   const alive = liveVersions(rows).filter((row) => !discarded.has(row.id));
-  const cells = batchCells(alive.length, context.batch ?? [], context.turn);
+  const watching = context.watching ?? null;
+  const cells = batchCells(alive.length, context.batch ?? [], context.turn, watching);
   if (alive.length < 2 && context.work === undefined && cells.length === 0) {
     return null;
   }
@@ -166,7 +173,7 @@ export function historyView(rows: readonly Frame[], context: HistoryContext): Hi
     return {
       id: row.id,
       main,
-      open: !main && row.id === context.openId,
+      open: !main && row.id === context.openId && watching === null,
       hint: hintOf(row, { main, shown: row.id === context.openId }, context.models),
       removable: alive.length > 1,
     };
@@ -179,6 +186,7 @@ export function historyView(rows: readonly Frame[], context: HistoryContext): Hi
           count: context.work.count,
           progress: context.work.progress,
           previewUrl: context.work.previewUrl,
+          open: context.work.id === watching,
           hint: workHint(context.work),
         };
   return { thumbs, work, cells };

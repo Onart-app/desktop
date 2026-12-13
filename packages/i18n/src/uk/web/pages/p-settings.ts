@@ -32,11 +32,11 @@ export const pSettings = {
       servers: {
         name: cParamsPanel.modelFilter.servers,
         title: 'Генерація на серверах',
-        line: 'Кожен сервер підключається окремо, за вашим ключем.',
+        line: 'Кожен сервер підключається окремо, за твоїм ключем.',
       },
       agents: {
         name: 'Агенти',
-        title: 'Підключіть агентів',
+        title: 'Підключи агентів',
         line: 'Claude Code чи інший агент зможе генерувати в Onart.',
       },
     },
@@ -72,7 +72,7 @@ export const pSettings = {
       holds: 'Тут уже встановлене: перенести можна в налаштуваннях, «Застосунок»',
     },
     /** The servers screen: the line under each group's name. */
-    imagesLine: 'Малюють кадри: сервіс за вашим ключем',
+    imagesLine: 'Малюють кадри: сервіс за твоїм ключем',
     assistantLine: 'Асистент для промтів: сервер з API OpenAI',
     /** A key sent and not yet answered. */
     checking: 'Перевіряю ключ',

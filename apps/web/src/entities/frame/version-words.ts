@@ -3,6 +3,7 @@ import { isGeneratedFrame, modeEditedFromBase, refineProfileOf } from '@onart/co
 import { w } from '../../shared/i18n/index.ts';
 import { isMaskedFrame } from './mask.ts';
 
+import type { IconName } from '../../shared/ui/index.ts';
 import type {
   CROP_MODE,
   Frame,
@@ -129,6 +130,22 @@ export const VERSION_WORDS = {
     return words().history;
   },
 } as const;
+
+/**
+ * The icon of each kind of version: the frame menu's icon of the act that makes it, so one act has one form wherever its version is
+ * named (the gallery card's steps, the history's circles).
+ */
+export const VERSION_ICONS = {
+  generation: 'generate',
+  edit: 'edit',
+  detail: 'detail',
+  upscale: 'upscale',
+  cutout: 'cutout',
+  restore: 'clean',
+  whiten: 'whiten',
+  crop: 'crop',
+  import: 'imported',
+} as const satisfies Record<VersionKind, IconName>;
 
 /** The procedures' modes (`mode` of a frame a procedure made) and the kind of version each is. */
 export const PROCEDURE_KINDS = {

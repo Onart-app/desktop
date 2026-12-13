@@ -10,5 +10,5 @@ export const cSettingsLoras = {
   /** The trigger words: the section's head, the field's placeholder and the value of none. */
   triggers: 'Тригери',
   triggersNone: workspace.look.noIcons,
-  triggersNotSaved: 'Тригери не збережено',
+  triggersNotSaved: 'Тригери не збережено: спробуй ще раз',
 };

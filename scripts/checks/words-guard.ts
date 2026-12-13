@@ -1,11 +1,12 @@
 /**
  * The words guard (`words-guard.test.ts`): every text a person reads comes from the translation trees of `packages/i18n`.
- * Four refusals, each a pure function over a source text so a fixture can prove it:
+ * Five refusals, each a pure function over a source text so a fixture can prove it:
  *
  * 1. {@link cyrillicLiterals}: a string, template or template text with Cyrillic outside `packages/i18n/src/uk`;
  * 2. `frozenReads` (`words-frozen.ts`): a call of a function that reads `w()` or `f()`, or a spread or destructure of a getter table, outside a function body;
  * 3. {@link twinLeaves}: two string leaves of the Ukrainian tree with the same text (a deliberate twin is a reference);
- * 4. {@link cyrillicInEnglish}: Cyrillic in the English tree (a word copied and not translated).
+ * 4. {@link cyrillicInEnglish}: Cyrillic in the English tree (a word copied and not translated);
+ * 5. {@link formalAddress}: «Ви», «ваш…», «Оберіть» or «Натисніть» in the Ukrainian tree (the studio says «ти»).
  *
  * Comments are never read (they are not nodes). `.vue` files are read through `vue/compiler-sfc`: the script blocks as
  * TypeScript, the template's text, static attributes and expressions.
@@ -233,6 +234,31 @@ export function twinLeaves(files: Readonly<Record<string, string>>): Offence[] {
 /** Guard 4: every literal of an English tree file that holds Cyrillic. */
 export function cyrillicInEnglish(file: string, source: string): Offence[] {
   return cyrillicLiterals(file, source);
+}
+
+/** The words that put «Ви» (the polite plural) in a Ukrainian text, whole words in any case: the pronoun's forms, «ваш…», and the two imperatives the voice never uses. */
+const FORMAL_ADDRESS =
+  /(?<![\p{L}\p{N}])(ви|вас|вам|вами|ваш(?:а|е|і|у|ої|ій|ого|ому|им|ою|их|ими|ім)?|оберіть|натисніть)(?![\p{L}\p{N}])/iu;
+
+/** The quoted labels of other programs' own screens, spelled as that program spells them; a text may hold them with a formal word. */
+const QUOTED_LABELS: readonly string[] = [];
+
+/**
+ * Guard 5: every literal of a Ukrainian tree file that speaks to the person as «Ви» («ви», «ваш…», «Оберіть», «Натисніть»);
+ * the studio says «ти». A label of another program that holds such a word is listed in `quoted` and passes.
+ */
+export function formalAddress(
+  file: string,
+  source: string,
+  quoted: readonly string[] = QUOTED_LABELS,
+): Offence[] {
+  const piece = { source, lineOffset: 0 };
+  const sf = sourceOf(piece);
+  return textsOf(sf)
+    .filter(({ text }) =>
+      FORMAL_ADDRESS.test(quoted.reduce((left, label) => left.replaceAll(label, ''), text)),
+    )
+    .map(({ node, text }) => ({ file, line: lineOf(node, sf, piece), text: text.trim() }));
 }
 
 /** The source files of a scope, repo-relative, tests and exempt files left out. */

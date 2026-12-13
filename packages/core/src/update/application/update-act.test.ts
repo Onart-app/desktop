@@ -253,4 +253,43 @@ describe('the installing act', () => {
 
     expect(ports.calls).not.toContain('withdrawn');
   });
+
+  describe('after an update, the engine the new version pins', () => {
+    const afterUpdate = (started: { from: string; to: string } | undefined) => {
+      const ports = makeFakeUpdatePorts();
+      const act = makeUpdateAct({
+        release: () => newerRelease('0.1.0', makeFakeFeedRelease('v0.2.0')) ?? null,
+        ...ports,
+        timers: makeManualTimers(),
+        changed: () => undefined,
+        started,
+      });
+      return { act, ports };
+    };
+
+    it('is the act’s last step: it reads engine while the engine is built and updated again at its end', () => {
+      const { act } = afterUpdate({ from: '0.1.0', to: '0.2.0' });
+
+      act.engine({ index: 3, total: 9 });
+      expect(act.state()).toEqual({ state: 'engine', to: '0.2.0', index: 3, total: 9 });
+
+      act.engine(null);
+      expect(act.state()).toEqual({ state: 'updated', from: '0.1.0', to: '0.2.0' });
+    });
+
+    it('is no step of a start that did not follow an update, nor of a run or a failure of the act', async () => {
+      const plain = afterUpdate(undefined);
+      plain.act.engine({ index: 1, total: 9 });
+      expect(plain.act.state().state).toBe('idle');
+
+      const { act, ports } = afterUpdate({ from: '0.1.0', to: '0.2.0' });
+      ports.failing = { step: 'verify', reason: 'hash-differs' };
+      await act.apply();
+      for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+      expect(act.state().state).toBe('failed');
+
+      act.engine({ index: 1, total: 9 });
+      expect(act.state().state).toBe('failed');
+    });
+  });
 });

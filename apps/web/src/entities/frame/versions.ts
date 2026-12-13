@@ -5,18 +5,98 @@ import { cardIdOf, isMainFrame } from '@onart/contracts';
 
 import { useStudioApi } from '../../shared/api/index.ts';
 import { showToast } from '../../shared/ui/index.ts';
-import { swapMain } from './cache.ts';
+import { cachedFrame, swapMain } from './cache.ts';
 import { frameHead } from './act-detail.ts';
 import { recordMainChange } from './main-act.ts';
 import { mainOf } from './marks.ts';
 import { VERSION_WORDS } from './version-words.ts';
 
-import type { CardId, Frame, FrameId, FrameVersions } from '@onart/contracts';
-import type { ComputedRef, MaybeRefOrGetter } from 'vue';
+import type { StudioQueries } from '../../shared/api/index.ts';
+import type { CardId, Frame, FrameId, FrameVersions, Job } from '@onart/contracts';
+import type { QueryClient } from '@tanstack/vue-query';
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 
 /** The rows of a card that are active: the versions that can be shown, made main and stepped along. Oldest first, as `frames.versions` gives them. */
 export function liveVersions(items: readonly Frame[]): Frame[] {
   return items.filter((item) => item.status === 'active');
+}
+
+/** Whether the engine is on `job` now: its live preview is on offer; every other job of the queue waits, whatever the word on its own tile. */
+export const isDrawingJob = (job: Job): boolean =>
+  job.state === 'running' || job.state === 'starting';
+
+/** The newest live version of a card: the one with the latest `createdAt`, the later row when two share a time; undefined for none. */
+export function newestLanded(items: readonly Frame[]): Frame | undefined {
+  return liveVersions(items).reduce<Frame | undefined>(
+    (newest, row) => (newest === undefined || row.createdAt >= newest.createdAt ? row : newest),
+    undefined,
+  );
+}
+
+/** A card's newest version: the seed its request draws now (the job), else its newest live version (`landed`; undefined while it has none). */
+export interface NewestVersion {
+  /** The seed of the card's request that the engine draws now. */
+  making?: Job;
+  /** The card's newest live version. */
+  landed: Frame | undefined;
+}
+
+/**
+ * A card's newest version: its version in the making while its own request draws a seed now (`batch` jobs of `cardId`), else its newest live
+ * version. `landed` is always the newest live version, the frame a stage stands on while it shows the version in the making.
+ */
+export function newestVersion(
+  items: readonly Frame[],
+  cardId: CardId,
+  jobs: readonly Job[],
+): NewestVersion {
+  const landed = newestLanded(items);
+  const making = jobs.find(
+    (job) => job.cardId === cardId && job.batch === true && isDrawingJob(job),
+  );
+  return making === undefined ? { landed } : { making, landed };
+}
+
+/** The key of a card's one `frames.versions` entry, whichever version asks (`null`: no frame yet). */
+const versionsKey = (orpc: StudioQueries, cardId: CardId | null) => [
+  ...orpc.frames.versions.key({ type: 'query' }),
+  cardId,
+];
+
+/** The card of the gallery's frame `id` and its rows as the cache holds them now, or undefined while either is not known: no call is made. */
+export function cachedCardRows(
+  queryClient: QueryClient,
+  orpc: StudioQueries,
+  id: FrameId,
+): FrameVersions | undefined {
+  const frame = cachedFrame(queryClient, orpc, id);
+  return frame === undefined
+    ? undefined
+    : queryClient.getQueryData<FrameVersions>(versionsKey(orpc, cardIdOf(frame)));
+}
+
+/**
+ * The card of the frame `id` and its rows as the studio holds them now, from the cache when it has them: what an open of a card reads to
+ * find the card's newest version. Rejects when the studio cannot say.
+ */
+export async function loadCardRows(
+  queryClient: QueryClient,
+  orpc: StudioQueries,
+  id: FrameId,
+): Promise<FrameVersions> {
+  const frame =
+    cachedFrame(queryClient, orpc, id) ??
+    (await queryClient.query(orpc.frames.get.queryOptions({ input: { id } })));
+  if (frame === undefined) {
+    throw new Error(`no frame ${id}`);
+  }
+  return queryClient.query(
+    orpc.frames.versions.queryOptions({
+      input: { id },
+      queryKey: versionsKey(orpc, cardIdOf(frame)),
+      staleTime: Infinity,
+    }),
+  );
 }
 
 /**
@@ -74,6 +154,8 @@ export interface CardVersions {
   cardId: ComputedRef<CardId | undefined>;
   /** Every row of the card, oldest first, trashed and erased ones too (the stubs); empty until the history answers for this frame's card. */
   items: ComputedRef<readonly Frame[]>;
+  /** The card's history is being read again (an event asked for it): a frame a job has just made may not be among `items` yet. */
+  fetching: Ref<boolean>;
   /** The active main of the card. */
   main: ComputedRef<Frame | undefined>;
   /** The row whose marks (vote, «Обране», comment) the open frame shows: itself, or, on a version that is not main, the card's main, which holds them. */
@@ -98,10 +180,7 @@ function useCardRows(frame: MaybeRefOrGetter<Frame | undefined>) {
       // would flip between them for good, each flip cancelling the read that would have settled them
       queryKey: computed(() => {
         const open = toValue(frame);
-        return [
-          ...orpc.frames.versions.key({ type: 'query' }),
-          open === undefined ? null : cardIdOf(open),
-        ];
+        return versionsKey(orpc, open === undefined ? null : cardIdOf(open));
       }),
       staleTime: Infinity,
     }),
@@ -111,7 +190,48 @@ function useCardRows(frame: MaybeRefOrGetter<Frame | undefined>) {
     const data = query.data.value;
     return open !== undefined && data?.cardId === cardIdOf(open) ? data : undefined;
   });
-  return own;
+  return { own, fetching: query.isFetching, failed: query.isError };
+}
+
+/**
+ * The rows of the card of the frame under the pointer (`frames.versions`, the card's one cached entry, asked once for the card), for the
+ * hover card's chain of steps. Empty at once for a frame with no parent (nothing was done to it: no read is made), undefined while the
+ * answer is on its way, empty again when the read failed (the card then shows no steps rather than wait for ever). Call it in `setup`.
+ */
+export function useHoveredRows(
+  frame: MaybeRefOrGetter<Frame | undefined>,
+): ComputedRef<readonly Frame[] | undefined> {
+  const { own, failed } = useCardRows(() => {
+    const open = toValue(frame);
+    return open?.parentId === null ? undefined : open;
+  });
+  return computed(() => {
+    const open = toValue(frame);
+    if (open === undefined) {
+      return undefined;
+    }
+    return open.parentId === null ? [] : (own.value?.items ?? (failed.value ? [] : undefined));
+  });
+}
+
+/**
+ * The id of the newest live version of the card of the frame `id` (a gallery tile's frame), once the card's history has answered; undefined
+ * before, or with no id. It reads the card's one history entry, so a neighbour asked for ahead is in the cache when it is opened.
+ */
+export function useNewestLanded(
+  id: MaybeRefOrGetter<FrameId | undefined>,
+): ComputedRef<FrameId | undefined> {
+  const { orpc } = useStudioApi();
+  const record = useQuery(
+    orpc.frames.get.queryOptions({
+      input: computed(() => {
+        const asked = toValue(id);
+        return asked === undefined ? skipToken : { id: asked };
+      }),
+    }),
+  );
+  const { own } = useCardRows(() => record.data.value);
+  return computed(() => newestLanded(own.value?.items ?? [])?.id);
 }
 
 /**
@@ -122,7 +242,7 @@ function useCardRows(frame: MaybeRefOrGetter<Frame | undefined>) {
 export function useCardVersions(frame: MaybeRefOrGetter<Frame | undefined>): CardVersions {
   const { orpc, client } = useStudioApi();
   const queryClient = useQueryClient();
-  const own = useCardRows(frame);
+  const { own, fetching } = useCardRows(frame);
   const items = computed<readonly Frame[]>(() => own.value?.items ?? []);
   const main = computed(() => mainOf(items.value));
   const marked = computed(() => {
@@ -192,5 +312,5 @@ export function useCardVersions(frame: MaybeRefOrGetter<Frame | undefined>): Car
     }
   }
 
-  return { cardId: computed(() => own.value?.cardId), items, main, marked, makeMain };
+  return { cardId: computed(() => own.value?.cardId), items, fetching, main, marked, makeMain };
 }

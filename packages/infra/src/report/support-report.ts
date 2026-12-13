@@ -21,6 +21,7 @@ import { freeName } from '@onart/core';
 import { readInstallRecord } from '../engine/install/record.ts';
 import { renameRetrying } from '../files/rename-retrying.ts';
 import { createArchive } from '../transfer/archive.ts';
+import { reportRoomOf } from './report-memory.ts';
 import { findLogs, readLog } from './report-logs.ts';
 import { blankSecrets, readSecrets } from './report-secrets.ts';
 
@@ -30,7 +31,9 @@ import type {
   ReportJob,
   ReportConfigState,
   ReportLog,
+  ReportMemoryReading,
   ReportPreview,
+  ReportRoom,
   ReportVersions,
   ReportWritten,
 } from '@onart/contracts';
@@ -80,6 +83,12 @@ export interface ReportSources {
   /** llama.cpp's build number, when one is installed. */
   readonly llamaBuild: () => Promise<number | undefined>;
   readonly jobs: ReadReportJobs;
+  /**
+   * The studio's last memory reading (never a new probe of the card); without it the report says it was written without a studio.
+   */
+  readonly memory?: (() => ReportMemoryReading) | undefined;
+  /** The room each job waiting for room was last judged by, by job id: the studio's live state, which no stored row keeps. */
+  readonly rooms?: (() => ReadonlyMap<string, ReportRoom>) | undefined;
   readonly clock: Clock;
   /** The uninstaller's stop log; {@link uninstallStopLog} by default. */
   readonly uninstallLog?: string | undefined;
@@ -125,16 +134,22 @@ interface Gathered {
 /** The jobs of the last days with their error messages cut and their secrets blanked: a job's row never carries its prompt. */
 const recentJobs = (sources: ReportSources, secrets: readonly string[]): ReportJob[] => {
   const since = new Date(sources.clock.now().getTime() - REPORT_JOB_DAYS * DAY_MS).toISOString();
-  return sources.jobs(since, REPORT_JOBS_MAX).map((job) => ({
-    ...job,
-    error:
-      job.error === null
-        ? null
-        : {
-            code: job.error.code,
-            message: blankSecrets(job.error.message.slice(0, JOB_MESSAGE_CHARS), secrets),
-          },
-  }));
+  const rooms = sources.rooms?.();
+  return sources.jobs(since, REPORT_JOBS_MAX).map((job) => {
+    const waiting = job.state === 'waiting_gpu' ? rooms?.get(job.id) : undefined;
+    const room = waiting ?? job.room;
+    return {
+      ...job,
+      ...(room === undefined ? {} : { room }),
+      error:
+        job.error === null
+          ? null
+          : {
+              code: job.error.code,
+              message: blankSecrets(job.error.message.slice(0, JOB_MESSAGE_CHARS), secrets),
+            },
+    };
+  });
 };
 
 /** Reads what the report holds: the secrets first (once), then the logs' list, the versions, the hardware and the jobs. */
@@ -146,6 +161,10 @@ const gather = async (sources: ReportSources): Promise<Gathered> => {
     REPORT_MAX_BYTES - REPORT_JSON_ROOM,
   );
   const hardware = await sources.hardware();
+  const reading: ReportMemoryReading = sources.memory?.() ?? {
+    memory: null,
+    reason: 'no-studio',
+  };
   return {
     logs,
     secrets,
@@ -160,6 +179,8 @@ const gather = async (sources: ReportSources): Promise<Gathered> => {
       days: REPORT_JOB_DAYS,
       jobs: recentJobs(sources, secrets),
       logs: logs.map((log) => log.row),
+      memory: reading.memory,
+      ...(reading.memory === null ? { memoryReason: reading.reason } : {}),
     },
   };
 };
@@ -309,6 +330,19 @@ const errorOf = (text: string | null): ReportJob['error'] => {
   }
 };
 
+/** The room a stored error carries (`details.room` of a refusal for room), or undefined for an error that holds none. */
+const roomOfError = (text: string | null): ReportRoom | undefined => {
+  if (text === null) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) && isRecord(parsed.details)
+      ? reportRoomOf(parsed.details.room)
+      : undefined;
+  } catch {
+    return undefined; // an error that cannot be read has no room to list; errorOf already says the job had one
+  }
+};
+
 /**
  * The jobs made since `since` (ISO), newest first, up to `limit`: state, model, mode, times and error. The query names no column that
  * holds a prompt or a request.
@@ -322,16 +356,20 @@ export const readReportJobs =
           'SELECT id, state, model, mode, created_at, started_at, finished_at, error FROM jobs WHERE created_at >= ? ORDER BY created_at DESC LIMIT ?',
         )
         .all(since, limit) as unknown as JobRow[]
-    ).map((row) => ({
-      id: row.id,
-      state: row.state,
-      model: row.model,
-      mode: row.mode,
-      createdAt: row.created_at,
-      startedAt: row.started_at,
-      finishedAt: row.finished_at,
-      error: errorOf(row.error),
-    }));
+    ).map((row) => {
+      const room = roomOfError(row.error);
+      return {
+        id: row.id,
+        state: row.state,
+        model: row.model,
+        mode: row.mode,
+        createdAt: row.created_at,
+        startedAt: row.started_at,
+        finishedAt: row.finished_at,
+        error: errorOf(row.error),
+        ...(room === undefined ? {} : { room }),
+      };
+    });
 
 /**
  * The studio's database opened read-only, for a report gathered while the studio is closed (or by another process beside it): it

@@ -2,10 +2,10 @@
  * Vitest setup file of every Node project (`vitest.config.ts`), beside the loopback guard: a test never reaches the
  * network. Importing this file wraps `net.Socket.prototype.connect` (so `http`, `https`, `fetch` and every client built on
  * `net`) and the DNS lookups (`dns.lookup`, `dns.promises.lookup`) and lets loopback through (`127.*`, `::1`,
- * `localhost`), a pipe path and an IP literal's lookup (which asks nobody). Any other host is, by default, appended with the
- * running test's file and name to one list (`.cache/test-network/outbound.jsonl`, or the file `ONART_TEST_NETWORK_REPORT`
- * names) and let through; with `ONART_TEST_NETWORK=fail` it throws with the host and the test named. The mode is read at
- * every call.
+ * `localhost`), a pipe path and an IP literal's lookup (which asks nobody). Any other host throws with the host and the
+ * test named; with `ONART_TEST_NETWORK=report` it is instead appended with the running test's file and name to one list
+ * (`.cache/test-network/outbound.jsonl`, or the file `ONART_TEST_NETWORK_REPORT` names) and let through, to survey a run.
+ * The mode is read at every call.
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import dns from 'node:dns';
@@ -16,7 +16,7 @@ import { expect } from 'vitest';
 
 type Method = (this: unknown, ...args: unknown[]) => unknown;
 
-/** The guard's switch: `fail` throws at an outbound host, anything else only lists it. */
+/** The guard's switch: `report` only lists an outbound host, anything else (unset included) throws at it. */
 export const MODE_VARIABLE = 'ONART_TEST_NETWORK';
 /** The variable that names another list file. */
 const REPORT_VARIABLE = 'ONART_TEST_NETWORK_REPORT';
@@ -44,10 +44,10 @@ export interface OutboundOptions {
   readonly test?: () => { file: string; name: string };
 }
 
-/** Lists the host, or throws when the mode is `fail`. */
+/** Throws at the host, or lists it when the mode is `report`. */
 const refuseOrList = (what: string, host: string, options: OutboundOptions): void => {
   const test = (options.test ?? runningTest)();
-  if (process.env[MODE_VARIABLE] === 'fail') {
+  if (process.env[MODE_VARIABLE] !== 'report') {
     throw new Error(
       `A test never reaches the network: ${what} asked for "${host}" in ${test.file} > ${test.name}. Give the test its fake (the hub fake of the test kit, a provider fake) or a loopback server.`,
     );

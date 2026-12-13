@@ -78,6 +78,11 @@ const props = withDefaults(
     info: boolean;
     /** How many live versions the open card has: from two on the strip's switch with the count is drawn. */
     versions?: number;
+    /**
+     * The stage shows a version still being drawn instead of the frame: its live picture (null until the engine offers a preview) at its own size
+     * (the frame's while unknown); null or absent: the frame.
+     */
+    making?: { picture: string | null; size: Size | undefined } | null;
     /** The open frame is in the trash: no comment field in the sheet. */
     trash?: boolean;
     /** The area mode is on: one finger paints (the `tool` event), two pinch and pan; the swipes, the long press and the versions rest, the `tools` slot takes the floating bar and the `size` slot the bottom row. */
@@ -89,7 +94,7 @@ const props = withDefaults(
     /** What the strip's leave control does: `back` returns to the frame a reference was opened from, `close` leaves the viewer (✗ «Закрити»). */
     leave?: 'back' | 'close';
   }>(),
-  { trash: false, versions: 0, area: false, room: false, hand: false, leave: 'back' },
+  { making: null, trash: false, versions: 0, area: false, room: false, hand: false, leave: 'back' },
 );
 const emit = defineEmits<{
   close: [];
@@ -117,8 +122,15 @@ const versionsOpen = ref(true);
 const imageSrc = (id: FrameId): string => frameFileUrl(id, { w: 1600 });
 
 // the zoom: the stage is the view (it has no padding and no buttons floating over it)
-const image = computed<Size | undefined>(() =>
-  props.frame === undefined ? undefined : { width: props.frame.width, height: props.frame.height },
+const image = computed<Size | undefined>(() => {
+  if (props.frame === undefined) {
+    return props.making?.size;
+  }
+  return props.making?.size ?? { width: props.frame.width, height: props.frame.height };
+});
+/** What the stage's one picture is: the version in the making's live picture (empty until it comes), else the frame's file. */
+const stageSrc = computed(() =>
+  props.making === null ? frameFileUrl(props.frameId) : (props.making.picture ?? ''),
 );
 const toolOwns = (): boolean => props.area && !props.hand;
 const zoom = useZoom(stage, ref([]), image, { tool: computed(toolOwns) });
@@ -135,7 +147,9 @@ const route = toolRoute({
 const zoomView = computed(() => zoom.zoomed.value || zoom.touch.pinching.value);
 const fitted = computed(() => !zoomView.value);
 /** The frame can hold transparency: its box lies on the checkerboard, nailed to the screen as on the desktop. */
-const checker = computed(() => props.frame !== undefined && canHoldTransparency(props.frame));
+const checker = computed(
+  () => props.making === null && props.frame !== undefined && canHoldTransparency(props.frame),
+);
 
 // the bar: its row is measured (the bar's padding is outside it), «⋯» takes what the row has no slot for
 const barRow = ref<HTMLElement | null>(null);
@@ -397,8 +411,9 @@ defineExpose({
           </div>
           <div class="c-preview-phone__slide">
             <img
+              v-if="making === null || making.picture !== null"
               class="c-preview-phone__image"
-              :src="imageSrc(frameId)"
+              :src="making === null ? imageSrc(frameId) : (making.picture ?? undefined)"
               :alt="t().frame"
               decoding="async"
               draggable="false"
@@ -420,10 +435,10 @@ defineExpose({
           class="c-preview-phone__picture"
           :item-key="frameId"
           :size="image"
-          :src="frameFileUrl(frameId)"
-          :stand-in="imageSrc(frameId)"
+          :src="stageSrc"
+          :stand-in="making === null ? imageSrc(frameId) : undefined"
           :zoom="zoom"
-          :shown="zoomView || area"
+          :shown="(zoomView || area) && (making === null || making.picture !== null)"
         >
           <!-- the owner's layer in the picture's own pixels (the area mode's mask); it moves and scales with the picture -->
           <slot name="overlay" :scale="zoom.zoom.value.scale" :to-image="route.toImage" />

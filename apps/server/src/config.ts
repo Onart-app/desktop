@@ -45,6 +45,7 @@ import {
 import { writeAtomic } from '@onart/infra';
 import { z } from 'zod';
 
+import { readAtCurrentVersion, stampedWithVersion } from './config-version.ts';
 import {
   IDLE_PAIR_MESSAGE,
   idlePairRefused,
@@ -215,6 +216,8 @@ const AccessConfigSchema = z
 /** `<data-dir>/config.json`. Every key is optional; defaults live here. */
 export const ConfigFileSchema = z
   .strictObject({
+    /** The shape of the file's keys (`config-version.ts`): the write path stamps it, the read brings an older file up to date. Absent: a file from before the key. */
+    version: z.int().min(1).optional(),
     ports: z
       .strictObject({
         server: NetworkPortSchema.default(DEFAULT_SERVER_PORT),
@@ -446,7 +449,7 @@ export interface ConfigOverrides {
   modelsHome?: string;
 }
 
-/** Reads `config.json` as JSON (a missing file is `{}`, a BOM is skipped); `INVALID_INPUT` when unreadable. */
+/** Reads `config.json` as JSON, a file of an older version brought up to the current one (a missing file is `{}`, a BOM is skipped); `INVALID_INPUT` when unreadable. */
 export const readConfigFile = async (file: string): Promise<unknown> => {
   let text: string;
   try {
@@ -459,7 +462,7 @@ export const readConfigFile = async (file: string): Promise<unknown> => {
   }
   try {
     // Notepad saves UTF-8 with a BOM, which JSON.parse refuses.
-    return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown;
+    return readAtCurrentVersion(JSON.parse(text.replace(/^\uFEFF/, '')) as unknown);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new AppError('INVALID_INPUT', `${file} is not valid JSON: ${reason}`, {
@@ -468,9 +471,9 @@ export const readConfigFile = async (file: string): Promise<unknown> => {
   }
 };
 
-/** Writes `config.json` (`content` as JSON, replacing the file atomically): the one writer of the file, for `settings.set` and for a fresh install's first file. */
+/** Writes `config.json` (`content` as JSON at the current version, replacing the file atomically): the one writer of the file, for `settings.set` and for a fresh install's first file. */
 export const writeConfigFile = (file: string, content: unknown): Promise<void> =>
-  writeAtomic(file, `${JSON.stringify(content, null, 2)}\n`);
+  writeAtomic(file, `${JSON.stringify(stampedWithVersion(content), null, 2)}\n`);
 
 /**
  * Reads and validates `<data-dir>/config.json` (a missing file means all defaults). An

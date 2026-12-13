@@ -9,5 +9,5 @@ export const pGuard = {
   /** The line under the field for a wrong password. */
   wrong: 'Неправильний пароль',
   /** The line after many wrong tries: the wait, already formatted («20s», «2m 5s»). */
-  wait: (duration: string): string => `Забагато спроб. Спробуйте через ${duration}`,
+  wait: (duration: string): string => `Забагато спроб. Спробуй через ${duration}`,
 };

@@ -30,12 +30,14 @@ import { waitFor } from '@onart/contracts/testing';
 import { loadConfig } from './config.ts';
 import { createApp } from './create-app.ts';
 import { runtimeLayout } from './runtime-layout.ts';
+import { startFakeHf } from './testing/fake-hf.ts';
 import { noGpu } from './testing/no-gpu.ts';
 import { refusalOf } from './testing/refusal.ts';
 import { clientFor } from './testing/studio-world.ts';
 import { fakeHub } from './testing/template-index.ts';
 
 import type { StudioApp } from './create-app.ts';
+import type { FakeHf } from './testing/fake-hf.ts';
 import type { HardwareDoor } from './hardware.ts';
 import type { ApiContract } from '@onart/contracts';
 import type { FakeMachineOptions, Sandbox } from '@onart/infra/testing';
@@ -52,6 +54,7 @@ let newBox: Sandbox;
 const oldHome = (): string => join(oldBox.root, 'comfy');
 const newHome = (): string => join(newBox.root, 'comfy');
 const apps: StudioApp[] = [];
+const fakes: FakeHf[] = [];
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), 'server-engine-move-'));
@@ -60,6 +63,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.stop()));
+  await Promise.all(fakes.splice(0).map((fake) => fake.stop()));
   rmSync(dataDir, { recursive: true, force: true, maxRetries: 5 });
   await oldBox.cleanup();
   await newBox.cleanup();
@@ -149,10 +153,14 @@ describe('moving the engine home (paths.engine)', () => {
     let indexAsked = false;
     const pypi = makeFakePypi();
     const hub = fakeHub();
+    // the catalog's hub reads (the LoRA and model lists) go to a Hugging Face of this PC
+    const hf = await startFakeHf({ repos: [], lists: {} });
+    fakes.push(hf);
     const layout = { ...runtimeLayout(), engineHome: () => oldHome() };
     const app = createApp(await loadConfig({ dataDir, port: 0 }, layout), {
       gpu: noGpu,
       layout,
+      hub: { fetch: hf.fetch },
       templates: {
         source: makeTemplateIndexSource({
           fetch: (input) => {

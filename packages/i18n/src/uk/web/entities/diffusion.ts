@@ -45,7 +45,7 @@ export const diffusion = {
   local: {
     genericGraph: 'типовий граф',
     fromFile: 'прочитано з файлу',
-    chosen: 'обрано вами',
+    chosen: 'обрано тобою',
     notChosen: 'не обрано',
     similarTo: (name: string): string => `схоже на ${name}`,
     auto: memory.acts.auto,
@@ -53,7 +53,7 @@ export const diffusion = {
   /** The icons after a row's name. */
   marks: {
     unverified: 'Не перевірено: на цьому ПК ще не було кадру з цією моделлю',
-    locked: 'Потрібен токен Hugging Face: додайте його в налаштуваннях',
+    locked: 'Потрібен токен Hugging Face: додай його в налаштуваннях',
   },
   /** The rows of the parameters tab. */
   params: {
@@ -68,9 +68,9 @@ export const diffusion = {
         ? hubWords.needsEngineMark
         : `${hubWords.needsEngineMark}: немає вузла ${node}`,
     shape: (node: string | undefined): string =>
-      `Цей шаблон ще не вміємо зібрати у модель${node === undefined ? '' : ` (вузол ${node})`}`,
+      `Цей шаблон я ще не вмію зібрати у модель${node === undefined ? '' : ` (вузол ${node})`}`,
     twoSamplers:
-      'Шаблон готує допоміжну картинку власною моделлю (у ньому два семплери): так ще не вміємо',
+      'Шаблон готує допоміжну картинку власною моделлю (у ньому два семплери): так я ще не вмію',
     noText: 'У шаблоні немає тексту для запиту: умови беруться з файла чи окремої моделі',
     noSampler: 'Це не створення зображення: у шаблоні немає семплера',
     gated: 'Файли моделі закриті на Hugging Face: потрібен вхід із дозволом автора',

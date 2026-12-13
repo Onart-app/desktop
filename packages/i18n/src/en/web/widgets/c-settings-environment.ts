@@ -9,7 +9,7 @@ export const cSettingsEnvironment = {
     short: 'Flags',
     none: 'None',
     clear: 'Clear flags',
-    notSaved: 'Not saved',
+    notSaved: 'Not saved: try again',
     waitingComfy: 'Applies at the next engine start',
     waitingLlama: 'Applies after the current request',
     dropped: (flags: string): string => `The engine rejected: ${flags}`,

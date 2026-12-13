@@ -12,6 +12,11 @@ const GPU_QUERY = [
   '--format=csv,noheader,nounits',
 ] as const;
 const APPS_QUERY = [
+  '--query-compute-apps=pid,process_name,used_memory',
+  '--format=csv,noheader,nounits',
+] as const;
+/** The list asked again, without the memory column, when a driver rejects it. */
+const APPS_QUERY_PLAIN = [
   '--query-compute-apps=pid,process_name',
   '--format=csv,noheader,nounits',
 ] as const;
@@ -84,20 +89,27 @@ const parseLiveCards = (text: string): GpuCard[] =>
   });
 
 /**
- * Parses `--query-compute-apps=pid,process_name --format=csv,noheader,nounits`: one `pid, path`
- * per line (WDDM lists graphics clients too, and hides per-process VRAM). Names are the
- * executable's file name; a pid is listed once; lines that do not parse are dropped.
+ * Parses `--query-compute-apps=pid,process_name[,used_memory] --format=csv,noheader,nounits`: one `pid, path[, MiB]`
+ * per line (WDDM lists graphics clients too and prints `[N/A]` for the memory; Linux prints it). Names are the
+ * executable's file name; `mb` is there only when the driver printed a figure; a pid is listed once; lines that do not
+ * parse are dropped.
  */
-export const parseComputeApps = (text: string): { pid: number; name: string }[] => {
-  const seen = new Map<number, string>();
+export const parseComputeApps = (text: string): { pid: number; name: string; mb?: number }[] => {
+  const seen = new Map<number, { name: string; mb?: number }>();
   for (const line of lines(text)) {
-    const match = /^(\d+),\s*(.+)$/.exec(line);
+    const match = /^(\d+),\s*(.+?)(?:,\s*(\d+|\[?N\/A\]?))?$/.exec(line);
     const pid = Number(match?.[1]);
     if (match !== null && pid > 0 && !seen.has(pid)) {
-      seen.set(pid, (match[2] ?? '').split(/[\\/]/).at(-1)?.trim() ?? '');
+      const name = (match[2] ?? '').split(/[\\/]/).at(-1)?.trim() ?? '';
+      seen.set(
+        pid,
+        match[3] !== undefined && /^\d+$/.test(match[3])
+          ? { name, mb: Number(match[3]) }
+          : { name },
+      );
     }
   }
-  return [...seen].map(([pid, name]) => ({ pid, name }));
+  return [...seen].map(([pid, app]) => ({ pid, ...app }));
 };
 
 /** One NVIDIA card as `nvidia-smi` lists it for the hardware read. */
@@ -194,7 +206,9 @@ export const makeNvidiaSmiProbe = (options: NvidiaSmiProbeOptions = {}): GpuProb
           return null;
         }
         const own = new Set(options.ownPids?.() ?? []);
-        const apps = await run(APPS_QUERY).then(parseComputeApps, () => []);
+        const apps = await run(APPS_QUERY)
+          .catch(() => run(APPS_QUERY_PLAIN))
+          .then(parseComputeApps, () => []);
         // card 0 is the diffusion card: its figures are `gpu`, whatever the other cards are
         const cards =
           lines(text).length > 1 ? await run(LIVE_CARDS_QUERY).then(parseLiveCards, () => []) : [];

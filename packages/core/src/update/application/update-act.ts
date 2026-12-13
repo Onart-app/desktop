@@ -55,6 +55,12 @@ export interface UpdateActUse {
   cancel(): UpdateAct;
   /** Ends the act's run and waits for it: the studio is closing. */
   stop(): Promise<void>;
+  /**
+   * Tells how far the engine the new version pins is built (`step`), or that it is not built now (`null`). Only the first start after
+   * an update has the step: it reads `engine` in place of `updated` and goes back to `updated` at the end. A run of the act, a failure
+   * or a cancel owns the state: the engine's news changes none of them.
+   */
+  engine(step: { readonly index: number; readonly total: number } | null): void;
 }
 
 /** The failure a port reported by its `details.reason`, else the one that belongs to the stage it failed in. */
@@ -212,12 +218,46 @@ const go = async (
   });
 };
 
+/** The release an apply installs; it refuses while a run is under way and when no newer version is known. */
+const releaseToApply = (deps: UpdateActDeps, running: boolean): UpdateRelease => {
+  if (running) {
+    throw new AppError('CONFLICT', 'an update is already under way', {
+      details: { reason: 'running' },
+    });
+  }
+  const release = deps.release();
+  if (release === null) {
+    throw new AppError('NOT_FOUND', 'no newer version is known: check for one first', {
+      details: { reason: 'no-release' },
+    });
+  }
+  return release;
+};
+
+/**
+ * The state after the engine's news on the first start of a new version: `engine` with the step while it builds, `updated` once it does
+ * not; any other state (a failure, a cancel) is left as it is. The same state object comes back when nothing changes.
+ */
+const engineStateOf = (
+  state: UpdateAct,
+  started: { readonly from: string; readonly to: string },
+  step: { readonly index: number; readonly total: number } | null,
+): UpdateAct => {
+  if (step === null) {
+    return state.state === 'engine' ? { state: 'updated', ...started } : state;
+  }
+  if (state.state !== 'updated' && state.state !== 'engine') return state;
+  const same = state.state === 'engine' && state.index === step.index && state.total === step.total;
+  return same ? state : { state: 'engine', to: started.to, ...step };
+};
+
 /**
  * Builds the act behind «Оновити»: it waits until nothing holds the studio's work (it cuts none), downloads the installer, checks its
  * hash, keeps the running version's installer as the way back, copies the database and the config, writes the record and hands the
  * studio over for the stop. Every failure before the stop is
  * a state that names the step and changes nothing; a cancel ends the run at once. After the hand-over the process is stopped by the app
- * window; a studio nobody stops says so.
+ * window; a studio nobody stops says so. The new version's first start tells the act how the engine it pins is built, which the act
+ * shows as its last step.
  */
 export const makeUpdateAct = (deps: UpdateActDeps): UpdateActUse => {
   let state: UpdateAct =
@@ -276,21 +316,7 @@ export const makeUpdateAct = (deps: UpdateActDeps): UpdateActUse => {
 
   return {
     state: () => state,
-    apply: () =>
-      Promise.try(() => {
-        if (run !== undefined) {
-          throw new AppError('CONFLICT', 'an update is already under way', {
-            details: { reason: 'running' },
-          });
-        }
-        const release = deps.release();
-        if (release === null) {
-          throw new AppError('NOT_FOUND', 'no newer version is known: check for one first', {
-            details: { reason: 'no-release' },
-          });
-        }
-        return start(release);
-      }),
+    apply: () => Promise.try(() => start(releaseToApply(deps, run !== undefined))),
     cancel: () => {
       if (run !== undefined && !handedOver) {
         run.abort.abort();
@@ -302,6 +328,12 @@ export const makeUpdateAct = (deps: UpdateActDeps): UpdateActUse => {
     stop: async () => {
       run?.abort.abort();
       await run?.done;
+    },
+    engine: (step) => {
+      if (run === undefined && deps.started !== undefined) {
+        const next = engineStateOf(state, deps.started, step);
+        if (next !== state) set(next);
+      }
     },
   };
 };

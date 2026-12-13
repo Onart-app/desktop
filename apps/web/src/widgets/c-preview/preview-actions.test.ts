@@ -64,6 +64,14 @@ describe('the viewer action row', () => {
     expect(row.every((action) => action.reason === w().common.whileArea)).toBe(true);
   });
 
+  it('keeps every action in place on a version still being drawn and refuses each with why', () => {
+    const row = actionRow({ ...FULL, making: true });
+    expect(row.map((action) => action.id)).toEqual(ids(FULL));
+    expect(
+      row.every((action) => action.reason === w().web.widgets.cPreview.refusal.stillMaking),
+    ).toBe(true);
+  });
+
   it('puts «Зберегти в колекцію…» where the anonymous session cannot reveal', () => {
     expect(ids({ ...FULL, anonymous: true }).at(-1)).toBe('move');
   });

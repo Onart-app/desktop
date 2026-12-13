@@ -12,8 +12,10 @@ import {
 
 import { chainDownloads } from './model-download-queue.ts';
 import { updateRepoOf } from './settings-update.ts';
+import { followEngineStep } from './update-engine-step.ts';
 import { makeUpdateWork } from './update-work.ts';
 
+import type { EnvironmentProcedures } from './environment.ts';
 import type { UpdateRoutes } from './rpc/update-router.ts';
 import type { RuntimeLayout } from './runtime-layout.ts';
 import type { StudioConfig } from './config.ts';
@@ -107,6 +109,8 @@ export interface UpdateContext {
     /** The acts' files on the chain: the update's installers come through them. */
     readonly actDownloads: Pick<ActDownloads, 'files' | 'downloads'>;
     readonly getQueueStatus: UpdateWorkSources['queue'];
+    /** The engine's install: its steps are the act's last after an update. */
+    readonly environment: Pick<EnvironmentProcedures, 'status'>;
     readonly anonymous: {
       status(): Promise<{ readonly active: boolean; readonly unsaved: number }>;
     };
@@ -251,6 +255,11 @@ export const buildUpdate = ({
     started: updated,
   });
   followRepository(settings, bus, state);
+  if (updated !== undefined) {
+    followEngineStep(act, bus, router.environment, (error) => {
+      log.warn({ err: error }, 'the engine’s state could not be read for the update');
+    });
+  }
   if (update !== undefined) {
     state.start();
   }

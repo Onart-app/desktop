@@ -49,6 +49,11 @@ export function scrollsSideways(event: Pick<WheelEvent, 'shiftKey'>): boolean {
   return event.shiftKey;
 }
 
+/** Whether a wheel turn is `memory.all-processes`: Shift held over the card's table, which scrolls down instead of the browser's sideways turn. */
+export function scrollsTableDown(event: Pick<WheelEvent, 'shiftKey'>): boolean {
+  return event.shiftKey;
+}
+
 /** Whether a wheel turn is `preview.wheel-scale`: Alt held, in the crop tool the picture scales under the frame instead of the view moving. */
 export function scalesByWheel(event: Pick<WheelEvent, 'altKey' | 'ctrlKey'>): boolean {
   return event.altKey && !event.ctrlKey;

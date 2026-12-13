@@ -40,6 +40,8 @@ export interface FloatingOptions {
   keep?: (() => string | undefined) | undefined;
   /** Called once the layer is drawn and placed (not for `inline`): the owner moves focus into it. */
   opened: () => void;
+  /** False for a layer that is no bottom sheet on the phone (a card standing over its anchor); a sheet by default. */
+  sheeted?: boolean;
 }
 
 /** The root attribute set while any floating layer is open (see `useFloatingLayer`). */
@@ -227,8 +229,10 @@ export function useFloatingLayer(options: FloatingOptions) {
     }
   }
 
+  const asSheet = (): boolean => options.sheeted !== false && isPhone();
+
   function onResize(): void {
-    if (sheet.value !== isPhone()) {
+    if (sheet.value !== asSheet()) {
       options.close();
     } else if (!sheet.value) {
       void place();
@@ -245,7 +249,7 @@ export function useFloatingLayer(options: FloatingOptions) {
 
   async function onOpen(): Promise<void> {
     const inline = options.inline();
-    sheet.value = !inline && isPhone();
+    sheet.value = !inline && asSheet();
     ready.value = false;
     if (!inline) {
       open.mark();

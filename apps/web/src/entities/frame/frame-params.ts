@@ -163,6 +163,8 @@ const headOf = (frame: Frame, where?: string): string[][] => {
 export interface TipCell {
   icon: IconName | RatioIconName;
   value: string;
+  /** The step runs now (its job is on the tile): the card draws it in the meta tone. */
+  working?: boolean;
 }
 
 /**
@@ -173,6 +175,10 @@ export interface FrameCard {
   text: string;
   /** The file name; under it, where the view tells it, the project's line and, in the trash, where the frame came from. A job in work: the profile's name, or none (the card draws no head and no hairline for it). */
   head: string[];
+  /** When the shown picture was made, at the right of the file name's line («14:20», «9 груд., 11:42»); absent for a job in work. */
+  date?: string | undefined;
+  /** What was done to the frame after it was made, oldest first, one cell a step, the step in work last; none for a frame nothing was done to (the card draws no hairline for it). */
+  chain: TipCell[];
   /** The model, the ratio and the steps of a generated frame; none of an imported picture (its size is on the tile). */
   cells: TipCell[];
   /** The prompt, its whitespace folded to single spaces (the card cuts it at three lines); with `whole` (Shift held) as written. Empty: none. */
@@ -220,10 +226,16 @@ export function frameTip(
     where,
     request = {},
     size,
+    date,
+    chain = [],
   }: {
     where?: string | undefined;
     request?: TipRequest | undefined;
     size?: string | undefined;
+    /** When the shown picture was made, as the card says it (the view's `turnTime`). */
+    date?: string | undefined;
+    /** What was done to the frame since, oldest first (`chainOf`), the step in work last. */
+    chain?: readonly TipCell[] | undefined;
   } = {},
 ): FrameCard {
   const generated = isGeneratedFrame(frame);
@@ -233,25 +245,43 @@ export function frameTip(
       ? [
           { icon: 'model-diffusion', value: names.model ?? frame.model },
           ratioCell(frame, request, size),
-          { icon: 'steps', value: String(frame.steps) },
+          { icon: 'steps', value: stepsLabel(frame) },
         ]
       : [],
     generated ? frame.prompt : '',
-    whole,
+    { whole, date, chain },
   );
 }
 
+/** What a card says besides its head, cells and prompt. */
+interface CardExtras {
+  /** The prompt is shown whole (Shift). */
+  whole: boolean;
+  date?: string | undefined;
+  chain?: readonly TipCell[] | undefined;
+}
+
 /** The card of `head`, `cells` and the prompt `raw`; one owner of its text and of the prompt's folding for a frame and for a job. */
-function cardOf(head: string[], cells: TipCell[], raw: string, whole: boolean): FrameCard {
+function cardOf(
+  head: string[],
+  cells: TipCell[],
+  raw: string,
+  { whole, date, chain = [] }: CardExtras,
+): FrameCard {
   const prompt = raw.trim();
   return {
-    // the prompt joins the summary only when shown whole: Shift changes the text, so an open bubble is placed again for its new size
+    // the date and the steps are in the summary too: a bubble that learns them while it is open is placed again for its new size;
+    // the prompt joins it only when shown whole: Shift changes the text
     text: [
       ...head,
+      ...(date === undefined ? [] : [date]),
       ...(cells.length > 0 ? [cells.map((cell) => cell.value).join(' | ')] : []),
+      ...(chain.length > 0 ? [chain.map((cell) => cell.value).join(' | ')] : []),
       ...(whole && prompt !== '' ? [prompt] : []),
     ].join('\n'),
     head,
+    date,
+    chain: [...chain],
     cells,
     prompt: whole ? prompt : prompt.replace(/\s+/g, ' '),
     whole,
@@ -263,22 +293,27 @@ interface JobFacts {
   model: string;
   /** The whole prompt (Shift shows it all); the job's own line when the request is not at hand. */
   prompt: string;
-  settled: JobSettled;
+  /** What core settled for the frame in front; null while it is not known: the card then says the model alone. */
+  settled: JobSettled | null;
 }
 
 /**
  * What a tile in work says on hover: the finished tile's card (`frameTip`) from the job's `settled` parameters (core's own
- * resolution, never worked out again here) and the prompt. The file name is not known yet, so the head is the profile's name (none
+ * resolution, never worked out again here) and the prompt; with nothing settled yet, the model alone. The file name is not known yet, so the head is the profile's name (none
  * while it is unknown); the ratio cell always says the size beside it, as «16:9 1920×1080» (a tile in work has no size chip).
  * `model` is its entry of `models.list`, once loaded: the names, and the ratios the panel offers.
  */
 export function jobCard(job: JobFacts, model: ModelInfo | undefined, whole: boolean): FrameCard {
   const { settled } = job;
+  const modelCell: TipCell = { icon: 'model-diffusion', value: model?.name ?? job.model };
+  if (settled === null) {
+    return cardOf([], [modelCell], job.prompt, { whole });
+  }
   const profile = profileNameOf(model, settled.profile);
   return cardOf(
     profile === undefined ? [] : [profile],
     [
-      { icon: 'model-diffusion', value: model?.name ?? job.model },
+      modelCell,
       ratioCell(
         settled,
         { offered: model?.aspects },
@@ -287,6 +322,6 @@ export function jobCard(job: JobFacts, model: ModelInfo | undefined, whole: bool
       { icon: 'steps', value: String(settled.steps) },
     ],
     job.prompt,
-    whole,
+    { whole },
   );
 }

@@ -83,6 +83,8 @@ export interface PendingEntry {
   prompt: string;
   /** What core settled for the frame in front, for the hint; null on a procedure's job (its steps and strength are a stub's) and when unknown. */
   settled: JobSettled | null;
+  /** The frame in front is a procedure's job (an upscale, a cutout…): its mode and, where core settled it, the size it will make; the tile's word and the card's step in work read it. */
+  procedure?: { mode: string; size?: { width: number; height: number } };
   state: JobState;
   /** How far the engine is, 0..1; null while it does not count steps (queued, loading). */
   progress: number | null;
@@ -121,6 +123,21 @@ function waitOf(job: Job): Pick<PendingEntry, 'waitsFor' | 'noFit'> {
 /** The card a job of a request's own card names (`PendingEntry.cardId`); nothing for any other job. */
 function ownCardOf(job: Job): { cardId?: CardId } {
   return job.batch === true && job.cardId !== undefined ? { cardId: job.cardId } : {};
+}
+
+/** A procedure's job keeps its mode and the size core settled for its output (`PendingEntry.procedure`); nothing for any other job. */
+function procedureOf(job: Job): Pick<PendingEntry, 'procedure'> {
+  if (job.sourceFrameId === undefined) {
+    return {};
+  }
+  return {
+    procedure: {
+      mode: job.mode,
+      ...(job.settled === undefined
+        ? {}
+        : { size: { width: job.settled.width, height: job.settled.height } }),
+    },
+  };
 }
 
 /** Where a job stands in the queue: the ones that run come first, then the ones about to, then the waiting. */
@@ -191,6 +208,7 @@ export function pendingEntries(
       seed: job.seed,
       prompt: request?.prompt ?? job.prompt ?? '',
       settled: job.sourceFrameId === undefined ? (job.settled ?? null) : null,
+      ...procedureOf(job),
       state: job.state,
       progress: progressFraction(job),
       loading: isLoading(job),

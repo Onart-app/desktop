@@ -36,5 +36,6 @@ export { useMemoryReadingStore } from './memory-reading.ts';
 export { MB_PER_GB, memoryShare, wholeGbOf } from './memory-share.ts';
 export { enginePanelOf } from './engine-panel.ts';
 export { languagePanelOf } from './language-panel.ts';
-export { ringLinesOf } from './memory-holders.ts';
+export { memoryCardOf } from './memory-card.ts';
+export { default as CMemoryCard } from './c-memory-card/index.vue';
 export type { EnginePanel } from './engine-panel.ts';
